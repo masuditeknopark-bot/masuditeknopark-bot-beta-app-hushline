@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Nia"
+metadata/coat = "bf5734"
+metadata/walk = 3.6
+metadata/run = 6.3
+metadata/model = "res://characters/Traveler.gd"

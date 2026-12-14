@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Dummy"
+metadata/model = "res://characters/Dummy.gd"
+metadata/coat = "d6dae4"
+metadata/walk = 3.6
+metadata/run = 6.3
+metadata/ability = "res://systems/AbilitySystem.gd"
+metadata/dash_speed = 14.0
+metadata/dash_duration = 0.3
+metadata/decoy_duration = 4.0
+metadata/cooldown = 12.0

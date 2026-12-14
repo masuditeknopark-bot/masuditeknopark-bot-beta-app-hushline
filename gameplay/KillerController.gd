@@ -1,0 +1,65 @@
+extends "res://gameplay/PlayerController.gd"
+
+const Combat := preload("res://systems/CombatSystem.gd")
+const Courier := preload("res://gameplay/Courier.gd")
+const SWING_TIME := .24
+var timers := PackedFloat32Array([0.0,0.0,0.0,0.0])
+var dash_left := 0.0
+var dash_heading := Vector3.ZERO
+var swing_left := 0.0
+var swing_heading := Vector3.ZERO
+var routes
+
+func _ready():
+	controls.configure_killer(profile.get_meta("skill_labels"))
+	super._ready()
+
+func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
+	for i in timers.size():
+		timers[i] = maxf(0,timers[i]-delta)
+	var active: Array[int] = controls.take_killer_requests()
+	for slot in active:
+		cast_skill(slot)
+	controls.show_cooldowns(timers)
+	if dash_left > .00001:
+		dash_left = maxf(0,dash_left-delta)
+		return dash_heading*float(profile.get_meta("run"))*float(profile.get_meta("dash_multiplier"))
+	return direction*speed
+
+func _physics_process(delta):
+	super._physics_process(delta)
+	if is_on_wall():
+		dash_left = 0
+	if swing_left > 0:
+		var previous := swing_left
+		swing_left = maxf(0,swing_left-delta)
+		avatar.rotation.y = atan2(swing_heading.x,swing_heading.z)
+		if previous > .15 and swing_left <= .15:
+			Combat.melee(self,swing_heading,profile.get_meta("tag_range"),profile.get_meta("tag_damage"))
+	avatar.pose_attack(1.0-swing_left/SWING_TIME)
+
+func cast_skill(slot: int):
+	if timers[slot] > .00001:
+		return
+	var forward := Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y)
+	match slot:
+		0:
+			swing_heading = forward
+			swing_left = SWING_TIME
+		1:
+			if not is_on_floor():
+				return
+			dash_heading = forward
+			dash_left = profile.get_meta("dash_duration")
+		2:
+			for i in 2:
+				var courier := Courier.new()
+				courier.profile = profile
+				courier.position = position
+				courier.pace += .55*i
+				courier.routes = routes
+				get_parent().add_child(courier)
+		3:
+			for survivor in get_tree().get_nodes_in_group("survivor_target"):
+				survivor.reveal(profile.get_meta("reveal_duration"))
+	timers[slot] = profile.get_meta("cooldowns")[slot]

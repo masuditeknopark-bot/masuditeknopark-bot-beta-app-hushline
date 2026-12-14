@@ -1,0 +1,48 @@
+# Hushline · Glass House
+
+Prototipe survival lokal untuk Godot 4.7.2 dengan renderer Compatibility. Glass House adalah arena aktif dengan dua paviliun kaca, halaman terbuka, dan dek bertingkat yang dapat dicapai dari dua rampa.
+
+### Mainkan
+
+Ekstrak ZIP ke folder yang dapat diakses Godot Android Editor 4.7.2 atau Godot desktop. Impor project.godot lalu tekan Play (F5). Di lobby, pilih **Survivor / Dummy** dan tekan **Mulai Bertahan Hidup**. Timer ronde dimulai pada 3 menit 25 detik. Setiap survivor yang gugur menambah sisa waktu sebanyak 35 detik. Gunakan pintu paviliun dan kedua rampa untuk mencari jalur memutar, atau alihkan Bara dengan TIPU. Jika HP mencapai nol, kamu langsung kembali ke lobby. Tombol mulai terkunci sampai hitung mundur ronde yang sama habis. Jika kamu bertahan hingga timer nol, kamu otomatis kembali ke lobby dan bisa langsung memulai ronde baru.
+
+- Sentuh joystick kiri untuk berjalan, geser sisi kanan untuk melihat, ketuk Lari atau Jongkok untuk beralih.
+- Desktop memakai WASD, mouse, Shift dan Ctrl.
+- Hemat membatasi 30 FPS dengan skala 3D 75% dan tanpa bayangan dinamis. Tinggi membatasi 60 FPS dengan resolusi penuh dan bayangan. Kinerja bergantung perangkat.
+
+### Uji dan ekspor debug
+
+Di mesin cloud ini, jalankan dari /workspace/beta-app dalam Bash.
+
+```bash
+source /workspace/android/activate
+for suite in phase1 dummy killer glass_house; do
+  godot --headless --fixed-fps 60 --script "tests/$suite.gd"
+done
+bash tools/apk.sh
+adb install -r build/Hushline.apk
+```
+
+Perintah terakhir memerlukan perangkat ARM64 Android 10+ dengan USB debugging yang telah disetujui. Untuk mesin Linux lain, sediakan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, Android SDK dan Build Tools 35.0.0. Atur lokasi JDK dan SDK pada Editor Settings > Export > Android dan tambahkan build-tools serta platform-tools ke PATH.
+
+Preset standar Godot memakai API 24. Skrip membuat salinan lokal template debug dengan minSdkVersion 29, menyelaraskannya dengan zipalign, lalu menjalankan ekspor Godot dan memeriksa tanda tangan, ABI, serta minimum SDK. Template asli tetap utuh. Setelah build pertama, preset Android dapat dipakai untuk ekspor debug dengan template lokal build/android10.apk. Folder build diabaikan Git. ZIP sumber dapat dijalankan tanpa template. Ekspor rilis dengan kunci produksi belum disiapkan. Gradle tidak diperlukan untuk jalur ekspor ini.
+
+## Survivor · Dummy
+
+Dummy tersedia sebagai survivor di lobby Glass House. Tekan Q atau ketuk TIPU untuk melesat mengikuti arah gerak (arah kamera saat diam). Di jalur bebas Dummy bergerak 4,2 meter selama 0,3 detik. Kembaran tanpa collision memancing Bara jika terlihat dan berada dalam radius 12 meter. Kembaran bertahan selama 4 detik atau sampai dipukul. Waktu tunggu 12 detik dihitung sejak aktivasi. Kemampuan berjalan secara lokal.
+
+Profil berada di characters/survivors/dummy.tres. Jalankan juga `godot --headless --fixed-fps 60 --script tests/dummy.gd`.
+
+
+## Killer · Bara
+
+Pilih **Killer / Bara** di lobby, lalu tekan **Latihan Killer**. Mode latihan lokal menyediakan empat Dummy dan selesai saat semua target ditangkap atau timer habis. Setiap target yang gugur menambah 35 detik. Gunakan tombol sentuh di sisi kanan atau angka 1–4 pada keyboard.
+
+| Tombol | Kemampuan | Efek | Cooldown |
+|---|---|---|---|
+| 1 | Tag | Serangan jarak dekat, 25 damage. Dinding memblokir serangan. | 0,99 detik |
+| 2 | Overdrive | Dash searah kamera selama 0,25 detik dengan kecepatan 6× lari. Dinding menghentikan dash. | 15 detik |
+| 3 | Kurir Bara | Dua bot mengejar survivor terdekat yang bisa dijangkau. Serangan bot memberi 5 damage dan membakar target selama 7 detik dengan 3 damage per detik. Serangan beruntun menyegarkan durasi terbakar. | 24 detik |
+| 4 | Sinyal | Menyorot survivor aktif melalui dinding selama 9 detik. | 22 detik |
+
+Profil dan nilai skill berada di `characters/killers/bara.tres`. Uji killer dengan `godot --headless --fixed-fps 60 --script tests/killer.gd`.

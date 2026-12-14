@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Bara"
+metadata/model = "res://characters/Bara.gd"
+metadata/controller = "res://gameplay/KillerController.gd"
+metadata/walk = 3.8
+metadata/run = 6.6
+metadata/skill_labels = PackedStringArray("TAG", "OVERDRIVE", "KURIR BARA", "SINYAL")
+metadata/cooldowns = PackedFloat32Array(0.99, 15.0, 24.0, 22.0)
+metadata/tag_damage = 25
+metadata/tag_range = 2.5
+metadata/dash_multiplier = 6.0
+metadata/dash_duration = 0.25
+metadata/courier_damage = 5
+metadata/courier_lifetime = 18.0
+metadata/burn_duration = 7
+metadata/burn_damage = 3
+metadata/reveal_duration = 9.0
