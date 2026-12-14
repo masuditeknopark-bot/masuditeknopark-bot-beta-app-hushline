@@ -2,6 +2,9 @@ extends Node
 
 var remaining := 0.0
 var ghost_remaining := 0.0
+var cola_remaining := 0.0
+var drinking := 0.0
+var boost_left := 0.0
 var dash_left := 0.0
 var heading := Vector3.ZERO
 var decoy: Node3D
@@ -41,3 +44,28 @@ func step(delta: float):
 		if lifetime <= 0:
 			decoy.queue_free()
 			decoy = null
+
+func start_cola(actor):
+	if cola_remaining > .00001:
+		return
+	cola_remaining = actor.profile.get_meta("cola_cooldown")
+	drinking = actor.profile.get_meta("cola_windup")
+
+func step_cola(actor, delta: float):
+	cola_remaining = maxf(0,cola_remaining-delta)
+	boost_left = maxf(0,boost_left-delta)
+	if drinking > .00001:
+		drinking = maxf(0,drinking-delta)
+		if drinking <= .00001:
+			drinking = 0
+			boost_left = actor.profile.get_meta("cola_duration")
+
+func cancel():
+	dash_left = 0
+	drinking = 0
+
+func after_move(_actor, _start: Vector3):
+	pass
+
+func cooldowns() -> PackedFloat32Array:
+	return PackedFloat32Array([remaining,ghost_remaining,cola_remaining])

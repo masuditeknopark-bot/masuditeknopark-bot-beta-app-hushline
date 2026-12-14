@@ -5,6 +5,9 @@ var low := false
 var fast := false
 var cast := false
 var ghostcast := false
+var colacast := false
+var cola_cooldown := 0
+var shiftlock := false
 var can_crouch := true
 var cooldown := -1
 var ghost_cooldown := -1
@@ -19,4 +22,7 @@ func take_killer_requests() -> Array[int]:
 	return requests
 
 func show_cooldowns(_timers: PackedFloat32Array):
+	pass
+
+func configure_survivor(_labels: PackedStringArray):
 	pass

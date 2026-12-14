@@ -5,6 +5,24 @@ var stick := Vector2.ZERO
 var low := false
 var fast := false
 var cast := false
+var colacast := false
+var shiftlock := false
+var survivor_labels := PackedStringArray()
+var cola_cooldown := 0:
+	set(value):
+		if value != cola_cooldown:
+			cola_cooldown = value
+			queue_redraw()
+
+func configure_survivor(labels: PackedStringArray):
+	survivor_labels = labels
+	queue_redraw()
+
+func cola_center() -> Vector2:
+	return size-Vector2(118,447)
+
+func lock_area() -> Rect2:
+	return Rect2(30,28,170,58)
 var ghostcast := false
 var ghost_cooldown := -1:
 	set(value):
@@ -99,6 +117,14 @@ func center() -> Vector2:
 func _draw():
 	draw_glitch()
 	var ink := Color("e1eee8")
+	draw_rect(lock_area(),Color("147b76dc") if shiftlock else Color("101923cc"))
+	draw_string(ThemeDB.fallback_font,Vector2(46,65),"V / SHIFT LOCK",HORIZONTAL_ALIGNMENT_LEFT,-1,19,ink)
+	if survivor_labels.size()>2:
+		var point := cola_center()
+		draw_circle(point,70,Color("926224dd") if cola_cooldown==0 else Color("111b27ee"))
+		draw_arc(point,70,0,TAU,48,ink,2,true)
+		draw_string(ThemeDB.fallback_font,point+Vector2(-65,0),survivor_labels[2],HORIZONTAL_ALIGNMENT_CENTER,130,16,ink)
+		draw_string(ThemeDB.fallback_font,point+Vector2(-65,24),"E" if cola_cooldown==0 else "%d dtk"%cola_cooldown,HORIZONTAL_ALIGNMENT_CENTER,130,18,ink)
 	draw_circle(center(),101,Color("10192388"))
 	draw_arc(center(),101,0,TAU,48,ink,2,true)
 	draw_circle(center()+stick*76,33,Color("dcefe9bc"))
@@ -106,13 +132,13 @@ func _draw():
 		var center_skill := skill_center()
 		draw_circle(center_skill,73,Color("147b76dc") if cooldown == 0 else Color("111b27da"))
 		draw_arc(center_skill,73,0,TAU,48,ink,2,true)
-		var caption := "Q  /  TIPU" if cooldown == 0 else "%d dtk" % cooldown
+		var caption := ("Q / "+survivor_labels[0]) if cooldown == 0 and not survivor_labels.is_empty() else "%d dtk" % cooldown
 		draw_string(ThemeDB.fallback_font,center_skill+Vector2(-70,8),caption,HORIZONTAL_ALIGNMENT_CENTER,140,22,ink)
 	if ghost_cooldown >= 0:
 		var ghost_button := ghost_center()
 		draw_circle(ghost_button,73,Color("5b477ee8") if ghost_cooldown==0 else Color("111b27ee"))
 		draw_arc(ghost_button,73,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,0),"GHOSTBURGER",HORIZONTAL_ALIGNMENT_CENTER,136,16,ink)
+		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,0),survivor_labels[1] if survivor_labels.size()>1 else "",HORIZONTAL_ALIGNMENT_CENTER,136,16,ink)
 		var ghost_hint := "G" if ghost_cooldown==0 else "%d dtk" % ghost_cooldown
 		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,25),ghost_hint,HORIZONTAL_ALIGNMENT_CENTER,136,19,ink)
 	for i in killer_labels.size():
@@ -132,6 +158,11 @@ func _draw():
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_V:
+			shiftlock = not shiftlock
+			queue_redraw()
+		if e.keycode == KEY_E:
+			colacast = survivor_labels.size()>2 and cola_cooldown==0
 		if e.keycode == KEY_Q:
 			cast = cooldown == 0
 		if e.keycode == KEY_G:
@@ -144,6 +175,10 @@ func _input(e):
 			if fingers.get(e.index) == "move":
 				stick = Vector2.ZERO
 			fingers.erase(e.index)
+		elif lock_area().has_point(e.position):
+			shiftlock = not shiftlock
+		elif survivor_labels.size()>2 and e.position.distance_to(cola_center())<70:
+			colacast = cola_cooldown==0
 		elif press_killer(e.position):
 			return
 		elif ghost_cooldown >= 0 and e.position.distance_to(ghost_center()) < 73:

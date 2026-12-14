@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "SwordmasterDummy"
+metadata/model = "res://characters/Swordmaster.gd"
+metadata/coat = "526e81"
+metadata/walk = 3.65
+metadata/run = 6.3
+metadata/ability = "res://systems/SwordAbilities.gd"
+metadata/survivor_labels = PackedStringArray("SLASH", "STAB")
+metadata/dash_speed = 25.2

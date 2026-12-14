@@ -7,12 +7,16 @@ const GlassHouse := preload("res://maps/GlassHouse.gd")
 const DefaultController := preload("res://gameplay/PlayerController.gd")
 const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")
-const Hunter := preload("res://gameplay/Hunter.gd")
+const Hunter := preload("res://gameplay/KillerBrain.gd")
+const Roster := preload("res://characters/Roster.gd")
+const RemoteInput := preload("res://multiplayer/RemoteInput.gd")
 const SurvivalHud := preload("res://UI/SurvivalHud.gd")
 
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
-var hunter: CharacterBody3D
+var hunter
+var hunter_brain
+var hunter_profile_index := -1
 var survival_hud := SurvivalHud.new()
 var remaining_targets := 0
 var hud := preload("res://UI/Touch.gd").new()
@@ -49,14 +53,27 @@ func _ready():
 
 func _process(_delta: float):
 	if is_instance_valid(player):
-		survival_hud.show_status(player.condition.slow_left>0,player.condition.is_invisible(),player.health.burn_ticks>0)
+		survival_hud.show_status(player.condition.slow_left>0,player.condition.is_invisible(),player.health.burn_ticks>0,player.condition.is_stunned())
+		survival_hud.show_stamina(player.stamina.current,player.ability!=null and player.ability.boost_left>0)
 
 func start_survival(routes: RefCounted):
-	hunter = Hunter.new()
-	hunter.survivor = player
+	var chosen := hunter_profile_index if hunter_profile_index in [1,2] else randi_range(1,2)
+	var killer_profile: Resource = Roster.PROFILES[chosen]
+	hunter = load(killer_profile.get_meta("controller")).new()
+	hunter.profile = killer_profile
+	hunter.local_input = false
+	hunter.controls = RemoteInput.new()
 	hunter.position = GlassHouse.HUNTER_SPAWN
+	hunter.collision_layer = 2
+	hunter.collision_mask = 3
 	hunter.routes = routes
 	add_child(hunter)
+	player.add_to_group("survivor_target")
+	hunter_brain = Hunter.new()
+	hunter_brain.actor = hunter
+	hunter_brain.routes = routes
+	hunter_brain.survivor = player
+	add_child(hunter_brain)
 	survival_hud.show_health(player.health.current,player.health.maximum)
 	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
 	player.health.depleted.connect(func(): survivor_eliminated.emit(true))

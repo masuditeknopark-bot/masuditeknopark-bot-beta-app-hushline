@@ -4,6 +4,7 @@ signal host_pressed(port: int)
 signal join_pressed(address: String, port: int)
 signal leave_pressed
 signal ready_pressed
+signal survivor_pressed
 signal killer_pressed
 signal character_pressed
 signal start_pressed
@@ -18,6 +19,7 @@ var host_button := Button.new()
 var join_button := Button.new()
 var leave_button := Button.new()
 var ready_button := Button.new()
+var survivor_button := Button.new()
 var start_button := Button.new()
 var killer_button := Button.new()
 var character_button := Button.new()
@@ -54,7 +56,7 @@ func _ready():
 	port.custom_minimum_size.y = 50
 	port.get_line_edit().add_theme_font_size_override("font_size",23)
 	box.add_child(port)
-	for button in [host_button,join_button,killer_button,character_button,ready_button,start_button,leave_button]:
+	for button in [host_button,join_button,killer_button,character_button,survivor_button,ready_button,start_button,leave_button]:
 		button.custom_minimum_size.y = 54
 		button.add_theme_font_size_override("font_size",23)
 		box.add_child(button)
@@ -64,6 +66,7 @@ func _ready():
 	host_button.pressed.connect(func(): host_pressed.emit(int(port.value)))
 	join_button.pressed.connect(func(): join_pressed.emit(address.text,int(port.value)))
 	leave_button.pressed.connect(func(): leave_pressed.emit())
+	survivor_button.pressed.connect(func(): survivor_pressed.emit())
 	ready_button.pressed.connect(func(): ready_pressed.emit())
 	killer_button.pressed.connect(func(): killer_pressed.emit())
 	character_button.pressed.connect(func(): character_pressed.emit())
@@ -82,11 +85,12 @@ func show_connection(message: String, pending := false):
 	killer_button.hide()
 	character_button.hide()
 	ready_button.hide()
+	survivor_button.hide()
 	start_button.hide()
 	leave_button.text = "Batal" if pending else "Kembali"
 	leave_button.show()
 
-func show_room(is_host: bool, members: Dictionary, own_id: int, killer: int, character: int, endpoint: String, message: String):
+func show_room(is_host: bool, members: Dictionary, own_id: int, killer: int, character: int, endpoint: String, message: String, survivor: int):
 	transport.text = endpoint
 	transport.show()
 	var ids := members.keys()
@@ -106,6 +110,8 @@ func show_room(is_host: bool, members: Dictionary, own_id: int, killer: int, cha
 	killer_button.visible = is_host
 	character_button.visible = is_host
 	ready_button.visible = not is_host
+	survivor_button.visible = own_id!=killer
+	survivor_button.text = "Survivor  /  "+Roster.PROFILES[survivor].resource_name
 	start_button.visible = is_host
 	start_button.disabled = members.size()<2 or not members.values().all(func(value): return value)
 	killer_button.text = "Killer  /  "+player_name(killer,own_id)
@@ -119,7 +125,7 @@ func show_wait(seconds: int):
 	transport.text = "Ronde berakhir dalam %02d:%02d" % [floori(seconds/60.0),seconds%60]
 	transport.show()
 	roster_label.hide()
-	for control in [address,port,host_button,join_button,killer_button,character_button,ready_button,start_button,leave_button]:
+	for control in [address,port,host_button,join_button,killer_button,character_button,survivor_button,ready_button,start_button,leave_button]:
 		control.hide()
 
 func player_name(id: int, own_id: int) -> String:

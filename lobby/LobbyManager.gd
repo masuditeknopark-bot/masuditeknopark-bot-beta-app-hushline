@@ -15,6 +15,7 @@ var profiles: Array[Resource] = preload("res://characters/Roster.gd").PROFILES
 var network := preload("res://multiplayer/Session.gd").new()
 var multiplayer_button := Button.new()
 var selection := 0
+var practice_killer_override := -1
 
 func _ready():
 	var keys := {"left":KEY_A,"right":KEY_D,"forward":KEY_W,"back":KEY_S}
@@ -103,7 +104,7 @@ func switch_role():
 	update_role_label()
 
 func update_role_label():
-	var kind := "Survivor" if selection==0 else "Killer"
+	var kind := "Survivor" if not profiles[selection].has_meta("controller") else "Killer"
 	role.text = "%s  /  %s   ›" % [kind,profiles[selection].resource_name]
 	update_play_button()
 
@@ -113,7 +114,7 @@ func update_play_button():
 	if play.disabled:
 		show_wait_time(ceili(round_state.time_left))
 		return
-	play.text = "Mulai Bertahan Hidup" if selection==0 else "Latihan Killer"
+	play.text = "Mulai Bertahan Hidup" if not profiles[selection].has_meta("controller") else "Latihan Killer"
 
 func open_network():
 	if active or (round_state != null and not round_state.ended):
@@ -135,6 +136,7 @@ func enter_arena():
 	stage.queue_free()
 	var arena := preload("res://systems/MapManager.gd").new()
 	arena.profile = profiles[selection]
+	arena.hunter_profile_index = practice_killer_override
 	stage = arena
 	add_child(arena)
 	round_state.clock_changed.connect(arena.survival_hud.show_clock)
@@ -152,7 +154,7 @@ func on_survivor_eliminated(is_local: bool):
 
 func on_round_finished():
 	if active:
-		if selection == 0:
+		if not profiles[selection].has_meta("controller"):
 			status.text = "Kamu Selamat"
 		elif stage.remaining_targets == 0:
 			status.text = "Semua Target Tertangkap"

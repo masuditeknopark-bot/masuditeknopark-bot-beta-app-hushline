@@ -35,3 +35,8 @@ func _physics_process(delta: float):
 		until_tick += 1.0
 		burn_ticks -= 1
 		damage(burn_amount)
+
+func heal(amount: int):
+	if current > 0 and amount > 0:
+		current = mini(maximum,current+amount)
+		changed.emit()

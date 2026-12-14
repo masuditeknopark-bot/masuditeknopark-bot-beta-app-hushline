@@ -12,6 +12,7 @@ func _ready():
 	set_meta("effect","wave")
 	add_child(Visuals.build(&"wave"))
 	rotation.y = atan2(heading.x,heading.z)
+	scale.x = float(profile.get_meta("infection_radius"))/1.63
 	distance_left = profile.get_meta("infection_range")
 
 func _physics_process(delta: float):

@@ -3,10 +3,12 @@ extends "res://tests/phase1.gd"
 func run():
 	var game = preload("res://scenes/Main.tscn").instantiate()
 	root.add_child(game)
+	game.practice_killer_override = 1
 	await process_frame
 	game.enter_arena()
 	for i in 12:
 		await physics_frame
+	game.stage.hunter_brain.set_physics_process(false)
 	game.stage.hunter.set_physics_process(false)
 	var p = game.stage.player
 	var hud = game.stage.hud

@@ -41,7 +41,7 @@ func run():
 	check(player.timers[0]==0 and hud.glitch_samples.is_empty(),"short glitch and 1.2-second cooldown expire")
 
 	var second = targets[1]
-	first.position = Vector3(1.15,0,4)
+	first.position = Vector3(2.65,0,4)
 	second.position = Vector3(-1.35,0,2)
 	key(hud,KEY_2)
 	await advance(45)
@@ -93,17 +93,19 @@ func run():
 	game.round_state.finish()
 	await process_frame
 	game.role.pressed.emit()
+	game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage
 	player = stage.player
 	var hunter = stage.hunter
+	stage.hunter_brain.set_physics_process(false)
 	hunter.set_physics_process(false)
 	touch(stage.hud,2,stage.hud.ghost_center(),true)
 	await advance(3)
 	check(player.condition.is_invisible() and not player.avatar.visible and player.ability.ghost_remaining>25.4,
 		"Ghostburger touchscreen activation starts invisibility and 25.5-second cooldown")
-	check(hunter.choose_target()==null,"Bara AI cannot target invisible Dummy")
+	check(stage.hunter_brain.choose_target()==null,"Bara AI cannot target invisible Dummy")
 	await advance(418)
 	check(not player.condition.is_invisible() and player.avatar.visible and player.ability.ghost_remaining>18.3,
 		"Ghostburger expires after seven seconds while cooldown continues")

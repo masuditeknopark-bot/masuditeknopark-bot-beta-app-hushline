@@ -17,6 +17,8 @@ var peer: ENetMultiplayerPeer
 var host := false
 var connecting := false
 var members: Dictionary = {}
+var survivor_choices: Dictionary = {}
+var local_survivor := 0
 var killer_id := SERVER
 var killer_profile := 1
 var stage: Node3D
@@ -40,6 +42,7 @@ func _ready():
 	panel.ready_pressed.connect(toggle_ready)
 	panel.killer_pressed.connect(next_killer)
 	panel.character_pressed.connect(next_character)
+	panel.survivor_pressed.connect(next_survivor)
 	panel.start_pressed.connect(start_match)
 	multiplayer.peer_connected.connect(on_peer_join)
 	multiplayer.peer_disconnected.connect(on_peer_leave)
@@ -48,7 +51,8 @@ func _ready():
 	multiplayer.server_disconnected.connect(on_server_disconnected)
 
 func open(default_character: int):
-	killer_profile = clampi(default_character,1,2)
+	killer_profile = default_character if default_character in [1,2] else 1
+	local_survivor = 3 if default_character==3 else 0
 	room_layer.show()
 	panel.show_connection("Masukkan alamat IP host untuk bergabung.")
 
@@ -64,6 +68,7 @@ func start_host(port: int):
 	host = true
 	in_room = true
 	members = {SERVER:true}
+	survivor_choices = {SERVER:local_survivor}
 	killer_id = SERVER
 	address_text = host_address(port)
 	multiplayer.multiplayer_peer = peer
@@ -129,6 +134,7 @@ func on_peer_leave(id: int):
 	if not host or not members.has(id):
 		return
 	members.erase(id)
+	survivor_choices.erase(id)
 	if is_instance_valid(stage):
 		stage.remove_peer(id)
 	else:
@@ -155,6 +161,7 @@ func reset_connection():
 		multiplayer.multiplayer_peer = null
 		previous.close()
 	members.clear()
+	survivor_choices.clear()
 	killer_id = SERVER
 
 func discard_stage():
@@ -178,6 +185,22 @@ func next_killer():
 	killer_id = ids[(ids.find(killer_id)+1)%ids.size()]
 	broadcast_room()
 
+func next_survivor():
+	if not in_room or is_instance_valid(stage):
+		return
+	local_survivor = 3 if local_survivor==0 else 0
+	if host:
+		survivor_choices[SERVER] = local_survivor
+	else:
+		choose_survivor.rpc_id(SERVER,local_survivor)
+	update_room()
+
+@rpc("any_peer","call_remote","reliable")
+func choose_survivor(index: int):
+	var sender := multiplayer.get_remote_sender_id()
+	if host and not is_instance_valid(stage) and members.has(sender) and index in [0,3]:
+		survivor_choices[sender] = index
+
 func next_character():
 	if not host or is_instance_valid(stage):
 		return
@@ -197,14 +220,14 @@ func guest_connected(id: int) -> bool:
 	return connection != null and connection.get_state() == ENetPacketPeer.STATE_CONNECTED
 
 func update_room(message := ""):
-	panel.show_room(host,members,multiplayer.get_unique_id(),killer_id,killer_profile,address_text,message)
+	panel.show_room(host,members,multiplayer.get_unique_id(),killer_id,killer_profile,address_text,message,local_survivor)
 
 func start_match():
 	if not host or is_instance_valid(stage) or members.size() < 2 or not members.values().all(func(ready): return ready):
 		return
 	var roles: Dictionary = {}
 	for id in members:
-		roles[id] = killer_profile if id==killer_id else 0
+		roles[id] = killer_profile if id==killer_id else survivor_choices.get(id,0)
 	epoch += 1
 	open_match(roles,killer_id)
 	for id in members:
@@ -286,7 +309,7 @@ func send_inputs():
 	var touch = stage.hud
 	var yaw: float = stage.pivot.rotation.y
 	send_motion.rpc_id(SERVER,epoch,touch.movement(),touch.fast or Input.is_key_pressed(KEY_SHIFT),
-		touch.low or Input.is_key_pressed(KEY_CTRL),yaw)
+		touch.low or Input.is_key_pressed(KEY_CTRL),yaw,touch.shiftlock)
 	for slot in touch.take_killer_requests():
 		send_ability.rpc_id(SERVER,epoch,slot,yaw)
 	if touch.cast:
@@ -295,6 +318,9 @@ func send_inputs():
 	if touch.ghostcast:
 		send_ability.rpc_id(SERVER,epoch,1,yaw)
 		touch.ghostcast = false
+	if touch.colacast:
+		send_ability.rpc_id(SERVER,epoch,2,yaw)
+		touch.colacast = false
 
 @rpc("any_peer","call_remote","reliable")
 func ask_ready(value: bool):
@@ -307,7 +333,10 @@ func ask_ready(value: bool):
 
 @rpc("authority","call_remote","reliable")
 func receive_room(roster: Dictionary, selected_killer: int, character: int, message: String):
+	var had_roster := members.has(multiplayer.get_unique_id())
 	members = roster
+	if not had_roster and local_survivor==3 and members.has(multiplayer.get_unique_id()):
+		choose_survivor.rpc_id(SERVER,local_survivor)
 	killer_id = selected_killer
 	killer_profile = character
 	update_room(message)
@@ -320,10 +349,10 @@ func begin_round(id: int, roles: Dictionary, selected_killer: int):
 	open_match(roles,selected_killer)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func send_motion(id: int, axis: Vector2, fast: bool, low: bool, yaw: float):
+func send_motion(id: int, axis: Vector2, fast: bool, low: bool, yaw: float, shiftlock: bool):
 	var sender := multiplayer.get_remote_sender_id()
 	if host and id==epoch and is_instance_valid(stage) and members.has(sender):
-		stage.set_motion(sender,axis,fast,low,yaw)
+		stage.set_motion(sender,axis,fast,low,yaw,shiftlock)
 
 @rpc("any_peer","call_remote","reliable",2)
 func send_ability(id: int, slot: int, yaw: float):

@@ -61,7 +61,7 @@ func spawn_server_cast():
 	var slot := 0
 	for id in roles:
 		if id != killer_peer:
-			make_fighter(id,0,SURVIVOR_POINTS[slot])
+			make_fighter(id,int(roles[id]),SURVIVOR_POINTS[slot])
 			slot += 1
 	while slot < SURVIVOR_POINTS.size():
 		var bot := Bot.new()
@@ -79,7 +79,7 @@ func spawn_server_cast():
 
 func make_fighter(id: int, profile_index: int, at: Vector3):
 	var profile: Resource = Roster.PROFILES[profile_index]
-	var actor = load(profile.get_meta("controller")).new() if profile_index > 0 else Fighter.new()
+	var actor = load(profile.get_meta("controller")).new() if Roster.is_killer(profile_index) else Fighter.new()
 	actor.position = at
 	actor.profile = profile
 	actor.local_input = id == local_peer
@@ -91,7 +91,7 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	fighters[id] = actor
 	if actor.local_input:
 		hud.turned.connect(actor.look)
-	if profile_index == 0:
+	if not Roster.is_killer(profile_index):
 		actor.add_to_group("survivor_target")
 		actor.health.depleted.connect(on_depleted.bind(id))
 	actor.condition.glitch.connect(func(duration,coverage): glitch_for.emit(id,duration,coverage))
@@ -99,13 +99,14 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 
 func configure_client_view():
 	var profile_index: int = roles[local_peer]
-	if profile_index > 0:
+	if Roster.is_killer(profile_index):
 		hud.configure_killer(Roster.PROFILES[profile_index].get_meta("skill_labels"))
 	else:
 		hud.cooldown = 0
 		hud.ghost_cooldown = 0
+		hud.configure_survivor(Roster.PROFILES[profile_index].get_meta("survivor_labels"))
 	camera_anchor = Node3D.new()
-	camera_anchor.position = GlassHouse.HUNTER_SPAWN if profile_index > 0 else GlassHouse.SURVIVOR_SPAWN
+	camera_anchor.position = GlassHouse.HUNTER_SPAWN if Roster.is_killer(profile_index) else GlassHouse.SURVIVOR_SPAWN
 	add_child(camera_anchor)
 	pivot = Node3D.new()
 	pivot.position.y = 1.56
@@ -133,7 +134,8 @@ func _process(_delta: float):
 		return
 	if authoritative:
 		var local = fighters[local_peer]
-		stats.show_status(local.condition.slow_left>0,local.condition.is_invisible(),local.health.burn_ticks>0)
+		stats.show_status(local.condition.slow_left>0,local.condition.is_invisible(),local.health.burn_ticks>0,local.condition.is_stunned())
+		stats.show_stamina(local.stamina.current,local.ability!=null and local.ability.boost_left>0)
 		if local_peer == killer_peer:
 			stats.show_remaining_targets(survivors_left)
 		else:
@@ -142,6 +144,7 @@ func _process(_delta: float):
 		var avatar = replicas[local_peer]
 		camera_anchor.position = avatar.position
 		pivot.position.y = 1.56*avatar.height
+		pivot.get_child(0).position.x = move_toward(pivot.get_child(0).position.x,.65 if hud.shiftlock else 0.0,_delta*6.0)
 
 func _physics_process(delta: float):
 	if not authoritative or round_state.ended:
@@ -153,7 +156,7 @@ func _physics_process(delta: float):
 			remote_controls.stick = Vector2.ZERO
 			remote_controls.fast = false
 
-func set_motion(sender: int, axis: Vector2, fast: bool, low: bool, yaw: float):
+func set_motion(sender: int, axis: Vector2, fast: bool, low: bool, yaw: float, shiftlock := false):
 	if not authoritative or not fighters.has(sender) or round_state.ended:
 		return
 	var actor = fighters[sender]
@@ -163,6 +166,7 @@ func set_motion(sender: int, axis: Vector2, fast: bool, low: bool, yaw: float):
 	actor.controls.stick = axis.limit_length()
 	actor.controls.fast = fast
 	actor.controls.low = low
+	actor.controls.shiftlock = shiftlock
 	actor.pivot.rotation.y = wrapf(yaw,-PI,PI)
 
 func queue_ability(sender: int, slot: int, yaw: float):
@@ -180,6 +184,8 @@ func queue_ability(sender: int, slot: int, yaw: float):
 		actor.controls.cast = actor.ability.remaining <= .00001
 	elif slot == 1:
 		actor.controls.ghostcast = actor.ability.ghost_remaining <= .00001
+	elif slot == 2 and actor.profile.has_meta("cola_duration"):
+		actor.controls.colacast = actor.ability.cola_remaining <= .00001
 	else:
 		return
 	actor.pivot.rotation.y = wrapf(yaw,-PI,PI)
@@ -239,18 +245,21 @@ func snapshot_for(id: int) -> Array:
 			continue
 		var is_killer: bool = fighter_id==killer_peer
 		var speed := Vector2(actor.velocity.x,actor.velocity.z).length()
-		rows.append([fighter_id,int(roles[fighter_id]) if is_killer else 0,actor.global_position,
-			actor.avatar.rotation.y,speed,actor.avatar.scale.y,actor.swing_progress() if is_killer else 1.0,
+		var attack_pose: float = actor.swing_progress() if is_killer else 1.0
+		if roles.get(fighter_id,0)==3:
+			attack_pose = actor.ability.attack_pose()
+		rows.append([fighter_id,int(roles.get(fighter_id,0)),actor.global_position,
+			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
 			id==killer_peer and actor.reveal_left>0,actor.condition.is_invisible()])
 	var own = fighters[id]
 	var cooldowns := PackedFloat32Array()
 	if id == killer_peer:
 		cooldowns = own.timers
 	else:
-		cooldowns = PackedFloat32Array([own.ability.remaining,own.ability.ghost_remaining])
+		cooldowns = own.ability.cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
-		own.condition.slow_left>0,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count]
+		own.condition.slow_left>0,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned()]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active:
@@ -272,7 +281,8 @@ func apply_snapshot(state: Array, effect_rows: Array):
 			replicas.erase(id)
 	apply_effects(effect_rows)
 	stats.show_clock(state[1])
-	stats.show_status(state[5],state[6],state[7])
+	stats.show_status(state[5],state[6],state[7],state[11])
+	stats.show_stamina(state[9],state[10])
 	if local_peer == killer_peer:
 		stats.show_remaining_targets(state[2])
 		hud.show_cooldowns(state[4])
@@ -281,6 +291,8 @@ func apply_snapshot(state: Array, effect_rows: Array):
 		stats.show_health(state[3],100)
 		hud.cooldown = ceili(state[4][0])
 		hud.ghost_cooldown = ceili(state[4][1])
+		if state[4].size()>2:
+			hud.cola_cooldown = ceili(state[4][2])
 
 func apply_effects(rows: Array):
 	var active: Dictionary = {}

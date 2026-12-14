@@ -63,7 +63,7 @@ Permainan memakai koneksi langsung ENet melalui UDP. Untuk bermain dari luar jar
 | Tombol | Skill | Efek | Cooldown |
 |---|---|---|---|
 | 1 | Slash | 26 damage. Glitch hijau menutup 50% layar selama 0,09 detik pada ayunan dan pada target yang kena. | 1,2 detik |
-| 2 | Mass Infection | Gelombang maju dengan lebar sekitar 3,9 meter dan jangkauan 21 meter. Memberikan 35 damage dan glitch hijau pada 75% layar selama 3 detik. | 14 detik |
+| 2 | Mass Infection | Gelombang maju dengan lebar sekitar 5,85 meter dan jangkauan 21 meter. Memberikan 35 damage dan glitch hijau pada 75% layar selama 3 detik. | 14 detik |
 | 3 | Entaglement | Menarik survivor terdekat segaris hingga sepertiga jarak awal, dengan 10 damage. Survivor melambat selama 2 detik dan killer selama 0,5 detik. Dinding bisa menghentikan tarikan. | 12 detik |
 | 4 | FourthDimensional | Saat menjauh dari portal aktif, tekan untuk memasang portal. Saat berdiri dekat portal dengan minimal dua portal aktif, tekan untuk berpindah ke portal berikutnya. Maksimal empat portal. Tiap portal bertahan 15,5 detik. | Jeda input 0,35 detik |
 
@@ -77,3 +77,14 @@ bash tests/network.sh
 ```
 
 Uji jaringan menjalankan room dua pemain dan room penuh lima pemain dengan proses Godot terpisah yang terhubung melalui ENet di loopback. Gunakan `bash tests/network.sh 17678` bila port uji standar sedang dipakai.
+
+## Rework 0.3.0
+
+- Aktifkan **Shift Lock** dengan **V** atau tombol di kiri atas. Kamera bergeser ke bahu dan karakter menghadap arah bidik. **Shift** tetap dipakai untuk sprint.
+- Bar kuning menunjukkan stamina survivor dan killer. Sprint menguras 24 stamina per detik dari 100. Setelah jeda 0,8 detik, stamina pulih 18 per detik. Setelah habis, sprint tersedia lagi saat stamina mencapai 25.
+- Mode bertahan lokal memilih Bara atau 4Dimensional secara acak. AI memakai kemampuan dan cooldown karakter yang terpilih.
+- Lebar Mass Infection naik dari 3,9 menjadi 5,85 meter. Serangan menguji kapsul target, termasuk tinggi saat jongkok, dan dinding menghalangi hit.
+
+**SwordmasterDummy** bisa dipilih sebagai survivor di lobby atau room multiplayer. **Q / Slash** memberi stun 5,7 detik dan memulihkan 5–10 HP saat mengenai killer, dengan cooldown 20 detik. **G / Stab** melesat dengan kecepatan empat kali sprint dan memberi stun 8 detik, dengan cooldown 20,1 detik. Jika meleset, gerak SwordmasterDummy menjadi setengah cepat selama 5 detik.
+
+**Dummy** dapat menekan **E / Stamina Cola**. Minum memerlukan 3 detik, lalu stamina tidak terkuras dan kecepatan bergerak dikalikan 1,7 selama 9 detik. Cooldown 21 detik dihitung sejak mulai minum.

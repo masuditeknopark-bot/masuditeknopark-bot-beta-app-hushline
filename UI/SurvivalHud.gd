@@ -4,6 +4,7 @@ var timer := Label.new()
 var hp := Label.new()
 var condition_label := Label.new()
 var meter := ProgressBar.new()
+var energy := ProgressBar.new()
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -33,6 +34,13 @@ func _ready():
 	meter.add_theme_stylebox_override("background",empty)
 	meter.add_theme_stylebox_override("fill",fill)
 	header.add_child(meter)
+	energy.show_percentage = false
+	energy.custom_minimum_size.y = 6
+	var amber := StyleBoxFlat.new()
+	amber.bg_color = Color("e6b768")
+	energy.add_theme_stylebox_override("background",empty)
+	energy.add_theme_stylebox_override("fill",amber)
+	header.add_child(energy)
 
 func show_remaining_targets(count: int):
 	hp.text = "%d target tersisa" % count
@@ -47,8 +55,10 @@ func show_health(current: int, maximum: int):
 	meter.value = current
 	hp.modulate = Color("ffa59a") if current <= 25 else Color.WHITE
 
-func show_status(slowed: bool, hidden: bool, burning: bool):
+func show_status(slowed: bool, hidden: bool, burning: bool, stunned := false):
 	var marks := PackedStringArray()
+	if stunned:
+		marks.append("STUN")
 	if hidden:
 		marks.append("MENGHILANG")
 	if slowed:
@@ -57,3 +67,7 @@ func show_status(slowed: bool, hidden: bool, burning: bool):
 		marks.append("TERBAKAR")
 	condition_label.visible = not marks.is_empty()
 	condition_label.text = "  •  ".join(marks)
+
+func show_stamina(points: float, boosted: bool):
+	energy.value = 100.0 if boosted else points
+	energy.modulate = Color("baff99") if boosted else Color.WHITE

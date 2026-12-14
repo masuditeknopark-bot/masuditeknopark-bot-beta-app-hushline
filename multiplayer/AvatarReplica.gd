@@ -40,5 +40,5 @@ func _process(delta: float):
 	model.rotation.y = lerp_angle(model.rotation.y,heading,blend)
 	model.scale.y = lerpf(model.scale.y,height,blend)
 	model.animate(pace,delta)
-	if profile.has_meta("controller"):
+	if model.has_method("pose_attack"):
 		model.pose_attack(swing)

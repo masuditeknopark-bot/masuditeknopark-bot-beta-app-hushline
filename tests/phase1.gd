@@ -22,6 +22,7 @@ func touch(hud, id, point, down):
 func run():
 	var game = preload("res://scenes/Main.tscn").instantiate()
 	root.add_child(game)
+	game.practice_killer_override = 1
 	await process_frame
 	check(game.menu.visible and game.stage.model.limbs.size()==4,"showcase")
 	game.quality.pressed.emit()
@@ -30,6 +31,7 @@ func run():
 	await process_frame
 	var p = game.stage.player
 	var hud = game.stage.hud
+	game.stage.hunter_brain.set_physics_process(false)
 	game.stage.hunter.set_physics_process(false)
 	for i in 12:
 		await physics_frame
@@ -49,6 +51,7 @@ func run():
 	for i in 150:
 		await physics_frame
 	check(p.position.z < -5 and p.velocity.z < -6,"run across the arena")
+	p.stamina.current = 100
 	for i in 165:
 		await physics_frame
 	check(p.position.z > -22 and p.position.z < -21,"wall blocks movement")

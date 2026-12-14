@@ -100,6 +100,7 @@ func host_case():
 		return
 	net.panel.killer_button.pressed.emit()
 	net.panel.character_button.pressed.emit()
+	net.panel.survivor_button.pressed.emit()
 	check(net.killer_id==id and net.killer_profile==1,"host assigns guest as Bara in rematch")
 	publish("second_room")
 	if not await until(func(): return not net.panel.start_button.disabled,"rematch requires guest readiness again"):
@@ -108,6 +109,7 @@ func host_case():
 	stage = net.stage
 	killer = stage.fighters[id]
 	survivor = stage.fighters[1]
+	check(survivor.profile.resource_name=="SwordmasterDummy","room keeps host survivor selection")
 	for actor_id in stage.fighters:
 		if actor_id<0:
 			stage.fighters[actor_id].ai_enabled = false
@@ -118,6 +120,15 @@ func host_case():
 	if not await until(func(): return survivor.health.current==60,"server validates remote Bara dash for 40 damage"):
 		return
 	if not await until(func(): return seen("dash_seen"),"guest receives authoritative Overdrive cooldown"):
+		return
+	survivor.position = Vector3(0,0,12)
+	killer.position = Vector3(0,0,10)
+	survivor.pivot.rotation.y = 0
+	await create_timer(.10).timeout
+	stage.hud.cast = true
+	if not await until(func(): return killer.condition.stun_left>5.0 and survivor.health.current>60,"Swordmaster Slash stuns remote killer and heals on server"):
+		return
+	if not await until(func(): return seen("stun_seen"),"guest sees synchronized stun"):
 		return
 	survivor.health.damage(100)
 	check(net.local_eliminated and is_instance_valid(net.stage) and not net.stage.round_state.ended,
@@ -177,6 +188,9 @@ func guest_case():
 	if not await until(func(): return net.stage.hud.killer_cd[1]>=14,"remote cast returns server-authoritative cooldown"):
 		return
 	publish("dash_seen")
+	if not await until(func(): return "STUN" in net.stage.stats.condition_label.text,"remote HUD receives Swordmaster stun"):
+		return
+	publish("stun_seen")
 	if await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="Survivor menang.",
 		"guest receives second-round result after host elimination"):
 		publish("second_returned")

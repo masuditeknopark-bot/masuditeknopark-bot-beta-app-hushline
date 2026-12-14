@@ -5,6 +5,7 @@ const OUTLINE := preload("res://assets/reveal.gdshader")
 var condition := preload("res://systems/FighterStatus.gd").new()
 var brain := preload("res://gameplay/SurvivorBrain.gd").new()
 var ai_enabled := true
+var stamina := preload("res://systems/Stamina.gd").new()
 var health := preload("res://systems/HealthSystem.gd").new()
 var avatar
 var badge := Label3D.new()
@@ -72,7 +73,8 @@ func _physics_process(delta: float):
 			reveal_left = 0
 			set_highlight(false)
 	var direction := brain.steer(self,delta) if ai_enabled else Vector3.ZERO
-	var pace := (5.35 if brain.running else 2.05)*condition.speed_factor()
+	var running := stamina.step(delta,brain.running and not direction.is_zero_approx(),false)
+	var pace := (5.35 if running else 2.05)*condition.speed_factor()
 	if not direction.is_zero_approx():
 		avatar.rotation.y = atan2(direction.x,direction.z)
 	velocity.x = direction.x*pace

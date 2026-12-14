@@ -15,11 +15,17 @@ var routes
 func _ready():
 	controls.configure_killer(profile.get_meta("skill_labels"))
 	super._ready()
+	add_to_group("killer_target")
 
 func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 	for slot in timers.size():
 		timers[slot] = maxf(0,timers[slot]-delta)
 	var requests: Array[int] = controls.take_killer_requests()
+	if condition.is_stunned():
+		dash_left = 0
+		swing_left = 0
+		controls.show_cooldowns(timers)
+		return Vector3.ZERO
 	for slot in requests:
 		cast_skill(slot)
 	controls.show_cooldowns(timers)
@@ -50,7 +56,7 @@ func swing_progress() -> float:
 
 func damage_dash_contacts(start: Vector3):
 	var end := global_position+dash_heading*.09
-	for target in Combat.line_targets(self,start,end,.83):
+	for target in Combat.line_targets(self,start,end,.50):
 		var offset := target.global_position-start
 		var id := target.get_instance_id()
 		if offset.dot(dash_heading) < -.15 or dash_victims.has(id):
@@ -69,7 +75,7 @@ func resolve_swing():
 		target.health.damage(profile.get_meta("tag_damage"))
 
 func cast_skill(slot: int):
-	if slot < 0 or slot >= timers.size() or timers[slot] > .00001:
+	if condition.is_stunned() or slot < 0 or slot >= timers.size() or timers[slot] > .00001:
 		return
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y)
 	if perform_skill(slot,forward):

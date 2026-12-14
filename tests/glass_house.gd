@@ -3,6 +3,7 @@ extends "res://tests/killer.gd"
 func run():
 	var game = preload("res://scenes/Main.tscn").instantiate()
 	root.add_child(game)
+	game.practice_killer_override = 1
 	await process_frame
 	check(game.play.text=="Mulai Bertahan Hidup","lobby presents survival as the primary mode")
 	game.play.pressed.emit()
@@ -10,6 +11,7 @@ func run():
 	var stage = game.stage
 	var player = stage.player
 	var hunter = stage.hunter
+	stage.hunter_brain.skills_enabled = false
 	var hud = stage.survival_hud
 	check(hud.timer.text=="03:25" and hud.hp.text=="HP  100 / 100","survival opens with 205 seconds and 100 HP")
 	var route: PackedVector3Array = hunter.routes.route(Vector3(17,0,19),Vector3(17,2.1,7))
@@ -42,8 +44,8 @@ func run():
 
 	await advance(ceili(game.round_state.time_left*60)+3)
 	check(game.menu.visible and not game.play.disabled and game.round_state==null,"Play unlocks when the original round ends")
-	game.role.pressed.emit()
-	game.role.pressed.emit()
+	for i in 3:
+		game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage
@@ -52,11 +54,13 @@ func run():
 	hud = stage.survival_hud
 	check(player.health.current==100 and game.round_state.time_left>204,"new round resets arena, timer and health")
 	hunter.position = Vector3(0,0,16)
-	hunter.refresh_left = 0
+	stage.hunter_brain.refresh_left = 0
+	stage.hunter_brain.skills_enabled = false
 	key(stage.hud,KEY_Q)
 	await advance(80)
 	check(not is_instance_valid(player.ability.decoy) and player.health.current==100,"Dummy's decoy diverts a live hunter attack")
 
+	stage.hunter_brain.set_physics_process(false)
 	hunter.set_physics_process(false)
 	player.position = Vector3(17,.04,19)
 	player.pivot.rotation.y = 0
