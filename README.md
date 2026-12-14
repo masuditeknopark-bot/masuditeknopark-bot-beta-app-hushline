@@ -41,8 +41,39 @@ Pilih **Killer / Bara** di lobby, lalu tekan **Latihan Killer**. Mode latihan lo
 | Tombol | Kemampuan | Efek | Cooldown |
 |---|---|---|---|
 | 1 | Tag | Serangan jarak dekat, 25 damage. Dinding memblokir serangan. | 0,99 detik |
-| 2 | Overdrive | Dash searah kamera selama 0,25 detik dengan kecepatan 6× lari. Dinding menghentikan dash. | 15 detik |
+| 2 | Overdrive | Dash searah kamera selama 0,25 detik dengan kecepatan 6× lari dan 40 damage per survivor. Dinding menghentikan dash. | 15 detik |
 | 3 | Kurir Bara | Dua bot mengejar survivor terdekat yang bisa dijangkau. Serangan bot memberi 5 damage dan membakar target selama 7 detik dengan 3 damage per detik. Serangan beruntun menyegarkan durasi terbakar. | 24 detik |
 | 4 | Sinyal | Menyorot survivor aktif melalui dinding selama 9 detik. | 22 detik |
 
 Profil dan nilai skill berada di `characters/killers/bara.tres`. Uji killer dengan `godot --headless --fixed-fps 60 --script tests/killer.gd`.
+
+## Multiplayer
+
+1. Sambungkan perangkat ke jaringan yang sama. Di layar utama, pilih **Multiplayer**.
+2. Host memilih port UDP, secara default `7777`, lalu menekan **Buat Room**.
+3. Pemain lain memasukkan alamat IP host dan port yang sama, menekan **Gabung Room**, lalu menekan **Siap**.
+4. Host memilih pemain yang menjadi killer, memilih Bara atau 4Dimensional, lalu menekan **Mulai Ronde**.
+
+Room menerima 2–5 pemain manusia. Bot mengisi slot survivor yang kosong hingga selalu ada satu killer dan empat survivor. Host menghitung pergerakan, serangan, cooldown, HP, efek status dan waktu ronde. Survivor yang tereliminasi kembali ke room dan menunggu hingga ronde selesai, termasuk saat survivor itu adalah host. Ronde dimulai pada **03:25** dan mendapat **35 detik** untuk tiap eliminasi survivor. Semua survivor gugur memberi kemenangan kepada killer. Timer habis memberi kemenangan kepada survivor.
+
+Permainan memakai koneksi langsung ENet melalui UDP. Untuk bermain dari luar jaringan lokal, host perlu alamat yang dapat dijangkau dan penerusan port UDP pada router jika berada di balik NAT. Build ini mengambil alamat dan port secara manual di menu room.
+
+## 4Dimensional
+
+| Tombol | Skill | Efek | Cooldown |
+|---|---|---|---|
+| 1 | Slash | 26 damage. Glitch hijau menutup 50% layar selama 0,09 detik pada ayunan dan pada target yang kena. | 1,2 detik |
+| 2 | Mass Infection | Gelombang maju dengan lebar sekitar 3,9 meter dan jangkauan 21 meter. Memberikan 35 damage dan glitch hijau pada 75% layar selama 3 detik. | 14 detik |
+| 3 | Entaglement | Menarik survivor terdekat segaris hingga sepertiga jarak awal, dengan 10 damage. Survivor melambat selama 2 detik dan killer selama 0,5 detik. Dinding bisa menghentikan tarikan. | 12 detik |
+| 4 | FourthDimensional | Saat menjauh dari portal aktif, tekan untuk memasang portal. Saat berdiri dekat portal dengan minimal dua portal aktif, tekan untuk berpindah ke portal berikutnya. Maksimal empat portal. Tiap portal bertahan 15,5 detik. | Jeda input 0,35 detik |
+
+Bara memberi **40 damage per survivor yang tersentuh dalam satu Overdrive**. Dummy masih memiliki TIPU dan bisa menekan **G** atau tombol **Ghostburger** untuk menghilang selama **7 detik**, dengan cooldown **25,5 detik**. Serangan area masih dapat mengenai survivor yang sedang menghilang. Bot latihan berpatroli dalam arena, berlari ketika mendeteksi killer, dan mencari jalur ke area yang lebih aman.
+
+### Uji kemampuan dan koneksi lokal
+
+```bash
+godot --headless --fixed-fps 60 --script tests/abilities.gd --quit-after 4300
+bash tests/network.sh
+```
+
+Uji jaringan menjalankan room dua pemain dan room penuh lima pemain dengan proses Godot terpisah yang terhubung melalui ENet di loopback. Gunakan `bash tests/network.sh 17678` bila port uji standar sedang dipakai.

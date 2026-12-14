@@ -25,6 +25,8 @@ func run():
 	var hud = stage.hud
 	var targets := get_nodes_in_group("survivor_target")
 	check(targets.size()==4 and hud.killer_labels.size()==4,"four targets and four controls")
+	for target in targets:
+		target.ai_enabled = false
 	var first = targets[0]
 	touch(hud,1,hud.killer_center(0),true)
 	await advance(12)
@@ -53,6 +55,13 @@ func run():
 	check(abs(player.velocity.z+39.6)<.01 and hud.killer_cd[1]==15,"Overdrive uses six times run speed")
 	await advance(18)
 	check(abs(player.position.z-2.1)<.08,"Overdrive moves for 0.25 seconds")
+	player.position = Vector3(0,0,12)
+	first.position = Vector3(0,0,9)
+	await advance(6)
+	player.timers[1] = 0
+	key(hud,KEY_2)
+	await advance(30)
+	check(first.health.current==10,"Overdrive deals 40 damage once per target")
 	player.position = Vector3(0,0,-20)
 	await advance(6)
 	player.timers[1] = 0
@@ -69,7 +78,6 @@ func run():
 	targets[1].health.damage(100)
 	check(is_equal_approx(game.round_state.time_left,time_before+70)
 		and stage.survival_hud.timer.text!=shown,"two eliminations stack and update the arena timer")
-	hidden.patrol.clear()
 	hidden.position = Vector3(-6.65,0,-7.5)
 	player.position = Vector3(-4.6,0,-7.5)
 	player.pivot.rotation.y = PI*.5

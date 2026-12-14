@@ -9,7 +9,7 @@ var target: Node3D
 var path := PackedVector3Array()
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")
 var refresh := 0.0
-var shell := preload("res://scripts/Set.gd").new()
+var shell := preload("res://scripts/EffectVisuals.gd").build(&"courier")
 
 func _ready():
 	time_left = profile.get_meta("courier_lifetime")
@@ -24,17 +24,16 @@ func _ready():
 	collider.shape = capsule
 	add_child(collider)
 	add_child(shell)
-	shell.block(Vector3(0,.39,0),Vector3(.48,.3,.54),"333747",false)
-	shell.block(Vector3(0,.56,0),Vector3(.36,.1,.42),"cf6e33",false)
-	shell.block(Vector3(0,.45,.29),Vector3(.26,.054,.03),"ffb348",false,true)
-	for side in [-1,1]:
-		shell.block(Vector3(side*.21,.16,0),Vector3(.14,.24,.48),"151925",false)
+	add_to_group("network_effect")
+	set_meta("effect","courier")
 
 func pick_route():
 	var best := INF
 	target = null
 	path.clear()
 	for survivor in get_tree().get_nodes_in_group("survivor_target"):
+		if survivor.condition.is_invisible():
+			continue
 		var distance := global_position.distance_squared_to(survivor.global_position)
 		if distance >= best:
 			continue
@@ -51,7 +50,7 @@ func _physics_process(delta: float):
 		queue_free()
 		return
 	refresh -= delta
-	if refresh <= 0 or not is_instance_valid(target) or target.health.current == 0:
+	if refresh <= 0 or not is_instance_valid(target) or target.health.current == 0 or target.condition.is_invisible():
 		pick_route()
 		refresh = .28
 	if target and global_position.distance_to(target.global_position) <= 1.12:

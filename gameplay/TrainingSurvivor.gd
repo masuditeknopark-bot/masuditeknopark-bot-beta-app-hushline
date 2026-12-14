@@ -2,16 +2,20 @@ extends CharacterBody3D
 
 const PROFILE := preload("res://characters/survivors/dummy.tres")
 const OUTLINE := preload("res://assets/reveal.gdshader")
+var condition := preload("res://systems/FighterStatus.gd").new()
+var brain := preload("res://gameplay/SurvivorBrain.gd").new()
+var ai_enabled := true
 var health := preload("res://systems/HealthSystem.gd").new()
 var avatar
 var badge := Label3D.new()
 var reveal_left := 0.0
-var patrol := PackedVector3Array()
-var next_stop := 0
+var show_reveals := true
 var silhouette := ShaderMaterial.new()
 var meshes: Array[Node]
 
 func _ready():
+	floor_snap_length = .35
+	add_child(condition)
 	collision_layer = 2
 	collision_mask = 1
 	var capsule := CapsuleShape3D.new()
@@ -49,9 +53,9 @@ func reveal(seconds: float):
 	set_highlight(true)
 
 func set_highlight(active: bool):
-	badge.no_depth_test = active
+	badge.no_depth_test = active and show_reveals
 	for mesh in meshes:
-		mesh.material_overlay = silhouette if active else null
+		mesh.material_overlay = silhouette if active and show_reveals else null
 
 func eliminate():
 	remove_from_group("survivor_target")
@@ -67,17 +71,12 @@ func _physics_process(delta: float):
 		if reveal_left <= .00001:
 			reveal_left = 0
 			set_highlight(false)
-	var direction := Vector3.ZERO
-	if not patrol.is_empty():
-		var offset := patrol[next_stop]-position
-		offset.y = 0
-		if offset.length() < .2:
-			next_stop = (next_stop+1)%patrol.size()
-		else:
-			direction = offset.normalized()
-			avatar.rotation.y = atan2(direction.x,direction.z)
-	velocity.x = direction.x*2.2
-	velocity.z = direction.z*2.2
+	var direction := brain.steer(self,delta) if ai_enabled else Vector3.ZERO
+	var pace := (5.35 if brain.running else 2.05)*condition.speed_factor()
+	if not direction.is_zero_approx():
+		avatar.rotation.y = atan2(direction.x,direction.z)
+	velocity.x = direction.x*pace
+	velocity.z = direction.z*pace
 	velocity.y -= 22*delta
 	move_and_slide()
 	avatar.animate(Vector2(velocity.x,velocity.z).length(),delta)

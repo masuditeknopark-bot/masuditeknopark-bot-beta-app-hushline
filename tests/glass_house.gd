@@ -43,6 +43,7 @@ func run():
 	await advance(ceili(game.round_state.time_left*60)+3)
 	check(game.menu.visible and not game.play.disabled and game.round_state==null,"Play unlocks when the original round ends")
 	game.role.pressed.emit()
+	game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage

@@ -1,0 +1,305 @@
+extends Node3D
+
+signal eliminated(peer_id: int)
+signal resolved(killer_won: bool)
+signal glitch_for(peer_id: int, duration: float, coverage: float)
+
+const GlassHouse := preload("res://maps/GlassHouse.gd")
+const Routes := preload("res://maps/ArenaRoutes.gd")
+const Fighter := preload("res://gameplay/PlayerController.gd")
+const Bot := preload("res://gameplay/TrainingSurvivor.gd")
+const Round := preload("res://systems/SurvivalRound.gd")
+const Roster := preload("res://characters/Roster.gd")
+const ProxyAvatar := preload("res://multiplayer/AvatarReplica.gd")
+const RemoteInput := preload("res://multiplayer/RemoteInput.gd")
+const Visuals := preload("res://scripts/EffectVisuals.gd")
+const SURVIVOR_POINTS := [
+	Vector3(-18,.05,10),Vector3(4,.05,11),Vector3(-3,.05,16),Vector3(10,.05,14)
+]
+
+var authoritative := false
+var local_peer := 1
+var roles: Dictionary
+var killer_peer := 1
+var hud := preload("res://UI/Touch.gd").new()
+var stats := preload("res://UI/SurvivalHud.gd").new()
+var round_state: Node
+var routes: RefCounted
+var layer := CanvasLayer.new()
+var fighters: Dictionary = {}
+var replicas: Dictionary = {}
+var effects: Dictionary = {}
+var idle_inputs: Dictionary = {}
+var survivors_left := 4
+var view_active := true
+var pivot: Node3D
+var camera_anchor: Node3D
+var killer_won := false
+
+func _ready():
+	var map := GlassHouse.new()
+	add_child(map)
+	add_child(layer)
+	layer.add_child(hud)
+	layer.add_child(stats)
+	stats.show_clock(int(Round.ROUND_SECONDS))
+	if authoritative:
+		routes = Routes.new(map)
+		spawn_server_cast()
+		round_state = Round.new()
+		add_child(round_state)
+		round_state.clock_changed.connect(stats.show_clock)
+		round_state.finished.connect(func(): resolved.emit(killer_won))
+	else:
+		configure_client_view()
+	if not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func spawn_server_cast():
+	var killer = make_fighter(killer_peer,int(roles[killer_peer]),GlassHouse.HUNTER_SPAWN)
+	killer.routes = routes
+	var slot := 0
+	for id in roles:
+		if id != killer_peer:
+			make_fighter(id,0,SURVIVOR_POINTS[slot])
+			slot += 1
+	while slot < SURVIVOR_POINTS.size():
+		var bot := Bot.new()
+		var id := -slot-1
+		bot.position = SURVIVOR_POINTS[slot]
+		bot.show_reveals = local_peer==killer_peer
+		bot.brain.routes = routes
+		bot.brain.threat = killer
+		bot.brain.rng.seed = 6145+slot*53
+		bot.brain.replan_left = .2*slot
+		add_child(bot)
+		fighters[id] = bot
+		bot.health.depleted.connect(on_depleted.bind(id))
+		slot += 1
+
+func make_fighter(id: int, profile_index: int, at: Vector3):
+	var profile: Resource = Roster.PROFILES[profile_index]
+	var actor = load(profile.get_meta("controller")).new() if profile_index > 0 else Fighter.new()
+	actor.position = at
+	actor.profile = profile
+	actor.local_input = id == local_peer
+	actor.show_reveals = local_peer==killer_peer
+	actor.controls = hud if actor.local_input else RemoteInput.new()
+	actor.collision_layer = 2
+	actor.collision_mask = 3
+	add_child(actor)
+	fighters[id] = actor
+	if actor.local_input:
+		hud.turned.connect(actor.look)
+	if profile_index == 0:
+		actor.add_to_group("survivor_target")
+		actor.health.depleted.connect(on_depleted.bind(id))
+	actor.condition.glitch.connect(func(duration,coverage): glitch_for.emit(id,duration,coverage))
+	return actor
+
+func configure_client_view():
+	var profile_index: int = roles[local_peer]
+	if profile_index > 0:
+		hud.configure_killer(Roster.PROFILES[profile_index].get_meta("skill_labels"))
+	else:
+		hud.cooldown = 0
+		hud.ghost_cooldown = 0
+	camera_anchor = Node3D.new()
+	camera_anchor.position = GlassHouse.HUNTER_SPAWN if profile_index > 0 else GlassHouse.SURVIVOR_SPAWN
+	add_child(camera_anchor)
+	pivot = Node3D.new()
+	pivot.position.y = 1.56
+	pivot.rotation.x = -.22
+	camera_anchor.add_child(pivot)
+	var boom := SpringArm3D.new()
+	boom.spring_length = 3.5
+	boom.margin = .15
+	pivot.add_child(boom)
+	var camera := Camera3D.new()
+	boom.add_child(camera)
+	camera.current = true
+	hud.turned.connect(look)
+
+func look(relative: Vector2):
+	pivot.rotation.y = wrapf(pivot.rotation.y-relative.x*.005,-PI,PI)
+	pivot.rotation.x = clampf(pivot.rotation.x-relative.y*.005,-1.1,.32)
+
+func _unhandled_input(event: InputEvent):
+	if not authoritative and view_active and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		look(event.relative)
+
+func _process(_delta: float):
+	if not view_active:
+		return
+	if authoritative:
+		var local = fighters[local_peer]
+		stats.show_status(local.condition.slow_left>0,local.condition.is_invisible(),local.health.burn_ticks>0)
+		if local_peer == killer_peer:
+			stats.show_remaining_targets(survivors_left)
+		else:
+			stats.show_health(local.health.current,local.health.maximum)
+	elif replicas.has(local_peer):
+		var avatar = replicas[local_peer]
+		camera_anchor.position = avatar.position
+		pivot.position.y = 1.56*avatar.height
+
+func _physics_process(delta: float):
+	if not authoritative or round_state.ended:
+		return
+	for id in idle_inputs:
+		idle_inputs[id] += delta
+		if idle_inputs[id] > .35 and fighters.has(id):
+			var remote_controls = fighters[id].controls
+			remote_controls.stick = Vector2.ZERO
+			remote_controls.fast = false
+
+func set_motion(sender: int, axis: Vector2, fast: bool, low: bool, yaw: float):
+	if not authoritative or not fighters.has(sender) or round_state.ended:
+		return
+	var actor = fighters[sender]
+	if not actor.alive or not axis.is_finite() or not is_finite(yaw):
+		return
+	idle_inputs[sender] = 0.0
+	actor.controls.stick = axis.limit_length()
+	actor.controls.fast = fast
+	actor.controls.low = low
+	actor.pivot.rotation.y = wrapf(yaw,-PI,PI)
+
+func queue_ability(sender: int, slot: int, yaw: float):
+	if not authoritative or not fighters.has(sender) or round_state.ended or not is_finite(yaw):
+		return
+	var actor = fighters[sender]
+	if not actor.alive:
+		return
+	if sender == killer_peer:
+		if slot < 0 or slot >= actor.timers.size() or actor.timers[slot] > .00001:
+			return
+		if slot not in actor.controls.killer_requests:
+			actor.controls.killer_requests.append(slot)
+	elif slot == 0:
+		actor.controls.cast = actor.ability.remaining <= .00001
+	elif slot == 1:
+		actor.controls.ghostcast = actor.ability.ghost_remaining <= .00001
+	else:
+		return
+	actor.pivot.rotation.y = wrapf(yaw,-PI,PI)
+
+func on_depleted(id: int):
+	if round_state.ended:
+		return
+	if id > 0:
+		fighters[id].eliminate()
+		eliminated.emit(id)
+	survivors_left -= 1
+	round_state.add_elimination_time()
+	if survivors_left == 0:
+		killer_won = true
+		round_state.finish()
+
+func remove_peer(id: int):
+	if not authoritative or round_state.ended or not fighters.has(id):
+		return
+	var actor = fighters[id]
+	var alive: bool = actor.alive
+	fighters.erase(id)
+	idle_inputs.erase(id)
+	actor.eliminate()
+	actor.queue_free()
+	if id == killer_peer:
+		round_state.finish()
+	elif alive:
+		survivors_left -= 1
+		if survivors_left == 0:
+			killer_won = true
+			round_state.finish()
+
+func conceal_view():
+	view_active = false
+	layer.hide()
+	hud.set_process_input(false)
+	hide()
+	if authoritative and fighters.has(local_peer):
+		var own = fighters[local_peer]
+		own.set_process_unhandled_input(false)
+		own.camera.current = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func world_effects() -> Array:
+	var rows: Array = []
+	for node in get_tree().get_nodes_in_group("network_effect"):
+		if is_ancestor_of(node) and not node.is_queued_for_deletion():
+			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform])
+	return rows
+
+func snapshot_for(id: int) -> Array:
+	var rows: Array = []
+	for fighter_id in fighters:
+		var actor = fighters[fighter_id]
+		if actor.health.current <= 0 or (actor.condition.is_invisible() and fighter_id!=id):
+			continue
+		var is_killer: bool = fighter_id==killer_peer
+		var speed := Vector2(actor.velocity.x,actor.velocity.z).length()
+		rows.append([fighter_id,int(roles[fighter_id]) if is_killer else 0,actor.global_position,
+			actor.avatar.rotation.y,speed,actor.avatar.scale.y,actor.swing_progress() if is_killer else 1.0,
+			id==killer_peer and actor.reveal_left>0,actor.condition.is_invisible()])
+	var own = fighters[id]
+	var cooldowns := PackedFloat32Array()
+	if id == killer_peer:
+		cooldowns = own.timers
+	else:
+		cooldowns = PackedFloat32Array([own.ability.remaining,own.ability.ghost_remaining])
+	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
+	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
+		own.condition.slow_left>0,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count]
+
+func apply_snapshot(state: Array, effect_rows: Array):
+	if not view_active:
+		return
+	var alive_ids: Dictionary = {}
+	for row in state[0]:
+		var id: int = row[0]
+		alive_ids[id] = true
+		if not replicas.has(id):
+			var replica := ProxyAvatar.new()
+			replica.profile = Roster.PROFILES[row[1]]
+			add_child(replica)
+			replicas[id] = replica
+		replicas[id].apply_pose(row)
+		replicas[id].visible = not row[8]
+	for id in replicas.keys():
+		if not alive_ids.has(id):
+			replicas[id].queue_free()
+			replicas.erase(id)
+	apply_effects(effect_rows)
+	stats.show_clock(state[1])
+	stats.show_status(state[5],state[6],state[7])
+	if local_peer == killer_peer:
+		stats.show_remaining_targets(state[2])
+		hud.show_cooldowns(state[4])
+		hud.show_portals(state[8])
+	else:
+		stats.show_health(state[3],100)
+		hud.cooldown = ceili(state[4][0])
+		hud.ghost_cooldown = ceili(state[4][1])
+
+func apply_effects(rows: Array):
+	var active: Dictionary = {}
+	for row in rows:
+		var id: int = row[0]
+		active[id] = true
+		if not effects.has(id):
+			var effect: Node3D
+			if row[1] == "decoy":
+				var profile: Resource = Roster.PROFILES[0]
+				effect = load(profile.get_meta("model")).new()
+				add_child(effect)
+				effect.dress(profile)
+			else:
+				effect = Visuals.build(row[1])
+				add_child(effect)
+			effects[id] = effect
+		effects[id].global_transform = row[2]
+	for id in effects.keys():
+		if not active.has(id):
+			effects[id].queue_free()
+			effects.erase(id)

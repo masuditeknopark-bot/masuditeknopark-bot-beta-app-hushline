@@ -16,4 +16,6 @@ aapt dump badging "$apk" > "$tmp/info"
 grep -Fx "sdkVersion:'29'" "$tmp/info"
 grep -Fx "native-code: 'arm64-v8a'" "$tmp/info"
 grep 'targetSdkVersion' "$tmp/info"
+aapt dump permissions "$apk" > "$tmp/permissions"
+grep -Fx "uses-permission: name='android.permission.INTERNET'" "$tmp/permissions"
 cp "$apk" build/Hushline.apk

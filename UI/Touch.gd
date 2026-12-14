@@ -5,15 +5,58 @@ var stick := Vector2.ZERO
 var low := false
 var fast := false
 var cast := false
+var ghostcast := false
+var ghost_cooldown := -1:
+	set(value):
+		if ghost_cooldown != value:
+			ghost_cooldown = value
+			queue_redraw()
+var glitch_samples: Array[Vector2] = []
+var glitch_phase := 0.0
 var can_crouch := true
 var killer_labels := PackedStringArray()
 var killer_requests: Array[int] = []
 var killer_cd := PackedInt32Array()
+var portal_count := -1
 var cooldown := -1:
 	set(value):
 		if cooldown != value:
 			cooldown = value
 			queue_redraw()
+
+func ghost_center() -> Vector2:
+	return size-Vector2(281,290)
+
+func movement() -> Vector2:
+	var keyboard := Input.get_vector("left","right","forward","back")
+	return stick if stick.length_squared() > keyboard.length_squared() else keyboard
+
+func play_glitch(duration: float, coverage: float):
+	glitch_samples.append(Vector2(duration,coverage))
+	queue_redraw()
+
+func _process(delta: float):
+	if glitch_samples.is_empty():
+		return
+	glitch_phase += delta
+	for i in range(glitch_samples.size()-1,-1,-1):
+		glitch_samples[i].x -= delta
+		if glitch_samples[i].x <= .00001:
+			glitch_samples.remove_at(i)
+	queue_redraw()
+
+func draw_glitch():
+	var coverage := 0.0
+	for sample in glitch_samples:
+		coverage = maxf(coverage,sample.y)
+	if coverage == 0:
+		return
+	var width := size.x*coverage
+	draw_rect(Rect2(0,0,width,size.y),Color("116444aa"))
+	for band in 8:
+		var row := fposmod(band*.138+glitch_phase*.37,1.0)*size.y
+		var edge := width*(.35+fposmod(band*.273+glitch_phase*.19,.63))
+		draw_rect(Rect2(0,row,edge,4.0+(band%3)*3.0),Color("71e89587"))
 
 func skill_center() -> Vector2:
 	return size-Vector2(118,290)
@@ -45,10 +88,16 @@ func show_cooldowns(cooldowns: PackedFloat32Array):
 			killer_cd[i] = seconds
 			queue_redraw()
 
+func show_portals(count: int):
+	if portal_count != count:
+		portal_count = count
+		queue_redraw()
+
 func center() -> Vector2:
 	return Vector2(155,size.y-155)
 
 func _draw():
+	draw_glitch()
 	var ink := Color("e1eee8")
 	draw_circle(center(),101,Color("10192388"))
 	draw_arc(center(),101,0,TAU,48,ink,2,true)
@@ -59,12 +108,21 @@ func _draw():
 		draw_arc(center_skill,73,0,TAU,48,ink,2,true)
 		var caption := "Q  /  TIPU" if cooldown == 0 else "%d dtk" % cooldown
 		draw_string(ThemeDB.fallback_font,center_skill+Vector2(-70,8),caption,HORIZONTAL_ALIGNMENT_CENTER,140,22,ink)
+	if ghost_cooldown >= 0:
+		var ghost_button := ghost_center()
+		draw_circle(ghost_button,73,Color("5b477ee8") if ghost_cooldown==0 else Color("111b27ee"))
+		draw_arc(ghost_button,73,0,TAU,48,ink,2,true)
+		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,0),"GHOSTBURGER",HORIZONTAL_ALIGNMENT_CENTER,136,16,ink)
+		var ghost_hint := "G" if ghost_cooldown==0 else "%d dtk" % ghost_cooldown
+		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,25),ghost_hint,HORIZONTAL_ALIGNMENT_CENTER,136,19,ink)
 	for i in killer_labels.size():
 		var position_skill := killer_center(i)
 		draw_circle(position_skill,70,Color("733e26ed") if killer_cd[i]==0 else Color("111b27ee"))
 		draw_arc(position_skill,70,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,position_skill+Vector2(-67,0),killer_labels[i],HORIZONTAL_ALIGNMENT_CENTER,134,17,ink)
+		draw_string(ThemeDB.fallback_font,position_skill+Vector2(-67,0),killer_labels[i],HORIZONTAL_ALIGNMENT_CENTER,134,15,ink)
 		var hint := "%d" % (i+1) if killer_cd[i]==0 else "%d dtk" % killer_cd[i]
+		if i == 3 and portal_count >= 0:
+			hint = "%d/4   •   %s" % [portal_count,hint]
 		draw_string(ThemeDB.fallback_font,position_skill+Vector2(-67,29),hint,HORIZONTAL_ALIGNMENT_CENTER,134,19,ink)
 	for i in (2 if can_crouch else 1):
 		var p := size-Vector2(118+i*163,123)
@@ -76,6 +134,8 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_Q:
 			cast = cooldown == 0
+		if e.keycode == KEY_G:
+			ghostcast = ghost_cooldown == 0
 		var slot: int = e.keycode-KEY_1
 		if slot >= 0 and slot < killer_labels.size():
 			killer_requests.append(slot)
@@ -86,6 +146,8 @@ func _input(e):
 			fingers.erase(e.index)
 		elif press_killer(e.position):
 			return
+		elif ghost_cooldown >= 0 and e.position.distance_to(ghost_center()) < 73:
+			ghostcast = ghost_cooldown == 0
 		elif cooldown >= 0 and e.position.distance_to(skill_center()) < 73:
 			cast = cooldown == 0
 		elif e.position.distance_to(size-Vector2(118,123)) < 73:

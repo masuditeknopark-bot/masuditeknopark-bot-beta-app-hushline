@@ -9,7 +9,6 @@ const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")
 const Hunter := preload("res://gameplay/Hunter.gd")
 const SurvivalHud := preload("res://UI/SurvivalHud.gd")
-const Health := preload("res://systems/HealthSystem.gd")
 
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
@@ -30,10 +29,8 @@ func _ready():
 	if killer:
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
-		spawn_survivor(GlassHouse.PRACTICE_TARGETS[0])
-		spawn_survivor(GlassHouse.PRACTICE_TARGETS[1],[Vector3(-6,0,4),Vector3(-14,0,4)])
-		spawn_survivor(GlassHouse.PRACTICE_TARGETS[2],[Vector3(-10,0,-2),Vector3(-10,0,-8)])
-		spawn_survivor(GlassHouse.PRACTICE_TARGETS[3],[Vector3(17,2.1,3),Vector3(17,2.1,11)])
+		for point in GlassHouse.PRACTICE_TARGETS:
+			spawn_survivor(point,routes)
 	else:
 		player = DefaultController.new()
 	player.profile = profile
@@ -50,9 +47,11 @@ func _ready():
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _process(_delta: float):
+	if is_instance_valid(player):
+		survival_hud.show_status(player.condition.slow_left>0,player.condition.is_invisible(),player.health.burn_ticks>0)
+
 func start_survival(routes: RefCounted):
-	player.health = Health.new()
-	player.add_child(player.health)
 	hunter = Hunter.new()
 	hunter.survivor = player
 	hunter.position = GlassHouse.HUNTER_SPAWN
@@ -62,10 +61,13 @@ func start_survival(routes: RefCounted):
 	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
 	player.health.depleted.connect(func(): survivor_eliminated.emit(true))
 
-func spawn_survivor(point: Vector3, stops: Array = []):
+func spawn_survivor(point: Vector3, routes: RefCounted):
 	var survivor := TrainingSurvivor.new()
 	survivor.position = point
-	survivor.patrol = PackedVector3Array(stops)
+	survivor.brain.routes = routes
+	survivor.brain.threat = player
+	survivor.brain.rng.seed = 3107+remaining_targets*17
+	survivor.brain.replan_left = .5+remaining_targets*.25
 	add_child(survivor)
 	remaining_targets += 1
 	survivor.health.depleted.connect(on_target_eliminated)

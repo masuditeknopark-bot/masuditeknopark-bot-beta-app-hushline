@@ -1,22 +1,36 @@
 extends CharacterBody3D
 
+const OUTLINE := preload("res://assets/reveal.gdshader")
+var condition := preload("res://systems/FighterStatus.gd").new()
+var health := preload("res://systems/HealthSystem.gd").new()
+var local_input := true
+var alive := true
+var reveal_left := 0.0
+var show_reveals := true
+var outline := ShaderMaterial.new()
+var meshes: Array[Node]
+
 var profile := preload("res://characters/survivors/dummy.tres")
 var ability
 var avatar
 var pivot := Node3D.new()
-var boom := SpringArm3D.new()
-var camera := Camera3D.new()
+var boom: SpringArm3D
+var camera: Camera3D
 var controls
-var health
 var collider := CollisionShape3D.new()
 var capsule := CapsuleShape3D.new()
 
 func _ready():
 	floor_snap_length = .35
+	add_child(condition)
+	add_child(health)
+	if local_input:
+		condition.glitch.connect(controls.play_glitch)
 	if profile.has_meta("ability"):
 		ability = load(profile.get_meta("ability")).new()
 		add_child(ability)
 		controls.cooldown = 0
+		controls.ghost_cooldown = 0
 	capsule.radius = .36
 	capsule.height = 1.9
 	collider.shape = capsule
@@ -26,31 +40,38 @@ func _ready():
 	add_child(avatar)
 	avatar.dress(profile)
 	avatar.rotation.y = PI
+	outline.shader = OUTLINE
+	meshes = avatar.find_children("*","MeshInstance3D",true,false)
 	add_child(pivot)
 	pivot.position.y = 1.56
 	pivot.rotation.x = -.22
-	pivot.add_child(boom)
-	boom.spring_length = 3.5
-	boom.margin = .15
-	boom.add_excluded_object(get_rid())
-	boom.add_child(camera)
-	camera.current = true
+	if local_input:
+		boom = SpringArm3D.new()
+		camera = Camera3D.new()
+		pivot.add_child(boom)
+		boom.spring_length = 3.5
+		boom.margin = .15
+		boom.add_excluded_object(get_rid())
+		boom.add_child(camera)
+		camera.current = true
 
 func look(relative: Vector2):
 	pivot.rotation.y -= relative.x*.005
 	pivot.rotation.x = clampf(pivot.rotation.x-relative.y*.005,-1.1,.32)
 
 func _unhandled_input(event):
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if local_input and alive and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look(event.relative)
 
 func _physics_process(delta):
-	var axis := Input.get_vector("left","right","forward","back")
-	if controls.stick.length() > axis.length():
-		axis = controls.stick
+	if not alive:
+		return
+	var axis: Vector2 = controls.stick
+	if local_input:
+		axis = controls.movement()
 	var dir := Vector3(axis.x,0,axis.y).rotated(Vector3.UP,pivot.rotation.y)
-	var low: bool = controls.can_crouch and (controls.low or Input.is_key_pressed(KEY_CTRL))
-	var fast: bool = controls.fast or Input.is_key_pressed(KEY_SHIFT)
+	var low: bool = controls.can_crouch and (controls.low or (local_input and Input.is_key_pressed(KEY_CTRL)))
+	var fast: bool = controls.fast or (local_input and Input.is_key_pressed(KEY_SHIFT))
 	var speed: float = profile.get_meta("run" if fast else "walk")
 	if low:
 		speed = 1.85
@@ -58,6 +79,10 @@ func _physics_process(delta):
 	capsule.height = avatar.scale.y*1.9
 	collider.position.y = capsule.height*.5
 	pivot.position.y = avatar.scale.y*1.56
+	if reveal_left > 0:
+		reveal_left = maxf(0,reveal_left-delta)
+		if reveal_left <= .00001:
+			set_highlight(false)
 	if ability:
 		ability.step(delta)
 		if controls.cast:
@@ -66,8 +91,13 @@ func _physics_process(delta):
 		if ability.dash_left > 0.00001:
 			dir = ability.heading
 			speed = profile.get_meta("dash_speed")
+		if controls.ghostcast:
+			ability.activate_ghost(self)
+			controls.ghostcast = false
 		controls.cooldown = ceili(ability.remaining)
-	var motion := resolve_motion(dir,speed,delta)
+		controls.ghost_cooldown = ceili(ability.ghost_remaining)
+		avatar.visible = not condition.is_invisible()
+	var motion := resolve_motion(dir,speed,delta)*condition.speed_factor()
 	velocity.x = motion.x
 	velocity.z = motion.z
 	velocity.y -= 22*delta
@@ -78,3 +108,19 @@ func _physics_process(delta):
 
 func resolve_motion(direction: Vector3, speed: float, _delta: float) -> Vector3:
 	return direction*speed
+
+func reveal(seconds: float):
+	if alive:
+		reveal_left = seconds
+		set_highlight(true)
+
+func set_highlight(enabled: bool):
+	for mesh in meshes:
+		mesh.material_overlay = outline if enabled and show_reveals else null
+
+func eliminate():
+	alive = false
+	collision_layer = 0
+	avatar.hide()
+	remove_from_group("survivor_target")
+	set_physics_process(false)

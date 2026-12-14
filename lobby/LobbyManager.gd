@@ -11,10 +11,9 @@ var quality := Button.new()
 var play := Button.new()
 var active := false
 var role := Button.new()
-var profiles: Array[Resource] = [
-	preload("res://characters/survivors/dummy.tres"),
-	preload("res://characters/killers/bara.tres"),
-]
+var profiles: Array[Resource] = preload("res://characters/Roster.gd").PROFILES
+var network := preload("res://multiplayer/Session.gd").new()
+var multiplayer_button := Button.new()
 var selection := 0
 
 func _ready():
@@ -56,9 +55,9 @@ func _ready():
 	status.custom_minimum_size.y = 24
 	status.add_theme_font_size_override("font_size",20)
 	status.modulate = Color("ffc08e")
-	for button in [play,role,quality]:
+	for button in [play,role,multiplayer_button,quality]:
 		box.add_child(button)
-		button.custom_minimum_size = Vector2(480,76)
+		button.custom_minimum_size = Vector2(480,64)
 		button.add_theme_font_size_override("font_size",25)
 		for state in ["normal","hover","pressed"]:
 			var style := StyleBoxFlat.new()
@@ -69,6 +68,12 @@ func _ready():
 			style.border_color = Color("ffbc80")
 			button.add_theme_stylebox_override(state,style)
 	play.pressed.connect(enter_arena)
+	multiplayer_button.text = "Multiplayer"
+	multiplayer_button.pressed.connect(open_network)
+	network.name = "Network"
+	add_child(network)
+	network.online_closed.connect(func(): menu.show())
+	network.arena_visible.connect(func(shown): stage.visible = not shown)
 	quality.pressed.connect(toggle_quality)
 	role.pressed.connect(switch_role)
 	update_role_label()
@@ -104,13 +109,20 @@ func update_role_label():
 
 func update_play_button():
 	play.disabled = round_state != null and not round_state.ended
+	multiplayer_button.disabled = play.disabled
 	if play.disabled:
 		show_wait_time(ceili(round_state.time_left))
 		return
 	play.text = "Mulai Bertahan Hidup" if selection==0 else "Latihan Killer"
 
-func enter_arena():
+func open_network():
 	if active or (round_state != null and not round_state.ended):
+		return
+	menu.hide()
+	network.open(selection)
+
+func enter_arena():
+	if active or network.room_layer.visible or network.in_room or (round_state != null and not round_state.ended):
 		return
 	active = true
 	status.text = ""

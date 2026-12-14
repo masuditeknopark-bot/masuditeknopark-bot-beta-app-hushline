@@ -2,6 +2,7 @@ extends Control
 
 var timer := Label.new()
 var hp := Label.new()
+var condition_label := Label.new()
 var meter := ProgressBar.new()
 
 func _ready():
@@ -13,13 +14,15 @@ func _ready():
 	header.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	header.position += Vector2(-130,18)
 	header.custom_minimum_size.x = 260
-	for label in [timer,hp]:
+	for label in [timer,hp,condition_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_outline_color",Color("091519"))
 		label.add_theme_constant_override("outline_size",8)
 		header.add_child(label)
 	timer.add_theme_font_size_override("font_size",34)
 	hp.add_theme_font_size_override("font_size",21)
+	condition_label.modulate = Color("b1f0be")
+	condition_label.hide()
 	meter.max_value = 100
 	meter.show_percentage = false
 	meter.custom_minimum_size.y = 7
@@ -43,3 +46,14 @@ func show_health(current: int, maximum: int):
 	meter.max_value = maximum
 	meter.value = current
 	hp.modulate = Color("ffa59a") if current <= 25 else Color.WHITE
+
+func show_status(slowed: bool, hidden: bool, burning: bool):
+	var marks := PackedStringArray()
+	if hidden:
+		marks.append("MENGHILANG")
+	if slowed:
+		marks.append("MELAMBAT")
+	if burning:
+		marks.append("TERBAKAR")
+	condition_label.visible = not marks.is_empty()
+	condition_label.text = "  •  ".join(marks)

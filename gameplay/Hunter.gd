@@ -35,7 +35,7 @@ func _ready():
 
 func choose_target() -> Node3D:
 	var best := 12.0
-	var chosen: Node3D = survivor
+	var chosen: Node3D = null if survivor.condition.is_invisible() else survivor
 	for decoy in get_tree().get_nodes_in_group("survivor_decoy"):
 		var distance := global_position.distance_to(decoy.global_position)
 		if distance < best and Combat.clear_path(get_world_3d(),global_position,decoy.global_position):
@@ -44,7 +44,8 @@ func choose_target() -> Node3D:
 	return chosen
 
 func in_reach(subject: Node3D) -> bool:
-	return is_instance_valid(subject) and global_position.distance_to(subject.global_position) <= STRIKE_DISTANCE \
+	return is_instance_valid(subject) and not (subject == survivor and survivor.condition.is_invisible()) \
+		and global_position.distance_to(subject.global_position) <= STRIKE_DISTANCE \
 		and Combat.clear_path(get_world_3d(),global_position,subject.global_position)
 
 func strike():
@@ -66,7 +67,8 @@ func _physics_process(delta: float):
 		refresh_left -= delta
 		if refresh_left <= 0 or not is_instance_valid(target):
 			target = choose_target()
-			path = routes.route(global_position,target.global_position)
+			if is_instance_valid(target):
+				path = routes.route(global_position,target.global_position)
 			refresh_left = .18
 		if in_reach(target):
 			strike_heading = global_position.direction_to(target.global_position)
