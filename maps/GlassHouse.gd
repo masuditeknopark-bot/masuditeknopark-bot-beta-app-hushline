@@ -1,6 +1,10 @@
 extends "res://scripts/Set.gd"
 
 const TITLE := "Glass House"
+const SIZE := Vector2(120,88)
+const MULTIPLAYER_SPAWNS := [
+	Vector3(-29,.05,10), Vector3(31,.05,20), Vector3(-9,.05,26), Vector3(25,.05,-22)
+]
 const SURVIVOR_SPAWN := Vector3(0,.05,12)
 const HUNTER_SPAWN := Vector3(-4,.05,-12)
 const PRACTICE_TARGETS := [
@@ -16,17 +20,18 @@ func _ready():
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing.albedo_color = Color(.37,.78,.79,.30)
 	glazing.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	block(Vector3(0,-.15,0),Vector3(48,.3,44),"345247")
+	block(Vector3(0,-.15,0),Vector3(SIZE.x,.3,SIZE.y),"345247")
 	for side in [-1,1]:
-		block(Vector3(side*24,1.2,0),Vector3(.5,2.4,44),FRAME)
-		block(Vector3(0,1.2,side*22),Vector3(48,2.4,.5),FRAME)
-		block(Vector3(side*24,2.44,0),Vector3(.66,.09,44),"779995",false)
-		block(Vector3(0,2.44,side*22),Vector3(48,.09,.66),"779995",false)
+		block(Vector3(side*SIZE.x*.5,1.2,0),Vector3(.5,2.4,SIZE.y),FRAME)
+		block(Vector3(0,1.2,side*SIZE.y*.5),Vector3(SIZE.x,2.4,.5),FRAME)
+		block(Vector3(side*SIZE.x*.5,2.44,0),Vector3(.66,.09,SIZE.y),"779995",false)
+		block(Vector3(0,2.44,side*SIZE.y*.5),Vector3(SIZE.x,.09,.66),"779995",false)
 
 	pavilion(Vector3(-10,0,-5),Vector2(9,10),"PAVILIUN BARAT")
 	pavilion(Vector3(11,0,-12),Vector2(10,8),"PAVILIUN UTARA")
 	service_deck()
 	build_yard()
+	build_annexes()
 
 func glass(center: Vector3,size: Vector3):
 	var pane := block(center,size,"83bfc3")
@@ -114,10 +119,6 @@ func build_yard():
 		block(Vector3(0,.012,z),Vector3(3.2,.024,1.91),"486157" if z%4==0 else "42594f",false)
 	for point in [Vector3(-12,0,10),Vector3(-16,0,7),Vector3(4,0,16),Vector3(18,0,-16),Vector3(5,0,-17)]:
 		tree(point)
-	for x in [-22,-18,-15,-11,-8,-3,3,7,12,16,21,25]:
-		tree(Vector3(x,0,-25-absf(sin(x))*2.5),1.4+absf(cos(x))*.4,false)
-	for z in [-19,-13,-8,-2,3,9,15,21]:
-		tree(Vector3(-26,0,z),1.35+absf(cos(z))*.55,false)
 	for point in [Vector3(-10,0,17),Vector3(5,0,4),Vector3(-20,0,-1),Vector3(17,0,-17)]:
 		supply_crate(point)
 	cover(Vector3(-12,0,14),false)
@@ -166,3 +167,84 @@ func tree(origin: Vector3, height_scale := 1.0, solid := true):
 		crown.scale = Vector3.ONE*height_scale
 		crown.rotation.y = i*.38
 		add_child(crown)
+
+func build_annexes():
+	# Gravel avenues connect the old pavilions to each landmark.
+	avenue(Vector3(0,.014,-32),Vector3(3.2,.026,24))
+	avenue(Vector3(0,.014,32),Vector3(3.2,.026,24))
+	avenue(Vector3(-30.6,.014,20),Vector3(58.2,.026,3.2))
+	avenue(Vector3(30.6,.014,-21),Vector3(58.2,.026,3.2))
+	avenue(Vector3(-32,.014,-1),Vector3(3.2,.026,41))
+	avenue(Vector3(33,.014,1),Vector3(3.2,.026,43))
+	build_orchard()
+	build_loading_yard()
+	build_nursery()
+	build_south_garden()
+
+	for x in range(-55,61,9):
+		tree(Vector3(x,0,-48),1.7,false)
+		tree(Vector3(x,0,48),1.48,false)
+	for z in range(-36,42,10):
+		tree(Vector3(-64,0,z),1.6,false)
+		tree(Vector3(64,0,z),1.5,false)
+
+func avenue(center: Vector3, size: Vector3):
+	block(center,size,"54635a",false)
+
+func build_orchard():
+	signboard(Vector3(-43,2.4,16),"KEBUN PINUS")
+	for point in [
+		Vector3(-51,0,-26),Vector3(-46,0,-15),Vector3(-40,0,-25),
+		Vector3(-54,0,-5),Vector3(-42,0,-4),Vector3(-50,0,7),
+		Vector3(-39,0,12),Vector3(-51,0,27),Vector3(-45,0,34),
+		Vector3(-35,0,31),Vector3(-28,0,-29)
+	]:
+		tree(point,1.32)
+	for point in [Vector3(-47,0,-11),Vector3(-36,0,-15),Vector3(-48,0,11),Vector3(-39,0,26)]:
+		cover(point,true)
+	beacon(Vector3(-31,0,22),"8ccfab")
+	beacon(Vector3(-53,0,-16),"8ccfab")
+
+func build_loading_yard():
+	signboard(Vector3(43,2.4,17),"PELATARAN MUAT")
+	for point in [Vector3(42,0,-12),Vector3(50,0,-3),Vector3(43,0,6),Vector3(51,0,15),Vector3(40,0,24)]:
+		block(point+Vector3.UP*1.17,Vector3(6.3,2.34,2.6),"6e5448")
+		block(point+Vector3(0,2.36,0),Vector3(6.4,.07,2.7),"b38461",false)
+		for offset in [-2.4,-.8,.8,2.4]:
+			block(point+Vector3(offset,1.15,1.32),Vector3(.095,2.05,.055),"ad7e58",false)
+	build_yard_deck()
+	cover(Vector3(24,0,24),false)
+	beacon(Vector3(35,0,10),"ffae60")
+	beacon(Vector3(54,0,23),"ffae60")
+
+func build_yard_deck():
+	block(Vector3(48,1.05,32),Vector3(7,2.1,9),DECK)
+	walk_ramp(48,22.5,27.5,2.1)
+	walk_ramp(48,41.5,36.5,2.1)
+	for x in [44.58,51.42]:
+		glass(Vector3(x,2.65,32),Vector3(.16,1.1,9))
+	beacon(Vector3(51.1,2.1,32),"ffae60")
+
+func build_nursery():
+	pavilion(Vector3(-16,0,-32),Vector2(12,10),"RUMAH BIBIT")
+	pavilion(Vector3(20,0,-34),Vector2(11,11),"KONSERVATORIUM")
+	cover(Vector3(6,0,-31),false)
+	planter(Vector3(27,0,-27),Vector2(3.2,1.8))
+	planter(Vector3(-24,0,-23),Vector2(3,1.6))
+	beacon(Vector3(-6,0,-36),"a4d3ff")
+	beacon(Vector3(28,0,-38),"a4d3ff")
+	cover(Vector3(39,0,-33),true)
+	cover(Vector3(50,0,-27),false)
+	planter(Vector3(45,0,-38),Vector2(4.2,2.4))
+	tree(Vector3(53,0,-37),1.2)
+
+func build_south_garden():
+	signboard(Vector3(-13,2.25,30),"TAMAN SELATAN")
+	for point in [Vector3(-19,0,31),Vector3(-9,0,35),Vector3(10,0,27),Vector3(17,0,35),Vector3(28,0,33)]:
+		planter(point,Vector2(4.1,2.1))
+	for point in [Vector3(-23,0,38),Vector3(-16,0,24),Vector3(7,0,39),Vector3(22,0,28)]:
+		cover(point,point.x<0)
+	for point in [Vector3(-25,0,30),Vector3(-7,0,38),Vector3(26,0,38)]:
+		tree(point)
+	beacon(Vector3(-3,0,32),"f5d696")
+	beacon(Vector3(23,0,37),"f5d696")

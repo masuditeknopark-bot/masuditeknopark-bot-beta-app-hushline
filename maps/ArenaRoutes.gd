@@ -1,9 +1,21 @@
 extends RefCounted
 
 var navigation_map: RID
+static var baked_meshes: Dictionary[Script,NavigationMesh] = {}
 
 func _init(arena: Node3D):
 	navigation_map = arena.get_world_3d().navigation_map
+	var map_layout: Script = arena.get_script()
+	var mesh: NavigationMesh = baked_meshes.get(map_layout)
+	if mesh == null:
+		mesh = bake_layout(arena)
+		baked_meshes[map_layout] = mesh
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = mesh
+	arena.add_child(region)
+
+# Layouts are static and identical across rounds. Each world gets its own region.
+func bake_layout(arena: Node3D) -> NavigationMesh:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = .25
@@ -15,9 +27,7 @@ func _init(arena: Node3D):
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	NavigationServer3D.parse_source_geometry_data(mesh,source,arena)
 	NavigationServer3D.bake_from_source_geometry_data(mesh,source)
-	var region := NavigationRegion3D.new()
-	region.navigation_mesh = mesh
-	arena.add_child(region)
+	return mesh
 
 func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if NavigationServer3D.map_get_iteration_id(navigation_map)==0:

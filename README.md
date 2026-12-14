@@ -88,3 +88,9 @@ Uji jaringan menjalankan room dua pemain dan room penuh lima pemain dengan prose
 **SwordmasterDummy** bisa dipilih sebagai survivor di lobby atau room multiplayer. **Q / Slash** memberi stun 5,7 detik dan memulihkan 5–10 HP saat mengenai killer, dengan cooldown 20 detik. **G / Stab** melesat dengan kecepatan empat kali sprint dan memberi stun 8 detik, dengan cooldown 20,1 detik. Jika meleset, gerak SwordmasterDummy menjadi setengah cepat selama 5 detik.
 
 **Dummy** dapat menekan **E / Stamina Cola**. Minum memerlukan 3 detik, lalu stamina tidak terkuras dan kecepatan bergerak dikalikan 1,7 selama 9 detik. Cooldown 21 detik dihitung sejak mulai minum.
+
+## Ekspansi Glass House 0.4.0
+
+Area permainan naik dari **48 × 44 m** menjadi **120 × 88 m**, atau lima kali luas sebelumnya. Jalur dari halaman lama tersambung ke Kebun Pinus, Pelataran Muat dengan dek dan dua rampa, Rumah Bibit dan Konservatorium di utara, serta Taman Selatan. Ukuran pemain, kecepatan gerak, dan skala objek lama tetap sama. Spawn multiplayer tersebar ke beberapa sektor. Navmesh dibangun sekali per sesi dan dipakai kembali untuk ronde berikutnya.
+
+Uji rute, rampa, dan batas arena dengan `godot --headless --fixed-fps 60 --script tests/map_expansion.gd`.

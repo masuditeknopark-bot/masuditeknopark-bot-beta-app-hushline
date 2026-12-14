@@ -13,9 +13,6 @@ const Roster := preload("res://characters/Roster.gd")
 const ProxyAvatar := preload("res://multiplayer/AvatarReplica.gd")
 const RemoteInput := preload("res://multiplayer/RemoteInput.gd")
 const Visuals := preload("res://scripts/EffectVisuals.gd")
-const SURVIVOR_POINTS := [
-	Vector3(-18,.05,10),Vector3(4,.05,11),Vector3(-3,.05,16),Vector3(10,.05,14)
-]
 
 var authoritative := false
 var local_peer := 1
@@ -61,12 +58,12 @@ func spawn_server_cast():
 	var slot := 0
 	for id in roles:
 		if id != killer_peer:
-			make_fighter(id,int(roles[id]),SURVIVOR_POINTS[slot])
+			make_fighter(id,int(roles[id]),GlassHouse.MULTIPLAYER_SPAWNS[slot])
 			slot += 1
-	while slot < SURVIVOR_POINTS.size():
+	while slot < GlassHouse.MULTIPLAYER_SPAWNS.size():
 		var bot := Bot.new()
 		var id := -slot-1
-		bot.position = SURVIVOR_POINTS[slot]
+		bot.position = GlassHouse.MULTIPLAYER_SPAWNS[slot]
 		bot.show_reveals = local_peer==killer_peer
 		bot.brain.routes = routes
 		bot.brain.threat = killer

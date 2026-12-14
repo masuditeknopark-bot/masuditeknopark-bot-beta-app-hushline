@@ -33,11 +33,11 @@ func run():
 	for i in 482:
 		await physics_frame
 	check(hud.cooldown==0,"ready again")
-	p.position = Vector3(0,0,-20)
+	p.position = Vector3(0,0,-42)
 	hud._input(key)
 	for i in 25:
 		await physics_frame
-	check(p.position.z < -21 and p.position.z > -22 and hud.cooldown>0,"keyboard dash blocked by wall")
+	check(p.position.z < -43 and p.position.z > -44 and hud.cooldown>0,"keyboard dash blocked by wall")
 	game.round_state.time_left = .01
 	await physics_frame
 	await process_frame

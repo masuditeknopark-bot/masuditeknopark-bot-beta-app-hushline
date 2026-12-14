@@ -62,12 +62,12 @@ func run():
 	key(hud,KEY_2)
 	await advance(30)
 	check(first.health.current==10,"Overdrive deals 40 damage once per target")
-	player.position = Vector3(0,0,-20)
+	player.position = Vector3(0,0,-42)
 	await advance(6)
 	player.timers[1] = 0
 	key(hud,KEY_2)
 	await advance(30)
-	check(player.position.z>-22 and player.position.z<-21 and player.dash_left==0,"Overdrive stops at wall")
+	check(player.position.z>-44 and player.position.z<-43 and player.dash_left==0,"Overdrive stops at wall")
 
 	var time_before: float = game.round_state.time_left
 	targets[0].health.damage(100)
