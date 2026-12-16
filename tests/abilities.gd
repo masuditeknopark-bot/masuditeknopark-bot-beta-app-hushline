@@ -7,6 +7,8 @@ func run():
 	game.role.pressed.emit()
 	game.role.pressed.emit()
 	game.play.pressed.emit()
+	for actor in get_nodes_in_group("survivor_target"):
+		actor.ability.timers.fill(5.0)
 	await advance(12)
 	var stage = game.stage
 	var player = stage.player
@@ -21,6 +23,8 @@ func run():
 		"training survivor runs away from a nearby killer")
 	for target in targets:
 		target.ai_enabled = false
+		target.health.maximum = 100
+		target.health.current = 100
 
 	player.position = Vector3(0,0,12)
 	first.position = Vector3(0,0,10)
@@ -92,8 +96,8 @@ func run():
 
 	game.round_state.finish()
 	await process_frame
-	game.role.pressed.emit()
-	game.role.pressed.emit()
+	while game.selection != 0:
+		game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage
@@ -102,18 +106,21 @@ func run():
 	stage.hunter_brain.set_physics_process(false)
 	hunter.set_physics_process(false)
 	touch(stage.hud,2,stage.hud.ghost_center(),true)
-	await advance(3)
-	check(player.condition.is_invisible() and not player.avatar.visible and player.ability.ghost_remaining>25.4,
-		"Ghostburger touchscreen activation starts invisibility and 25.5-second cooldown")
-	check(stage.hunter_brain.choose_target()==null,"Bara AI cannot target invisible Dummy")
-	await advance(418)
-	check(not player.condition.is_invisible() and player.avatar.visible and player.ability.ghost_remaining>18.3,
-		"Ghostburger expires after seven seconds while cooldown continues")
+	await advance(185)
+	check(not player.condition.is_invisible() and player.ability.casting==1, "Ghostburger waits for the 3.11 s windup")
+	await advance(5)
+	check(player.condition.is_invisible() and player.avatar.visible and player.ability.cooldowns()[1]>22.7,
+		"Ghostburger touchscreen activates partial invisibility on a 25.99 s cooldown")
+	check(is_equal_approx(player.meshes[0].material_override.albedo_color.a,.25),"Compatibility materials retain 25% opacity")
+	check(stage.hunter_brain.choose_target()==null,"killer AI loses track of a cloaked Noob")
+	await advance(600)
+	check(not player.condition.is_invisible() and player.meshes[0].material_override.albedo_color.a==1 and player.ability.cooldowns()[1]>12.7,
+		"Ghostburger expires after ten seconds while cooldown continues")
 	key(stage.hud,KEY_G)
 	await advance(2)
-	check(not player.condition.is_invisible(),"Ghostburger cannot be recast during cooldown")
-	await advance(1112)
+	check(player.ability.casting==-1,"Ghostburger cannot be recast during cooldown")
+	await advance(772)
 	key(stage.hud,KEY_G)
-	await advance(4)
+	await advance(190)
 	check(player.condition.is_invisible(),"Ghostburger can be used again after cooldown")
 	quit(failures)

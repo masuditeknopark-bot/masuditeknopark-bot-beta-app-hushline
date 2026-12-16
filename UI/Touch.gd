@@ -1,49 +1,107 @@
 extends Control
 
 signal turned(delta: Vector2)
+
+const HOTKEYS := [KEY_Q,KEY_G,KEY_E,KEY_R]
+const INK := Color("f4efe9")
+const ACCENT := Color("ff777d")
+const MINT := Color("94f4dc")
+
 var stick := Vector2.ZERO
 var low := false
 var fast := false
 var cast := false
+var ghostcast := false
 var colacast := false
+var fourthcast := false
 var shiftlock := false
+var can_crouch := true
+var fingers := {}
+var glitch_samples: Array[Vector2] = []
+var glitch_phase := 0.0
+var killer_labels := PackedStringArray()
+var killer_requests: Array[int] = []
+var killer_cd := PackedInt32Array()
 var survivor_labels := PackedStringArray()
+var portal_count := -1
+var cooldown := -1:
+	set(value):
+		if value != cooldown:
+			cooldown = value
+			queue_redraw()
+var ghost_cooldown := -1:
+	set(value):
+		if value != ghost_cooldown:
+			ghost_cooldown = value
+			queue_redraw()
 var cola_cooldown := 0:
 	set(value):
 		if value != cola_cooldown:
 			cola_cooldown = value
 			queue_redraw()
+var fourth_cooldown := 0:
+	set(value):
+		if value != fourth_cooldown:
+			fourth_cooldown = value
+			queue_redraw()
+
+func _ready():
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func configure_survivor(labels: PackedStringArray):
 	survivor_labels = labels
 	queue_redraw()
 
-func cola_center() -> Vector2:
-	return size-Vector2(118,447)
+func configure_killer(labels: PackedStringArray):
+	killer_labels = labels
+	killer_cd.resize(labels.size())
+	can_crouch = false
+	queue_redraw()
+
+func take_killer_requests() -> Array[int]:
+	var requests: Array[int] = killer_requests.duplicate()
+	killer_requests.clear()
+	return requests
+
+func show_cooldowns(cooldowns: PackedFloat32Array):
+	for i in cooldowns.size():
+		var seconds := ceili(cooldowns[i])
+		if seconds != killer_cd[i]:
+			killer_cd[i] = seconds
+			queue_redraw()
+
+func show_portals(count: int):
+	if portal_count != count:
+		portal_count = count
+		queue_redraw()
+
+func center() -> Vector2:
+	return Vector2(155,size.y-155)
 
 func lock_area() -> Rect2:
-	return Rect2(30,28,170,58)
-var ghostcast := false
-var ghost_cooldown := -1:
-	set(value):
-		if ghost_cooldown != value:
-			ghost_cooldown = value
-			queue_redraw()
-var glitch_samples: Array[Vector2] = []
-var glitch_phase := 0.0
-var can_crouch := true
-var killer_labels := PackedStringArray()
-var killer_requests: Array[int] = []
-var killer_cd := PackedInt32Array()
-var portal_count := -1
-var cooldown := -1:
-	set(value):
-		if cooldown != value:
-			cooldown = value
-			queue_redraw()
+	return Rect2(30,28,187,58)
+
+func killer_center(index: int) -> Vector2:
+	return size-Vector2(118+(index%2)*163,290+(index >> 1)*157)
+
+func skill_center() -> Vector2:
+	return killer_center(0)
 
 func ghost_center() -> Vector2:
-	return size-Vector2(281,290)
+	return killer_center(1)
+
+func cola_center() -> Vector2:
+	return killer_center(2)
+
+func fourth_center() -> Vector2:
+	return killer_center(3)
+
+# Ignore drift around the stick center, retaining full tilt at 76 pixels.
+func touch_axis(point: Vector2) -> Vector2:
+	var offset := point-center()
+	var strength := clampf((offset.length()-8.0)/68.0,0,1)
+	return offset.normalized()*strength
 
 func movement() -> Vector2:
 	var keyboard := Input.get_vector("left","right","forward","back")
@@ -76,97 +134,75 @@ func draw_glitch():
 		var edge := width*(.35+fposmod(band*.273+glitch_phase*.19,.63))
 		draw_rect(Rect2(0,row,edge,4.0+(band%3)*3.0),Color("71e89587"))
 
-func skill_center() -> Vector2:
-	return size-Vector2(118,290)
+func _caption(point: Vector2, caption: String, points: int, ink: Color):
+	var font := ThemeDB.fallback_font
+	while points>12 and font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x>125:
+		points -= 1
+	draw_string(font,point-Vector2(65,0),caption,HORIZONTAL_ALIGNMENT_CENTER,130,points,ink)
 
-var fingers := {}
-
-func _ready():
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-func configure_killer(labels: PackedStringArray):
-	killer_labels = labels
-	killer_cd.resize(labels.size())
-	can_crouch = false
-	queue_redraw()
-
-func killer_center(index: int) -> Vector2:
-	return size-Vector2(118+(index%2)*163,290+(index >> 1)*157)
-
-func take_killer_requests() -> Array[int]:
-	var requests: Array[int] = killer_requests.duplicate()
-	killer_requests.clear()
-	return requests
-
-func show_cooldowns(cooldowns: PackedFloat32Array):
-	for i in cooldowns.size():
-		var seconds := ceili(cooldowns[i])
-		if seconds != killer_cd[i]:
-			killer_cd[i] = seconds
-			queue_redraw()
-
-func show_portals(count: int):
-	if portal_count != count:
-		portal_count = count
-		queue_redraw()
-
-func center() -> Vector2:
-	return Vector2(155,size.y-155)
+func _skill(index: int, caption: String, key: String, seconds: int):
+	var point := killer_center(index)
+	var ink := MINT if can_crouch else ACCENT
+	var fill := Color("0f292bd5") if can_crouch else Color("37111ad9")
+	if seconds>0:
+		ink = Color("b4b9c6")
+		fill = Color("0b0f19df")
+	draw_circle(point,70,fill)
+	draw_arc(point,70,0,TAU,48,Color(ink,.55),2,true)
+	draw_arc(point,66,-PI*.68,-PI*.32,16,ink,3,true)
+	var words := caption.split(" ")
+	if words.size()==2:
+		_caption(point-Vector2(0,17),words[0],18,INK)
+		_caption(point+Vector2(0,4),words[1],18,INK)
+	else:
+		_caption(point-Vector2(0,3),caption,19,INK)
+	var hint := "%d dtk" % seconds if seconds>0 else key
+	if index==3 and portal_count>=0:
+		hint = "%d/4  •  %s" % [portal_count,hint]
+	_caption(point+Vector2(0,32),hint,20,ink)
 
 func _draw():
 	draw_glitch()
-	var ink := Color("e1eee8")
-	draw_rect(lock_area(),Color("147b76dc") if shiftlock else Color("101923cc"))
-	draw_string(ThemeDB.fallback_font,Vector2(46,65),"V / SHIFT LOCK",HORIZONTAL_ALIGNMENT_LEFT,-1,19,ink)
-	if survivor_labels.size()>2:
-		var point := cola_center()
-		draw_circle(point,70,Color("926224dd") if cola_cooldown==0 else Color("111b27ee"))
-		draw_arc(point,70,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,point+Vector2(-65,0),survivor_labels[2],HORIZONTAL_ALIGNMENT_CENTER,130,16,ink)
-		draw_string(ThemeDB.fallback_font,point+Vector2(-65,24),"E" if cola_cooldown==0 else "%d dtk"%cola_cooldown,HORIZONTAL_ALIGNMENT_CENTER,130,18,ink)
-	draw_circle(center(),101,Color("10192388"))
-	draw_arc(center(),101,0,TAU,48,ink,2,true)
-	draw_circle(center()+stick*76,33,Color("dcefe9bc"))
-	if cooldown >= 0:
-		var center_skill := skill_center()
-		draw_circle(center_skill,73,Color("147b76dc") if cooldown == 0 else Color("111b27da"))
-		draw_arc(center_skill,73,0,TAU,48,ink,2,true)
-		var caption := ("Q / "+survivor_labels[0]) if cooldown == 0 and not survivor_labels.is_empty() else "%d dtk" % cooldown
-		draw_string(ThemeDB.fallback_font,center_skill+Vector2(-70,8),caption,HORIZONTAL_ALIGNMENT_CENTER,140,22,ink)
-	if ghost_cooldown >= 0:
-		var ghost_button := ghost_center()
-		draw_circle(ghost_button,73,Color("5b477ee8") if ghost_cooldown==0 else Color("111b27ee"))
-		draw_arc(ghost_button,73,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,0),survivor_labels[1] if survivor_labels.size()>1 else "",HORIZONTAL_ALIGNMENT_CENTER,136,16,ink)
-		var ghost_hint := "G" if ghost_cooldown==0 else "%d dtk" % ghost_cooldown
-		draw_string(ThemeDB.fallback_font,ghost_button+Vector2(-68,25),ghost_hint,HORIZONTAL_ALIGNMENT_CENTER,136,19,ink)
+	draw_rect(lock_area(),Color("194a46ec") if shiftlock else Color("0f111ade"))
+	draw_rect(Rect2(30,28,4,58),MINT if shiftlock else Color("b4b9c6"))
+	draw_string(ThemeDB.fallback_font,Vector2(49,64),"V   SHIFT LOCK",HORIZONTAL_ALIGNMENT_LEFT,-1,18,INK)
+	draw_circle(Vector2(195,57),6,MINT if shiftlock else Color("69737a"))
+	if shiftlock:
+		draw_circle(size*.5,5,Color("04060abb"))
+		draw_circle(size*.5,3,INK)
+	draw_circle(center(),101,Color("0a0e1966"))
+	draw_arc(center(),101,0,TAU,48,Color(INK,.55),2,true)
+	for i in 4:
+		var dir := Vector2.RIGHT.rotated(PI*.5*i)
+		draw_line(center()+dir*80,center()+dir*91,Color(INK,.75),4,true)
+	draw_circle(center()+stick*76,33,Color("ebe7e0cf"))
+	var cooldowns := [cooldown,ghost_cooldown,cola_cooldown,fourth_cooldown]
+	for i in survivor_labels.size():
+		_skill(i,survivor_labels[i],OS.get_keycode_string(HOTKEYS[i]),cooldowns[i])
 	for i in killer_labels.size():
-		var position_skill := killer_center(i)
-		draw_circle(position_skill,70,Color("733e26ed") if killer_cd[i]==0 else Color("111b27ee"))
-		draw_arc(position_skill,70,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,position_skill+Vector2(-67,0),killer_labels[i],HORIZONTAL_ALIGNMENT_CENTER,134,15,ink)
-		var hint := "%d" % (i+1) if killer_cd[i]==0 else "%d dtk" % killer_cd[i]
-		if i == 3 and portal_count >= 0:
-			hint = "%d/4   •   %s" % [portal_count,hint]
-		draw_string(ThemeDB.fallback_font,position_skill+Vector2(-67,29),hint,HORIZONTAL_ALIGNMENT_CENTER,134,19,ink)
+		_skill(i,killer_labels[i],str(i+1),killer_cd[i])
 	for i in (2 if can_crouch else 1):
 		var p := size-Vector2(118+i*163,123)
-		draw_circle(p,73,Color("a53e26cc") if (fast if i==0 else low) else Color("101923bb"))
-		draw_arc(p,73,0,TAU,48,ink,2,true)
-		draw_string(ThemeDB.fallback_font,p+Vector2(-70,8),"LARI" if i==0 else "JONGKOK",HORIZONTAL_ALIGNMENT_CENTER,140,22,ink)
+		var selected := fast if i==0 else low
+		draw_circle(p,70,Color("ac3545e0") if selected else Color("101521aa"))
+		draw_arc(p,70,0,TAU,48,INK if selected else Color(INK,.66),2,true)
+		_caption(p+Vector2(0,7),"LARI" if i==0 else "JONGKOK",21,INK)
+
+func request_survivor(index: int):
+	if index < 0 or index >= survivor_labels.size():
+		return
+	match index:
+		0: cast = cooldown==0
+		1: ghostcast = ghost_cooldown==0
+		2: colacast = cola_cooldown==0
+		3: fourthcast = fourth_cooldown==0
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_V:
 			shiftlock = not shiftlock
 			queue_redraw()
-		if e.keycode == KEY_E:
-			colacast = survivor_labels.size()>2 and cola_cooldown==0
-		if e.keycode == KEY_Q:
-			cast = cooldown == 0
-		if e.keycode == KEY_G:
-			ghostcast = ghost_cooldown == 0
+		request_survivor(HOTKEYS.find(e.keycode))
 		var slot: int = e.keycode-KEY_1
 		if slot >= 0 and slot < killer_labels.size():
 			killer_requests.append(slot)
@@ -177,14 +213,8 @@ func _input(e):
 			fingers.erase(e.index)
 		elif lock_area().has_point(e.position):
 			shiftlock = not shiftlock
-		elif survivor_labels.size()>2 and e.position.distance_to(cola_center())<70:
-			colacast = cola_cooldown==0
-		elif press_killer(e.position):
+		elif press_skill(e.position):
 			return
-		elif ghost_cooldown >= 0 and e.position.distance_to(ghost_center()) < 73:
-			ghostcast = ghost_cooldown == 0
-		elif cooldown >= 0 and e.position.distance_to(skill_center()) < 73:
-			cast = cooldown == 0
 		elif e.position.distance_to(size-Vector2(118,123)) < 73:
 			fast = not fast
 			low = false
@@ -193,20 +223,23 @@ func _input(e):
 			fast = false
 		elif e.position.distance_to(center()) < 125 and not fingers.values().has("move"):
 			fingers[e.index] = "move"
-			stick = ((e.position-center())/76).limit_length()
-		else:
+			stick = touch_axis(e.position)
+		elif not fingers.values().has("look"):
 			fingers[e.index] = "look"
 		queue_redraw()
 	elif e is InputEventScreenDrag:
 		if fingers.get(e.index) == "move":
-			stick = ((e.position-center())/76).limit_length()
+			stick = touch_axis(e.position)
 			queue_redraw()
 		elif fingers.get(e.index) == "look":
 			turned.emit(e.relative)
 
-func press_killer(location: Vector2) -> bool:
-	for i in killer_labels.size():
-		if location.distance_to(killer_center(i)) < 70:
-			killer_requests.append(i)
+func press_skill(location: Vector2) -> bool:
+	for i in maxi(killer_labels.size(),survivor_labels.size()):
+		if location.distance_to(killer_center(i)) < 73:
+			if can_crouch:
+				request_survivor(i)
+			else:
+				killer_requests.append(i)
 			return true
 	return false

@@ -1,27 +1,173 @@
 extends "res://characters/Traveler.gd"
 
+const Builder := preload("res://characters/DemonMesh.gd")
+const INK := Builder.INK
+const RED := Builder.RED
+const FIRE := Builder.FIRE
+const WINE := Builder.WINE
+const WHITE := Builder.WHITE
+
+var cache: Dictionary = {}
+var face: Node3D
+var cape: Node3D
+var wings: Array[Node3D] = []
+var elapsed := 0.0
+
 func dress(_profile: Resource):
-	block(Vector3(0,1.12,0),Vector3(.68,.68,.42),"332f3c",false)
-	block(Vector3(0,1.20,.23),Vector3(.43,.36,.11),"8f431d",false)
-	for i in 3:
-		block(Vector3(0,1.11+i*.085,.30),Vector3(.29,.025,.025),"ffbd69",false,true)
-	block(Vector3(0,1.66,0),Vector3(.47,.39,.5),"292b35",false)
-	block(Vector3(0,1.87,-.025),Vector3(.51,.1,.56),"b3632e",false)
-	block(Vector3(0,1.69,.254),Vector3(.36,.093,.047),"efa343",false,true)
-	block(Vector3(0,1.69,.29),Vector3(.043,.093,.027),"292b35",false)
+	if is_inside_tree():
+		var root := get_tree().root
+		if not root.has_meta("c00lkidd_meshes"):
+			root.set_meta("c00lkidd_meshes",{})
+		cache = root.get_meta("c00lkidd_meshes")
+	part("Torso",Vector3.ZERO,torso)
+	face = part("Mask",Vector3(0,1.68,0),mask)
+	cape = part("Cape",Vector3(0,1.45,-.255),mantle)
 	for side in [-1,1]:
-		for arm in [false,true]:
-			var joint := Node3D.new()
-			joint.position = Vector3(side*(.44 if arm else .18),1.44 if arm else .78,0)
-			add_child(joint)
-			var limb := block(Vector3(0,-.36,0),Vector3(.27,.71,.32),"633c36" if arm else "282c34",false)
-			limb.reparent(joint,false)
-			var plate := block(Vector3(0,-.49,.185),Vector3(.22,.24,.08),"be6c3c" if arm else "3d4552",false)
-			plate.reparent(joint,false)
-			limbs.append(joint)
-	block(Vector3(0,1.13,-.32),Vector3(.34,.52,.27),"141a22",false)
-	block(Vector3(0,1.24,-.47),Vector3(.19,.16,.04),"ff9450",false,true)
+		var suffix := "Left" if side < 0 else "Right"
+		limbs.append(part("Boot"+suffix,Vector3(.18*side,.76,0),boot.bind(side)))
+		limbs.append(part("Arm"+suffix,Vector3(.487*side,1.39,0),arm.bind(side)))
+		wings.append(part("Cards"+suffix,Vector3(.3*side,1.52,-.38),cards.bind(side)))
+	animate(0,0)
+
+func part(key: String, offset: Vector3, build: Callable) -> MeshInstance3D:
+	if not cache.has(key):
+		var builder := Builder.new()
+		build.call(builder)
+		cache[key] = builder.finish()
+	var node := MeshInstance3D.new()
+	node.name = key
+	node.position = offset
+	node.mesh = cache[key]
+	add_child(node)
+	return node
+
+func signboard(p: Vector3, caption: String):
+	# Fit the lobby name in the opening between both horns.
+	super.signboard(Vector3(p.x,2.092,p.z),caption)
+	var label := get_child(-1) as Label3D
+	label.pixel_size = .0038
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+func _process(delta: float):
+	elapsed += delta
+	face.rotation.z = -.09+.05*sin(elapsed*2.1)
+	face.rotation.y = .11*sin(elapsed*1.6)
+	cape.rotation.x = .08+.055*sin(elapsed*2.5)
+	for i in wings.size():
+		wings[i].position.y = 1.52+.047*sin(elapsed*2.7+1.7*i)
+		wings[i].rotation.z = sin(elapsed*1.9+i)*.08
+		wings[i].rotation.y = cos(elapsed*1.6+i)*.1
+
+func animate(speed: float, delta: float):
+	super.animate(speed,delta)
+	limbs[1].rotation.z = -.07
+	limbs[3].rotation.z = .09
+	limbs[3].rotation.x -= .13
 
 func pose_attack(progress: float):
-	limbs[3].rotation.x -= sin(clampf(progress,0.0,1.0)*PI)*1.95
-	limbs[3].rotation.z = sin(progress*PI)*.32
+	var strike := smoothstep(.25,.375,progress)*(1.0-smoothstep(.375,1.0,progress))
+	var charge := smoothstep(0,.25,progress)*(1.0-smoothstep(.25,.375,progress))
+	limbs[3].rotation.x += charge*.84-strike*1.69
+	limbs[3].rotation.z += charge*.72-strike*.34
+	limbs[1].rotation.x -= charge*.42
+
+func torso(b: Builder):
+	b.plate(Vector3(0,1.085,0),Vector3(.664,.67,.4),Color("67051b"))
+	b.plate(Vector3(0,.795,0),Vector3(.686,.1,.43),INK)
+	b.plate(Vector3(0,1.38,0),Vector3(.765,.113,.445),INK)
+	var words := ["C00LKIDD","JOIN","NOW!"]
+	for row in 3:
+		var word: String = words[row]
+		var width := .087 if row==0 else .118
+		for i in word.length():
+			var x := (i-(word.length()-1)*.5)*width
+			var pos := Vector3(x,1.24-.168*row,.239-absf(x)*.026)
+			b.tile(pos,Vector2(width*.96,.15 if row==0 else .141),word[i],
+				Vector3(0,x*.37,sin(i*15+row)*.077))
+
+func mask(b: Builder):
+	b.plate(Vector3.ZERO,Vector3(.507,.456,.455),INK)
+	b.plate(Vector3(0,.206,0),Vector3(.531,.076,.47),Color("520428"))
+	for side in [-1,1]:
+		var root := Vector3(.22*side,.129,-.009)
+		b.thorn([root,Vector3(.395*side,.255,-.055),Vector3(.428*side,.406,-.02),
+			Vector3(.334*side,.63,.033)],[.147,.113,.073,0])
+		b.thorn([root,Vector3(.45*side,.129,-.225)],[.105,0])
+		# Thin scarlet ridges separate the horns from dark scenery.
+		b.thorn([Vector3(.314*side,.239,.049),Vector3(.368*side,.387,.024),
+			Vector3(.334*side,.63,.033)],[.013,.013,0],true)
+		b.thorn([Vector3(.2*side,-.157,.02),Vector3(.447*side,-.052,-.116)],[.09,0])
+		b.tile(Vector3(.333*side,.224,.077),Vector2(.116,.092),"eye",
+			Vector3(.12,side*.36,.71*side))
+	# Two offset facets make the spiral eye and serrated grin meet at a broken seam.
+	for side in [-1,1]:
+		var frame := Transform3D(Basis.from_euler(Vector3(0,.315*side,side*.055))
+			.scaled_local(Vector3(.026,.033,1)),Vector3(.126*side,-.017,.276))
+		b.panel(frame,5.1,0,FIRE)
+		b.panel(frame,4.85,.002,Color("31041a") if side==1 else INK)
+		var eye := [1,6,3,8,6,8,9,6,6,5,3,5,1,6] if side==1 else [8,5,5,4,2,5,2,7,4,9,7,9,9,7,7,6,5,7,6,8]
+		var mouth := [0,2,2,4,3,2,5,4,6,3,8,5,9,4,7,2,4,1,0,1] if side==1 else [1,4,2,2,5,1,10,1,6,2,3,2,1,4]
+		for path in [eye,mouth]:
+			b.stroke(frame,path,.87,RED,.003)
+			b.stroke(frame,path,.33,WHITE,.004)
+		if side==1:
+			b.stroke(frame,[5,7,5,6],1.3,WHITE,.005)
+
+func arm(b: Builder, side: int):
+	b.plate(Vector3(0,-.311,0),Vector3(.272,.68,.33),Color("710620"))
+	b.plate(Vector3(0,-.049,0),Vector3(.342,.255,.433),INK)
+	b.plate(Vector3(0,-.398,0),Vector3(.306,.262,.372),WINE)
+	b.plate(Vector3(0,-.628,0),Vector3(.281,.188,.343),INK)
+	b.thorn([Vector3(.09*side,-.086,-.056),Vector3(.281*side,.092,-.172)],[.147,0])
+	b.tile(Vector3(0,-.053,.222),Vector2(.247,.175),"teeth" if side<0 else "D",Vector3(0,0,.12*side))
+	b.tile(Vector3(side*.159,-.391,.012),Vector2(.182,.21),"eye",Vector3(0,side*PI*.5,0))
+	b.tile(Vector3(0,-.39,.194),Vector2(.2,.219),"@" if side<0 else "K",Vector3(0,0,-.09*side))
+	for i in [-1,1]:
+		b.thorn([Vector3(i*.084,-.664,0),Vector3(i*.112,-.798,.025),Vector3(i*.087,-.882,.127)],[.06,.033,0])
+	if side==1:
+		# A jagged bolt of red light travelling along the attacking hand.
+		var p := Vector3(0,-.525,.191)
+		for i in 4:
+			var q := p+Vector3(.033,-.154,.109+.043*(i%2))
+			b.thorn([p,p.lerp(q,.31),q],[.019,.061-.009*i,0],true)
+			p = q
+
+func boot(b: Builder, side: int):
+	b.plate(Vector3(0,-.33,0),Vector3(.313,.67,.336),Color("480517"))
+	b.plate(Vector3(0,-.208,.016),Vector3(.325,.285,.369),INK)
+	b.plate(Vector3(0,-.581,.038),Vector3(.33,.319,.409),WINE)
+	b.plate(Vector3(0,-.681,.043),Vector3(.336,.124,.435),INK)
+	b.tile(Vector3(0,-.219,.208),Vector2(.245,.2),"eye" if side<0 else "grin",Vector3(0,0,-.14*side))
+	b.tile(Vector3(0,-.532,.252),Vector2(.205,.154),"cross" if side<0 else "eye",Vector3(0,0,.091*side))
+
+func cards(b: Builder, side: int):
+	var icons := ["@","eye","grin","cross","0","teeth","!","C","eye","grin"]
+	for i in 10:
+		var j := i if side>0 else 9-i
+		var angle := .039+.243*(i%5)
+		var reach := (.81 if i<5 else .529)+.073*sin(j*36)
+		var size := .124 if i<5 else .186
+		var p := Vector3(side*reach*cos(angle),reach*sin(angle),-.08*cos(i*1.4))
+		b.tile(p,Vector2(size*(1+.29*cos(j)),size*.83),icons[j],
+			Vector3(cos(i)*.23,side*.205,(angle-.48)*side),true)
+
+func mantle(b: Builder):
+	for i in range(-3,4):
+		var x := i*.14
+		var length := 1.173+.157*cos(i*3.4)-absf(x)*.47
+		var a := Vector3(x-.07,-.012,0)
+		var c := Vector3(x+.07,-.012,0)
+		var tip := Vector3(1.93*x,-length,-.212-.1*cos(i))
+		var left := Vector3((x-.07)*1.427,-.484,-.132)
+		var right := Vector3((x+.07)*1.427,-.484,-.132)
+		var mid := left.lerp(right,.5)
+		var crease := a.lerp(c,.064)
+		var fold := left.lerp(right,.064)
+		b.quad(a,crease,fold,left,Color("960322"))
+		b.quad(crease,c,right,fold,INK if i%2 else Color("270319"))
+		var inner_tip := tip.lerp(mid,.095)
+		var seam := right.lerp(left,.064)
+		b.quad(left,fold,inner_tip,tip,RED)
+		b.quad(right,seam,inner_tip,tip,RED)
+		b.tri(fold,seam,inner_tip,INK)
+	b.tile(Vector3(0,-.29,-.103),Vector2(.355,.298),"grin",Vector3(-.27,PI,.056))

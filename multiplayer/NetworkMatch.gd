@@ -4,6 +4,8 @@ signal eliminated(peer_id: int)
 signal resolved(killer_won: bool)
 signal glitch_for(peer_id: int, duration: float, coverage: float)
 
+const View := preload("res://systems/FighterView.gd")
+const Hunter := preload("res://gameplay/KillerBrain.gd")
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const Routes := preload("res://maps/ArenaRoutes.gd")
 const Fighter := preload("res://gameplay/PlayerController.gd")
@@ -32,6 +34,8 @@ var view_active := true
 var pivot: Node3D
 var camera_anchor: Node3D
 var killer_won := false
+var hunter_brain
+var last_tick := -1
 
 func _ready():
 	var map := GlassHouse.new()
@@ -49,30 +53,48 @@ func _ready():
 		round_state.finished.connect(func(): resolved.emit(killer_won))
 	else:
 		configure_client_view()
-	if not DisplayServer.is_touchscreen_available():
+	if local_peer == 0:
+		view_active = false
+		layer.hide()
+		hud.set_process_input(false)
+	elif not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func spawn_server_cast():
 	var killer = make_fighter(killer_peer,int(roles[killer_peer]),GlassHouse.HUNTER_SPAWN)
 	killer.routes = routes
+	# Private rooms fill the original four survivor slots. Public rooms
+	# already include their randomly assigned bots in the authoritative draw.
+	var fill_id := -1
+	while roles.size() < 5:
+		while roles.has(fill_id):
+			fill_id -= 1
+		roles[fill_id] = Roster.SURVIVORS.pick_random()
+	survivors_left = roles.size()-1
+	var spawns := GlassHouse.MULTIPLAYER_SPAWNS + GlassHouse.PUBLIC_EXTRA_SPAWNS
 	var slot := 0
 	for id in roles:
-		if id != killer_peer:
-			make_fighter(id,int(roles[id]),GlassHouse.MULTIPLAYER_SPAWNS[slot])
-			slot += 1
-	while slot < GlassHouse.MULTIPLAYER_SPAWNS.size():
-		var bot := Bot.new()
-		var id := -slot-1
-		bot.position = GlassHouse.MULTIPLAYER_SPAWNS[slot]
-		bot.show_reveals = local_peer==killer_peer
-		bot.brain.routes = routes
-		bot.brain.threat = killer
-		bot.brain.rng.seed = 6145+slot*53
-		bot.brain.replan_left = .2*slot
-		add_child(bot)
-		fighters[id] = bot
-		bot.health.depleted.connect(on_depleted.bind(id))
+		if id == killer_peer:
+			continue
+		if id > 0:
+			make_fighter(id,roles[id],spawns[slot])
+		else:
+			var bot := Bot.new()
+			bot.profile = Roster.PROFILES[roles[id]]
+			bot.position = spawns[slot]
+			bot.show_reveals = local_peer==killer_peer
+			bot.brain.routes = routes
+			bot.brain.threat = killer
+			bot.brain.replan_left = .07*slot
+			add_child(bot)
+			fighters[id] = bot
+			bot.health.depleted.connect(on_depleted.bind(id))
 		slot += 1
+	if killer_peer < 0:
+		hunter_brain = Hunter.new()
+		hunter_brain.actor = killer
+		hunter_brain.routes = routes
+		add_child(hunter_brain)
 
 func make_fighter(id: int, profile_index: int, at: Vector3):
 	var profile: Resource = Roster.PROFILES[profile_index]
@@ -103,6 +125,8 @@ func configure_client_view():
 		hud.ghost_cooldown = 0
 		hud.configure_survivor(Roster.PROFILES[profile_index].get_meta("survivor_labels"))
 	camera_anchor = Node3D.new()
+	# Replicas and camera share a render-time clock instead of interpolating twice.
+	camera_anchor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera_anchor.position = GlassHouse.HUNTER_SPAWN if Roster.is_killer(profile_index) else GlassHouse.SURVIVOR_SPAWN
 	add_child(camera_anchor)
 	pivot = Node3D.new()
@@ -112,6 +136,7 @@ func configure_client_view():
 	var boom := SpringArm3D.new()
 	boom.spring_length = 3.5
 	boom.margin = .15
+	boom.collision_mask = 1
 	pivot.add_child(boom)
 	var camera := Camera3D.new()
 	boom.add_child(camera)
@@ -130,17 +155,26 @@ func _process(_delta: float):
 	if not view_active:
 		return
 	if authoritative:
+		if not fighters.has(local_peer):
+			return
 		var local = fighters[local_peer]
-		stats.show_status(local.condition.slow_left>0,local.condition.is_invisible(),local.health.burn_ticks>0,local.condition.is_stunned())
-		stats.show_stamina(local.stamina.current,local.ability!=null and local.ability.boost_left>0)
+		View.show_local(local,stats)
+		View.local_marks(local,fighters.values())
 		if local_peer == killer_peer:
 			stats.show_remaining_targets(survivors_left)
 		else:
 			stats.show_health(local.health.current,local.health.maximum)
-	elif replicas.has(local_peer):
+	else:
+		for replica in replicas.values():
+			replica.advance(_delta)
+		for effect in effects.values():
+			if effect.has_method("animate"):
+				effect.animate(6.3,_delta)
+		if not replicas.has(local_peer):
+			return
 		var avatar = replicas[local_peer]
 		camera_anchor.position = avatar.position
-		pivot.position.y = 1.56*avatar.height
+		pivot.position.y = 1.56*avatar.model.scale.y
 		pivot.get_child(0).position.x = move_toward(pivot.get_child(0).position.x,.65 if hud.shiftlock else 0.0,_delta*6.0)
 
 func _physics_process(delta: float):
@@ -177,14 +211,15 @@ func queue_ability(sender: int, slot: int, yaw: float):
 			return
 		if slot not in actor.controls.killer_requests:
 			actor.controls.killer_requests.append(slot)
-	elif slot == 0:
-		actor.controls.cast = actor.ability.remaining <= .00001
-	elif slot == 1:
-		actor.controls.ghostcast = actor.ability.ghost_remaining <= .00001
-	elif slot == 2 and actor.profile.has_meta("cola_duration"):
-		actor.controls.colacast = actor.ability.cola_remaining <= .00001
 	else:
-		return
+		var cooldowns: PackedFloat32Array = actor.ability.cooldowns()
+		if slot < 0 or slot >= cooldowns.size() or cooldowns[slot] > .00001:
+			return
+		match slot:
+			0: actor.controls.cast = true
+			1: actor.controls.ghostcast = true
+			2: actor.controls.colacast = true
+			3: actor.controls.fourthcast = true
 	actor.pivot.rotation.y = wrapf(yaw,-PI,PI)
 
 func on_depleted(id: int):
@@ -209,6 +244,10 @@ func remove_peer(id: int):
 	actor.eliminate()
 	actor.queue_free()
 	if id == killer_peer:
+		# Survivors may process once before Session discards the arena.
+		for remaining in fighters:
+			if remaining < 0:
+				fighters[remaining].ai_enabled = false
 		round_state.finish()
 	elif alive:
 		survivors_left -= 1
@@ -236,31 +275,34 @@ func world_effects() -> Array:
 
 func snapshot_for(id: int) -> Array:
 	var rows: Array = []
+	var own = fighters[id]
+	var marks := View.marked(own,fighters.values())
 	for fighter_id in fighters:
 		var actor = fighters[fighter_id]
-		if actor.health.current <= 0 or (actor.condition.is_invisible() and fighter_id!=id):
+		if actor.health.current <= 0:
 			continue
-		var is_killer: bool = fighter_id==killer_peer
 		var speed := Vector2(actor.velocity.x,actor.velocity.z).length()
-		var attack_pose: float = actor.swing_progress() if is_killer else 1.0
-		if roles.get(fighter_id,0)==3:
+		var attack_pose := 1.0
+		if fighter_id == killer_peer:
+			attack_pose = actor.swing_progress()
+		elif actor.ability.has_method("attack_pose"):
 			attack_pose = actor.ability.attack_pose()
-		rows.append([fighter_id,int(roles.get(fighter_id,0)),actor.global_position,
+		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
-			id==killer_peer and actor.reveal_left>0,actor.condition.is_invisible()])
-	var own = fighters[id]
-	var cooldowns := PackedFloat32Array()
-	if id == killer_peer:
-		cooldowns = own.timers
-	else:
-		cooldowns = own.ability.cooldowns()
+			marks.has(actor),actor.condition.is_invisible()])
+	var skill = own if id == killer_peer else own.ability
+	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
+	var slowed: bool = own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
-		own.condition.slow_left>0,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned()]
+		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
+		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
+		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames()]
 
 func apply_snapshot(state: Array, effect_rows: Array):
-	if not view_active:
+	if not view_active or state[16] <= last_tick:
 		return
+	last_tick = state[16]
 	var alive_ids: Dictionary = {}
 	for row in state[0]:
 		var id: int = row[0]
@@ -270,26 +312,27 @@ func apply_snapshot(state: Array, effect_rows: Array):
 			replica.profile = Roster.PROFILES[row[1]]
 			add_child(replica)
 			replicas[id] = replica
-		replicas[id].apply_pose(row)
-		replicas[id].visible = not row[8]
+		replicas[id].apply_pose(row,last_tick)
 	for id in replicas.keys():
 		if not alive_ids.has(id):
 			replicas[id].queue_free()
 			replicas.erase(id)
 	apply_effects(effect_rows)
+	survivors_left = state[2]
 	stats.show_clock(state[1])
 	stats.show_status(state[5],state[6],state[7],state[11])
-	stats.show_stamina(state[9],state[10])
+	var profile: Resource = Roster.PROFILES[roles[local_peer]]
+	stats.show_stamina(state[9],state[10],profile.get_meta("stamina",100.0))
+	var labels: PackedStringArray = hud.killer_labels if local_peer == killer_peer else hud.survivor_labels
+	var slot: int = state[13]
+	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15])
 	if local_peer == killer_peer:
-		stats.show_remaining_targets(state[2])
+		stats.show_remaining_targets(survivors_left)
 		hud.show_cooldowns(state[4])
 		hud.show_portals(state[8])
 	else:
-		stats.show_health(state[3],100)
-		hud.cooldown = ceili(state[4][0])
-		hud.ghost_cooldown = ceili(state[4][1])
-		if state[4].size()>2:
-			hud.cola_cooldown = ceili(state[4][2])
+		stats.show_health(state[3],profile.get_meta("hp",100))
+		View.survivor_cooldowns(hud,state[4])
 
 func apply_effects(rows: Array):
 	var active: Dictionary = {}
@@ -303,6 +346,9 @@ func apply_effects(rows: Array):
 				effect = load(profile.get_meta("model")).new()
 				add_child(effect)
 				effect.dress(profile)
+			elif row[1] in ["elixir","medicated","slice","shot"]:
+				effect = load("res://scripts/SurvivorEffects.gd").build(row[1])
+				add_child(effect)
 			else:
 				effect = Visuals.build(row[1])
 				add_child(effect)

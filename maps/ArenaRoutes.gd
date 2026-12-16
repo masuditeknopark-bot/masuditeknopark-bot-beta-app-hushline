@@ -1,10 +1,14 @@
 extends RefCounted
 
 var navigation_map: RID
-static var baked_meshes: Dictionary[Script,NavigationMesh] = {}
 
 func _init(arena: Node3D):
 	navigation_map = arena.get_world_3d().navigation_map
+	# Keep the cache scoped to the running game, releasing it with the root window.
+	var root := arena.get_tree().root
+	if not root.has_meta("hushline_navmesh"):
+		root.set_meta("hushline_navmesh",{})
+	var baked_meshes: Dictionary = root.get_meta("hushline_navmesh")
 	var map_layout: Script = arena.get_script()
 	var mesh: NavigationMesh = baked_meshes.get(map_layout)
 	if mesh == null:
@@ -22,7 +26,7 @@ func bake_layout(arena: Node3D) -> NavigationMesh:
 	mesh.cell_height = NavigationServer3D.map_get_cell_height(navigation_map)
 	mesh.agent_radius = .5
 	mesh.agent_height = 2.0
-	mesh.agent_max_climb = mesh.cell_height*2
+	mesh.agent_max_climb = mesh.cell_height
 	mesh.agent_max_slope = 43
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	NavigationServer3D.parse_source_geometry_data(mesh,source,arena)

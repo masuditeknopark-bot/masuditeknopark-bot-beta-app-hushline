@@ -1,6 +1,9 @@
 extends CharacterBody3D
 
 const OUTLINE := preload("res://assets/reveal.gdshader")
+const View := preload("res://systems/FighterView.gd")
+var highlighted := false
+var translucent := false
 var condition := preload("res://systems/FighterStatus.gd").new()
 var health := preload("res://systems/HealthSystem.gd").new()
 var local_input := true
@@ -23,6 +26,10 @@ var capsule := CapsuleShape3D.new()
 
 func _ready():
 	floor_snap_length = .35
+	health.maximum = int(profile.get_meta("hp",100))
+	health.current = health.maximum
+	stamina.maximum = float(profile.get_meta("stamina",100))
+	stamina.current = stamina.maximum
 	add_child(condition)
 	add_child(health)
 	if local_input:
@@ -53,9 +60,11 @@ func _ready():
 		pivot.add_child(boom)
 		boom.spring_length = 3.5
 		boom.margin = .15
+		boom.collision_mask = 1
 		boom.add_excluded_object(get_rid())
 		boom.add_child(camera)
 		camera.current = true
+	reset_physics_interpolation()
 
 func look(relative: Vector2):
 	pivot.rotation.y -= relative.x*.005
@@ -76,12 +85,27 @@ func _physics_process(delta):
 	var fast: bool = controls.fast or (local_input and Input.is_key_pressed(KEY_SHIFT))
 	var stunned := condition.is_stunned()
 	if ability:
-		ability.step(delta)
-		ability.step_cola(self,delta)
+		var requests := [controls.cast,controls.ghostcast,controls.colacast,controls.fourthcast]
+		controls.cast = false
+		controls.ghostcast = false
+		controls.colacast = false
+		controls.fourthcast = false
 		if stunned:
 			ability.cancel()
+		ability.step(self,delta)
+		if not alive or health.current == 0:
+			return
+		if not stunned:
+			for slot in requests.size():
+				if requests[slot]:
+					ability.request(self,slot)
+		if local_input:
+			View.survivor_cooldowns(controls,ability.cooldowns())
+		if translucent != condition.is_invisible():
+			translucent = condition.is_invisible()
+			View.ghost(meshes,translucent)
 	var boosted: bool = ability != null and ability.boost_left > .00001
-	var drinking: bool = ability != null and ability.drinking > .00001
+	var drinking: bool = ability != null and profile.has_meta("cola_speed") and ability.casting in [1,2]
 	fast = stamina.step(delta,fast and not low and not stunned and not drinking and axis.length_squared()>.01,boosted)
 	var speed: float = profile.get_meta("run" if fast else "walk")
 	if low:
@@ -94,25 +118,8 @@ func _physics_process(delta):
 		reveal_left = maxf(0,reveal_left-delta)
 		if reveal_left <= .00001:
 			set_highlight(false)
-	if ability:
-		if controls.cast and not stunned:
-			ability.activate(self,dir)
-			controls.cast = false
-		if ability.dash_left > 0.00001:
-			dir = ability.heading
-			speed = profile.get_meta("dash_speed")
-		if controls.ghostcast and not stunned:
-			ability.activate_ghost(self)
-			controls.ghostcast = false
-		if controls.colacast and not stunned and profile.has_meta("cola_duration"):
-			ability.start_cola(self)
-		controls.cast = false
-		controls.ghostcast = false
-		controls.colacast = false
-		controls.cola_cooldown = ceili(ability.cola_remaining)
-		controls.cooldown = ceili(ability.remaining)
-		controls.ghost_cooldown = ceili(ability.ghost_remaining)
-		avatar.visible = not condition.is_invisible()
+	if ability and ability.hearing:
+		speed *= .2
 	if boosted:
 		speed *= float(profile.get_meta("cola_speed"))
 	if drinking:
@@ -120,37 +127,41 @@ func _physics_process(delta):
 	var motion := resolve_motion(dir,speed,delta)*condition.speed_factor()
 	if stunned:
 		motion = Vector3.ZERO
-	var before := global_position
 	if local_input:
 		boom.position.x = move_toward(boom.position.x,.65 if controls.shiftlock else 0.0,delta*6.0)
 	velocity.x = motion.x
 	velocity.z = motion.z
 	velocity.y -= 22*delta
 	move_and_slide()
-	if ability:
-		ability.after_move(self,before)
-	if controls.shiftlock and not stunned:
+	var pose: float = ability.attack_pose() if ability and ability.has_method("attack_pose") else 1.0
+	var aiming := pose >= 2.0 and pose <= 3.0
+	if (controls.shiftlock or aiming) and not stunned:
 		avatar.rotation.y = pivot.rotation.y+PI
 	elif motion.length_squared() > .01:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(motion.x,motion.z),minf(delta*15,1))
 	avatar.animate(Vector2(velocity.x,velocity.z).length(),delta)
-	if ability and ability.has_method("attack_pose"):
-		avatar.pose_attack(ability.attack_pose())
+	if ability and avatar.has_method("pose_attack"):
+		avatar.pose_attack(pose)
 
 func resolve_motion(direction: Vector3, speed: float, _delta: float) -> Vector3:
 	return direction*speed
 
 func reveal(seconds: float):
 	if alive:
-		reveal_left = seconds
-		set_highlight(true)
+		reveal_left = maxf(reveal_left,seconds)
+		if show_reveals:
+			set_highlight(true)
 
 func set_highlight(enabled: bool):
+	highlighted = enabled
 	for mesh in meshes:
-		mesh.material_overlay = outline if enabled and show_reveals else null
+		mesh.material_overlay = outline if enabled else null
 
 func eliminate():
 	alive = false
+	if ability:
+		ability.cancel()
+	set_highlight(false)
 	collision_layer = 0
 	avatar.hide()
 	remove_from_group("survivor_target")

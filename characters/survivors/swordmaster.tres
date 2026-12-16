@@ -1,11 +1,22 @@
 [gd_resource type="Resource" format=3]
 
 [resource]
-resource_name = "SwordmasterDummy"
+resource_name = "Soldier"
 metadata/model = "res://characters/Swordmaster.gd"
 metadata/coat = "526e81"
+metadata/hp = 100
+metadata/stamina = 100.0
 metadata/walk = 3.65
 metadata/run = 6.3
 metadata/ability = "res://systems/SwordAbilities.gd"
-metadata/survivor_labels = PackedStringArray("SLASH", "STAB")
-metadata/dash_speed = 25.2
+metadata/survivor_labels = PackedStringArray("STAB", "BEHEAD", "SHOT!", "PRAY")
+metadata/cooldowns = PackedFloat32Array(19, 19, 30, 40)
+metadata/windups = PackedFloat32Array(0.9999, 1, 2, 2)
+metadata/melee_range = 2.75
+metadata/stab_stun = 2.99
+metadata/stab_slow = 3.0
+metadata/miss_slow = 2.0
+metadata/behead_stun = 4.0
+metadata/behead_blind = 4.01
+metadata/shot_stun = PackedFloat32Array(6, 4, 2)
+metadata/pray_duration = 10.0

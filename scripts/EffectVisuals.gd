@@ -3,14 +3,10 @@ extends RefCounted
 const Pieces := preload("res://scripts/Set.gd")
 
 static func build(effect: StringName) -> Node3D:
+	if effect == &"courier":
+		return preload("res://characters/PizzaCourier.gd").new()
 	var model := Pieces.new()
 	match effect:
-		&"courier":
-			model.block(Vector3(0,.39,0),Vector3(.48,.3,.54),"333747",false)
-			model.block(Vector3(0,.56,0),Vector3(.36,.1,.42),"cf6e33",false)
-			model.block(Vector3(0,.45,.29),Vector3(.26,.054,.03),"ffb348",false,true)
-			for side in [-1,1]:
-				model.block(Vector3(side*.21,.16,0),Vector3(.14,.24,.48),"151925",false)
 		&"wave":
 			for i in range(-3,4):
 				var x: float = i*.48

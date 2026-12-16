@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Caretaker"
+metadata/model = "res://characters/Caretaker.gd"
+metadata/coat = "4c9386"
+metadata/hp = 90
+metadata/stamina = 145.0
+metadata/walk = 3.6
+metadata/run = 6.3
+metadata/ability = "res://systems/CaretakerAbilities.gd"
+metadata/survivor_labels = PackedStringArray("MEDICATED", "MONITOR", "SLICE")
+metadata/cooldowns = PackedFloat32Array(17.5, 7.5, 20)
+metadata/windups = PackedFloat32Array(2.1, 0.002, 1.1)
+metadata/heal_amount = 5
+metadata/heal_pulses = 5
+metadata/heal_radius = 6.0
+metadata/throw_distance = 4.5
+metadata/monitor_duration = 3.0
+metadata/slice_radius = 5.0
+metadata/slice_stun = 3.1
+metadata/slice_blind = 6.0

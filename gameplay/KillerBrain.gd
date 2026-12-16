@@ -11,61 +11,94 @@ var path := PackedVector3Array()
 var target: Node3D
 var last_seen := Vector3.ZERO
 var turn := 0
+var recovery := preload("res://gameplay/RouteRecovery.gd").new()
+
+func can_track(candidate) -> bool:
+	if not is_instance_valid(candidate) or candidate.is_queued_for_deletion():
+		return false
+	if candidate.is_in_group("survivor_decoy"):
+		return true
+	return candidate.is_in_group("survivor_target") and candidate.health.current>0 and (
+		not candidate.condition.is_invisible() or candidate.reveal_left>0)
 
 func choose_target() -> Node3D:
-	var chosen: Node3D = null if survivor.condition.is_invisible() else survivor
-	var best := 12.0
+	if actor.condition.blind_left > 0:
+		return null
+	var chosen: Node3D
+	var best := INF
+	var start: Vector3 = actor.global_position
+	for candidate in get_tree().get_nodes_in_group("survivor_target"):
+		if not can_track(candidate):
+			continue
+		# Prefer a chase already in progress to changing direction every time paths cross.
+		var score := start.distance_to(candidate.global_position)
+		if candidate == target:
+			score -= 1.5
+		if not Combat.clear_path(actor.get_world_3d(),start,candidate.global_position):
+			score += 4.0
+		if score < best:
+			chosen = candidate
+			best = score
 	for decoy in get_tree().get_nodes_in_group("survivor_decoy"):
-		var distance: float = actor.global_position.distance_to(decoy.global_position)
-		if distance<best and Combat.clear_path(actor.get_world_3d(),actor.global_position,decoy.global_position):
+		var distance := start.distance_to(decoy.global_position)
+		if distance < minf(12.0,best+3.0) and can_track(decoy) and Combat.clear_path(actor.get_world_3d(),start,decoy.global_position):
 			chosen = decoy
-			best = distance
+			best = distance-3.0
 	return chosen
 
 func _physics_process(delta: float):
+	if not is_instance_valid(actor) or not actor.alive:
+		return
+	if actor.condition.is_stunned() or actor.condition.blind_left > 0:
+		actor.controls.stick = Vector2.ZERO
+		actor.controls.fast = false
+		refresh_left = 0
+		return
 	refresh_left -= delta
+	var start: Vector3 = actor.global_position
 	if refresh_left <= 0:
 		target = choose_target()
 		if is_instance_valid(target):
 			last_seen = target.global_position
-		path = routes.route(actor.global_position,last_seen)
+		path = routes.route(start,last_seen)
 		refresh_left = .18
-	var direction := Routes.heading(path,actor.global_position)
-	var start: Vector3 = actor.global_position
-	var target_valid: bool = is_instance_valid(target) and not (target==survivor and survivor.condition.is_invisible())
-	var distance: float = start.distance_to(target.global_position) if target_valid else INF
-	var visible_target: bool = target_valid and distance<17 and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
+	var direction := Routes.heading(path,start)
+	var target_valid := can_track(target)
+	var distance := start.distance_to(target.global_position) if target_valid else INF
+	var visible_target := target_valid and distance<17 and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
 	var face := direction
 	if visible_target:
 		face = start.direction_to(target.global_position)
+		if distance <= 1.55:
+			direction = Vector3.ZERO
+		elif direction.is_zero_approx() and distance < 3:
+			direction = Vector3(face.x,0,face.z).normalized()
 	if Vector2(face.x,face.z).length_squared()>.01:
 		actor.pivot.rotation.y = atan2(-face.x,-face.z)
+	if actor.dash_left <= 0.0:
+		direction = recovery.steer(actor,direction,path,delta)
 	var local := direction.rotated(Vector3.UP,-actor.pivot.rotation.y)
-	actor.controls.stick = Vector2(local.x,local.z) if distance>1.55 else Vector2.ZERO
+	actor.controls.stick = Vector2(local.x,local.z)
 	actor.controls.fast = distance>3.1 and distance<19
-	if actor.condition.is_stunned():
+	if actor.casting >= 0 or actor.dash_left > 0:
 		return
-	if visible_target and distance<2.1:
-		if target!=survivor and actor.timers[0]<=.00001:
-			target.queue_free()
-			actor.timers[0] = actor.profile.get_meta("cooldowns")[0]
-			actor.swing_heading = face
-			actor.swing_left = actor.SWING_TIME
-			return
-		actor.controls.killer_requests.append(0)
+	if visible_target and distance<2.35:
+		if actor.timers[0] <= .00001:
+			actor.controls.killer_requests.append(0)
 		return
 	if not skills_enabled or not target_valid:
 		return
+	var can_scout: bool = actor.profile.has_meta("reveal_duration")
 	if visible_target and distance>3 and distance<11:
 		if actor.timers[1]<=.00001:
 			actor.controls.killer_requests.append(1)
 		elif actor.timers[2]<=.00001:
 			actor.controls.killer_requests.append(2)
-	elif distance<15 and not visible_target and actor.profile.resource_name=="Bara":
+	elif distance<15 and not visible_target and can_scout:
 		if actor.timers[3]<=.00001:
 			actor.controls.killer_requests.append(3)
 		elif actor.timers[2]<=.00001:
 			actor.controls.killer_requests.append(2)
-	elif actor.profile.resource_name=="4Dimensional" and distance>8 and turn%68==0:
+	elif actor.profile.has_meta("portal_count") and distance>8 and turn%68==0:
 		actor.controls.killer_requests.append(3)
 	turn += 1

@@ -10,46 +10,31 @@ func run():
 	game.play.pressed.emit()
 	await advance(12)
 	var stage = game.stage
-	var sword = stage.player
+	var soldier = stage.player
 	var killer = stage.hunter
-	check(sword.profile.resource_name=="SwordmasterDummy","select new survivor")
+	check(soldier.profile.resource_name=="Soldier","select Soldier")
 	stage.hunter_brain.set_physics_process(false)
-	sword.position = Vector3(0,0,12)
+	killer.controls.stick = Vector2.ZERO
+	soldier.position = Vector3(0,0,12)
 	killer.position = Vector3(0,0,10.25)
 	await advance(4)
-	sword.health.damage(30)
 	key(stage.hud,KEY_Q)
-	await advance(2)
-	check(killer.condition.stun_left>5.63 and sword.health.current>=75 and sword.health.current<=80,"Slash stuns 5.7 s and heals 5–10")
-	check(sword.ability.remaining>19.9,"Slash starts 20 s cooldown")
+	await advance(58)
+	check(not killer.condition.is_stunned() and soldier.ability.casting==0,"Stab respects its windup")
+	await advance(5)
+	check(killer.condition.stun_left>2.9 and soldier.ability.cooldowns()[0]>17.9,"Stab stuns for 2.99 s on a 19 s cooldown")
 	killer.controls.stick = Vector2(0,-1)
 	killer.controls.killer_requests.append(0)
 	var before: Vector3 = killer.position
 	await advance(22)
 	check(killer.position.distance_to(before)<.08 and killer.timers[0]==0,"stun blocks killer movement and skills")
 	killer.controls.stick = Vector2.ZERO
-	killer.condition.stun_left = 0.0
-	killer.position = Vector3(0,0,8.9)
-	sword.position = Vector3(0,0,12)
-	await advance(5)
-	key(stage.hud,KEY_G)
-	await advance(2)
-	check(is_equal_approx(absf(sword.velocity.z),25.2),"Stab dashes at four times sprint speed")
-	await advance(16)
-	check(killer.condition.stun_left>7.8 and sword.condition.slow_left==0 and sword.ability.ghost_remaining>19.7,"Stab hits with 8 s stun and 20.1 s cooldown")
-	sword.position = Vector3(0,0,13)
-	killer.position = Vector3(14,0,5)
-	sword.ability.ghost_remaining = 0
-	await advance(4)
-	key(stage.hud,KEY_G)
-	await advance(22)
-	check(sword.condition.slow_left>4.8 and is_equal_approx(sword.condition.speed_factor(),.5),"missed Stab slows movement by half for five seconds")
-	await advance(302)
-	check(sword.condition.slow_left==0,"miss penalty expires")
+	await advance(162)
+	check(killer.condition.slow_left>2.8 and is_equal_approx(killer.condition.speed_factor(),.1),"Stab applies 10x slow after stun")
 	key(stage.hud,KEY_V)
-	sword.pivot.rotation.y = 1.0
+	soldier.pivot.rotation.y = 1.0
 	await advance(12)
-	check(stage.hud.shiftlock and sword.boom.position.x>.6 and is_equal_approx(sword.avatar.rotation.y,1.0+PI),"shift lock offsets camera and faces aim without moving")
+	check(stage.hud.shiftlock and soldier.boom.position.x>.6 and is_equal_approx(soldier.avatar.rotation.y,1.0+PI),"shift lock offsets camera and faces aim without moving")
 	var gauge := preload("res://systems/Stamina.gd").new()
 	for i in 255:
 		gauge.step(1.0/60.0,true,false)
@@ -59,27 +44,38 @@ func run():
 	check(gauge.current>=25 and gauge.step(.016,true,false),"stamina recovers after a pause")
 	game.round_state.finish()
 	await process_frame
-	game.role.pressed.emit()
+	while game.selection != 0:
+		game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage
-	var dummy = stage.player
+	var noob = stage.player
 	stage.hunter_brain.set_physics_process(false)
-	dummy.stamina.current = 0.0
-	dummy.stamina.exhausted = true
+	stage.hunter.set_physics_process(false)
+	killer = stage.hunter
+	killer.position = noob.position+Vector3(0,0,-15)
+	touch(stage.hud,4,stage.hud.fourth_center(),true)
+	stage.hud.stick = Vector2(0,-1)
+	await advance(5)
+	check(noob.ability.hearing and killer.highlighted and absf(noob.velocity.z+.72)<.01,"Hear button highlights nearest target with one fifth movement")
+	key(stage.hud,KEY_R)
+	await advance(3)
+	check(not noob.ability.hearing and not killer.highlighted,"Hear can be canceled immediately")
+	stage.hud.stick = Vector2.ZERO
 	touch(stage.hud,3,stage.hud.cola_center(),true)
 	await advance(2)
-	check(dummy.ability.drinking>2.9 and dummy.ability.boost_left==0 and dummy.ability.cola_remaining>20.9,"Cola begins with 3 s windup and 21 s cooldown")
-	await advance(180)
-	check(dummy.ability.boost_left>8.9,"Cola grants nine seconds of boost after drinking")
-	dummy.stamina.current = 12.0
+	check(noob.ability.windup_left>3.05 and noob.ability.boost_left==0 and noob.ability.cooldowns()[2]>25.5,"Cola begins with 3.10 s windup and 25.55 s cooldown")
+	await advance(187)
+	check(noob.ability.boost_left>10.9,"Cola grants eleven seconds of boost after drinking")
+	noob.stamina.current = 12.0
+	noob.stamina.exhausted = true
 	stage.hud.fast = true
 	stage.hud.stick = Vector2(0,-1)
 	await advance(8)
-	check(absf(dummy.velocity.z+6.3*1.7)<.06 and is_equal_approx(dummy.stamina.current,12.0),"Cola boosts sprint speed and prevents stamina drain")
+	check(absf(noob.velocity.z+6.3*4.0)<.06 and is_equal_approx(noob.stamina.current,12.0),"Cola allows sprint at 4x speed without stamina drain")
 	stage.hud.stick = Vector2.ZERO
-	await advance(540)
-	check(dummy.ability.boost_left==0 and dummy.ability.cola_remaining>8.8,"Cola boost ends while cooldown remains")
+	await advance(660)
+	check(noob.ability.boost_left==0 and noob.ability.cooldowns()[2]>11,"Cola boost ends while cooldown remains")
 	for profile_index in [1,2]:
 		game.round_state.finish()
 		await process_frame

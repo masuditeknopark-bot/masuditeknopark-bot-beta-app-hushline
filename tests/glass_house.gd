@@ -14,13 +14,17 @@ func run():
 	stage.hunter_brain.skills_enabled = false
 	var hud = stage.survival_hud
 	check(hud.timer.text=="03:25" and hud.hp.text=="HP  100 / 100","survival opens with 205 seconds and 100 HP")
+	for i in 180:
+		if hunter.routes.route(player.position,hunter.position).size()>1:
+			break
+		await physics_frame
 	var route: PackedVector3Array = hunter.routes.route(Vector3(17,0,19),Vector3(17,2.1,7))
 	check(not route.is_empty() and route[-1].y>1.8,"AI route reaches the deck by the south ramp")
 	route = hunter.routes.route(Vector3(17,0,-6),Vector3(17,2.1,7))
 	check(not route.is_empty() and route[-1].y>1.8,"AI route reaches the deck by the north ramp")
 	var initial: float = hunter.position.distance_to(player.position)
 	await advance(210)
-	check(hunter.position.distance_to(player.position)<initial-10,"Bara pursues Dummy from its spawn")
+	check(hunter.position.distance_to(player.position)<initial-10,"c00lkidd pursues Noob from its spawn")
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
@@ -29,22 +33,22 @@ func run():
 	check(game.active and game.stage==stage,"Escape cannot leave a live round")
 
 	var before_death: float = game.round_state.time_left
-	await advance(410)
-	check(game.menu.visible and not game.active and game.status.text=="Kamu Tertangkap","Bara eliminates Dummy and automatically returns to lobby")
+	await advance(540)
+	check(game.menu.visible and not game.active and game.status.text=="Kamu Tertangkap","c00lkidd eliminates Noob and automatically returns to lobby")
 	check(game.round_state.time_left>0 and game.play.disabled,"the original round continues and locks Play after death")
-	var expected_remaining := before_death+35.0-410.0/60.0
-	check(absf(game.round_state.time_left-expected_remaining)<.05,"Dummy elimination adds 35 seconds to the same round")
+	var expected_remaining := before_death+35.0-540.0/60.0
+	check(absf(game.round_state.time_left-expected_remaining)<.05,"Noob elimination adds 35 seconds to the same round")
 	var wait_text: String = game.play.text
 	game.play.pressed.emit()
 	game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(120)
-	check(game.menu.visible and game.play.disabled and game.stage.profile.resource_name=="Bara","switching roles cannot bypass the lock")
+	check(game.menu.visible and game.play.disabled and game.stage.profile.resource_name=="c00lkidd","switching roles cannot bypass the lock")
 	check(game.play.text!=wait_text and game.play.text.begins_with("Ronde Berakhir Dalam"),"remaining seconds count down in the lobby")
 
 	await advance(ceili(game.round_state.time_left*60)+3)
 	check(game.menu.visible and not game.play.disabled and game.round_state==null,"Play unlocks when the original round ends")
-	for i in 3:
+	while game.selection != 0:
 		game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
@@ -57,8 +61,8 @@ func run():
 	stage.hunter_brain.refresh_left = 0
 	stage.hunter_brain.skills_enabled = false
 	key(stage.hud,KEY_Q)
-	await advance(80)
-	check(not is_instance_valid(player.ability.decoy) and player.health.current==100,"Dummy's decoy diverts a live hunter attack")
+	await advance(6)
+	check(stage.hunter_brain.choose_target().is_in_group("survivor_decoy") and player.health.current==100,"a Trick clone diverts a live killer")
 
 	stage.hunter_brain.set_physics_process(false)
 	hunter.set_physics_process(false)

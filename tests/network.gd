@@ -40,6 +40,7 @@ func run():
 	await process_frame
 	game.multiplayer_button.pressed.emit()
 	net = game.network
+	net.panel.private_button.pressed.emit()
 	match args[0]:
 		"host":
 			await host_case()
@@ -76,7 +77,7 @@ func host_case():
 	if not await until(func(): return survivor.condition.is_invisible(),"server activates remote Ghostburger"):
 		return
 	var hidden_rows: Array = stage.snapshot_for(1)[0]
-	check(hidden_rows.all(func(row): return row[0]!=id),"invisible survivor position is omitted from opponents' snapshots")
+	check(hidden_rows.any(func(row): return row[0]==id and row[8]),"opponents receive the translucent survivor state")
 	if not await until(func(): return seen("ghost_seen"),"guest receives authoritative Ghostburger state"):
 		return
 	survivor.condition.invisible_left = .02
@@ -101,7 +102,7 @@ func host_case():
 	net.panel.killer_button.pressed.emit()
 	net.panel.character_button.pressed.emit()
 	net.panel.survivor_button.pressed.emit()
-	check(net.killer_id==id and net.killer_profile==1,"host assigns guest as Bara in rematch")
+	check(net.killer_id==id and net.killer_profile==1,"host assigns guest as c00lkidd in rematch")
 	publish("second_room")
 	if not await until(func(): return not net.panel.start_button.disabled,"rematch requires guest readiness again"):
 		return
@@ -109,7 +110,7 @@ func host_case():
 	stage = net.stage
 	killer = stage.fighters[id]
 	survivor = stage.fighters[1]
-	check(survivor.profile.resource_name=="SwordmasterDummy","room keeps host survivor selection")
+	check(survivor.profile.resource_name=="Soldier","room keeps host survivor selection")
 	for actor_id in stage.fighters:
 		if actor_id<0:
 			stage.fighters[actor_id].ai_enabled = false
@@ -117,7 +118,7 @@ func host_case():
 	survivor.position = Vector3(0,0,9.4)
 	await create_timer(.14).timeout
 	publish("dash_ready")
-	if not await until(func(): return survivor.health.current==60,"server validates remote Bara dash for 40 damage"):
+	if not await until(func(): return survivor.health.current==80 and survivor.health.burn_amount==3,"server validates remote c00lkidd dash for 20 damage and burn III"):
 		return
 	if not await until(func(): return seen("dash_seen"),"guest receives authoritative Overdrive cooldown"):
 		return
@@ -126,7 +127,7 @@ func host_case():
 	survivor.pivot.rotation.y = 0
 	await create_timer(.10).timeout
 	stage.hud.cast = true
-	if not await until(func(): return killer.condition.stun_left>5.0 and survivor.health.current>60,"Swordmaster Slash stuns remote killer and heals on server"):
+	if not await until(func(): return killer.condition.stun_left>2.8 and killer.condition.pending_slow==3.0,"Soldier Stab stuns remote killer and queues slow on server"):
 		return
 	if not await until(func(): return seen("stun_seen"),"guest sees synchronized stun"):
 		return
@@ -134,7 +135,32 @@ func host_case():
 	check(net.local_eliminated and is_instance_valid(net.stage) and not net.stage.round_state.ended,
 		"eliminated host keeps simulating the round for guests")
 	stage.round_state.time_left = .02
-	await until(func(): return seen("second_returned"),"second result reaches guest while host is eliminated")
+	if not await until(func(): return seen("second_returned"),"second result reaches guest while host is eliminated"):
+		return
+	net.next_killer()
+	publish("medic_room")
+	if not await until(func(): return not net.panel.start_button.disabled,"Caretaker rematch ready"):
+		return
+	net.start_match()
+	stage = net.stage
+	killer = stage.fighters[1]
+	survivor = stage.fighters[id]
+	for actor_id in stage.fighters:
+		if actor_id<0:
+			stage.fighters[actor_id].ai_enabled = false
+	killer.position = Vector3(0,0,9)
+	survivor.position = Vector3(0,0,12)
+	survivor.health.damage(25)
+	publish("medic_start")
+	if not await until(func(): return seen("mark_seen"),"guest sees Monitor outlines"):
+		return
+	check(not killer.highlighted and stage.snapshot_for(1)[0].all(func(row): return not row[7]),"Monitor keeps outlines private on host")
+	if not await until(func(): return stage.stats.blindness.visible and killer.condition.is_stunned(),"guest Slice stuns and blinds host"):
+		return
+	if not await until(func(): return seen("dome_seen"),"remote Medicated heals and displays the dome"):
+		return
+	stage.round_state.finish()
+	await until(func(): return seen("third_returned"),"third round exits cleanly")
 
 func guest_case():
 	if not await until(func(): return seen("host_open"),"host is listening"):
@@ -154,8 +180,14 @@ func guest_case():
 	if not await until(func(): return stage.replicas[own_id].position.distance_to(initial)>1.1,"guest sees synchronized movement"):
 		return
 	stage.hud.stick = Vector2.ZERO
+	stage.hud.fourthcast = true
+	if not await until(func(): return "HEAR" in stage.stats.effects_label.text,"fourth skill travels through ENet to the server and back"):
+		return
+	stage.hud.fourthcast = true
+	if not await until(func(): return stage.stats.effects_label.text=="","remote Hear can be canceled"):
+		return
 	stage.hud.ghostcast = true
-	if not await until(func(): return stage.hud.ghost_cooldown>24 and not stage.replicas[own_id].visible,"guest sees Ghostburger invisibility and cooldown"):
+	if not await until(func(): return stage.hud.ghost_cooldown>=22 and stage.replicas[own_id].translucent,"guest sees Ghostburger invisibility and cooldown"):
 		return
 	publish("ghost_seen")
 	var observed_glitch := false
@@ -182,18 +214,42 @@ func guest_case():
 	net.panel.ready_button.pressed.emit()
 	if not await until(func(): return is_instance_valid(net.stage) and seen("dash_ready"),"guest enters rematch as killer"):
 		return
-	check(net.stage.killer_peer==own_id and net.stage.hud.killer_labels[1]=="OVERDRIVE","remote killer receives Bara controls")
+	check(net.stage.killer_peer==own_id and net.stage.hud.killer_labels[1]=="OVERDRIVE","remote killer receives c00lkidd controls")
 	net.stage.pivot.rotation.y = 0
 	net.stage.hud.killer_requests.append(1)
 	if not await until(func(): return net.stage.hud.killer_cd[1]>=14,"remote cast returns server-authoritative cooldown"):
 		return
 	publish("dash_seen")
-	if not await until(func(): return "STUN" in net.stage.stats.condition_label.text,"remote HUD receives Swordmaster stun"):
+	if not await until(func(): return "STUN" in net.stage.stats.condition_label.text,"remote HUD receives Soldier stun"):
 		return
 	publish("stun_seen")
 	if await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="Survivor menang.",
 		"guest receives second-round result after host elimination"):
 		publish("second_returned")
+	if not await until(func(): return seen("medic_room"),"private host assigns guest survivor again"):
+		return
+	net.next_survivor()
+	net.next_survivor()
+	net.toggle_ready()
+	if not await until(func(): return is_instance_valid(net.stage) and seen("medic_start") and net.stage.stats.hp.text=="HP  65 / 90","guest Caretaker health matches profile"):
+		return
+	stage = net.stage
+	check(stage.stats.energy.max_value==145,"remote HUD reads Caretaker stamina cap")
+	stage.hud.ghostcast = true
+	if not await until(func(): return stage.replicas.values().filter(func(actor): return actor.highlighted).size()==4,"Monitor marks exactly four other actors"):
+		return
+	publish("mark_seen")
+	stage.hud.colacast = true
+	if not await until(func(): return stage.hud.cola_cooldown>=19,"guest can use Slice in slot three"):
+		return
+	if not await until(func(): return stage.hud.cola_cooldown<=18,"Slice has finished its windup"):
+		return
+	stage.hud.cast = true
+	if not await until(func(): return stage.stats.hp.text=="HP  70 / 90" and not stage.effects.is_empty(),"guest sees own healing + synchronized effect"):
+		return
+	publish("dome_seen")
+	if await until(func(): return not is_instance_valid(net.stage),"guest leaves after third result"):
+		publish("third_returned")
 
 func full_room_host():
 	net.start_host(port)

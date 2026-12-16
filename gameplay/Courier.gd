@@ -9,6 +9,7 @@ var target: Node3D
 var path := PackedVector3Array()
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")
 var refresh := 0.0
+var recovery := preload("res://gameplay/RouteRecovery.gd").new()
 var shell := preload("res://scripts/EffectVisuals.gd").build(&"courier")
 
 func _ready():
@@ -32,7 +33,7 @@ func pick_route():
 	target = null
 	path.clear()
 	for survivor in get_tree().get_nodes_in_group("survivor_target"):
-		if survivor.condition.is_invisible():
+		if survivor.health.current == 0 or (survivor.condition.is_invisible() and survivor.reveal_left<=0):
 			continue
 		var distance := global_position.distance_squared_to(survivor.global_position)
 		if distance >= best:
@@ -50,7 +51,7 @@ func _physics_process(delta: float):
 		queue_free()
 		return
 	refresh -= delta
-	if refresh <= 0 or not is_instance_valid(target) or target.health.current == 0 or target.condition.is_invisible():
+	if refresh <= 0 or not is_instance_valid(target) or target.health.current == 0 or (target.condition.is_invisible() and target.reveal_left<=0):
 		pick_route()
 		refresh = .28
 	if target and global_position.distance_to(target.global_position) <= 1.12:
@@ -59,10 +60,10 @@ func _physics_process(delta: float):
 			target.health.ignite(profile.get_meta("burn_duration"),profile.get_meta("burn_damage"))
 			queue_free()
 			return
-	var direction := ArenaRoutes.heading(path,global_position)
+	var direction := recovery.steer(self,ArenaRoutes.heading(path,global_position),path,delta)
 	velocity.x = direction.x*pace
 	velocity.z = direction.z*pace
 	velocity.y -= 22*delta
 	move_and_slide()
 	if not direction.is_zero_approx():
-		shell.rotation.y = atan2(direction.x,direction.z)
+		rotation.y = atan2(direction.x,direction.z)

@@ -1,20 +1,19 @@
 [gd_resource type="Resource" format=3]
 
 [resource]
-resource_name = "Dummy"
+resource_name = "Noob"
 metadata/model = "res://characters/Dummy.gd"
 metadata/coat = "d6dae4"
+metadata/hp = 100
+metadata/stamina = 100.0
 metadata/walk = 3.6
 metadata/run = 6.3
-metadata/ability = "res://systems/AbilitySystem.gd"
-metadata/dash_speed = 14.0
-metadata/dash_duration = 0.3
-metadata/decoy_duration = 4.0
-metadata/cooldown = 12.0
-metadata/ghost_cooldown = 25.5
-metadata/ghost_duration = 7.0
-metadata/survivor_labels = PackedStringArray("TIPU", "GHOSTBURGER", "STAMINA COLA")
-metadata/cola_cooldown = 21.0
-metadata/cola_windup = 3.0
-metadata/cola_duration = 9.0
-metadata/cola_speed = 1.7
+metadata/ability = "res://systems/NoobAbilities.gd"
+metadata/survivor_labels = PackedStringArray("TRICK", "GHOSTBURGER", "COLA", "HEAR")
+metadata/cooldowns = PackedFloat32Array(15.5, 25.99, 25.55, 0)
+metadata/windups = PackedFloat32Array(0, 3.11, 3.1, 0)
+metadata/decoy_duration = 5.999
+metadata/ghost_duration = 10.0
+metadata/cola_duration = 11.0
+metadata/cola_speed = 4.0
+metadata/hearing_radius = 20.0

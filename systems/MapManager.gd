@@ -3,6 +3,7 @@ extends Node3D
 signal survivor_eliminated(is_local: bool)
 signal practice_cleared
 
+const View := preload("res://systems/FighterView.gd")
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const DefaultController := preload("res://gameplay/PlayerController.gd")
 const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
@@ -38,6 +39,7 @@ func _ready():
 	else:
 		player = DefaultController.new()
 	player.profile = profile
+	player.show_reveals = killer
 	player.controls = hud
 	player.position = GlassHouse.SURVIVOR_SPAWN
 	player.collision_layer = 2
@@ -53,11 +55,12 @@ func _ready():
 
 func _process(_delta: float):
 	if is_instance_valid(player):
-		survival_hud.show_status(player.condition.slow_left>0,player.condition.is_invisible(),player.health.burn_ticks>0,player.condition.is_stunned())
-		survival_hud.show_stamina(player.stamina.current,player.ability!=null and player.ability.boost_left>0)
+		View.show_local(player,survival_hud)
+		if is_instance_valid(hunter):
+			View.local_marks(player,[hunter])
 
 func start_survival(routes: RefCounted):
-	var chosen := hunter_profile_index if hunter_profile_index in [1,2] else randi_range(1,2)
+	var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
 	var killer_profile: Resource = Roster.PROFILES[chosen]
 	hunter = load(killer_profile.get_meta("controller")).new()
 	hunter.profile = killer_profile

@@ -6,7 +6,10 @@ signal arena_visible(enabled: bool)
 const Round := preload("res://systems/SurvivalRound.gd")
 const Match := preload("res://multiplayer/NetworkMatch.gd")
 const Menu := preload("res://multiplayer/RoomMenu.gd")
-const DEFAULT_PORT := 7777
+const PublicRooms := preload("res://multiplayer/PublicRooms.gd")
+const Discovery := preload("res://multiplayer/LanDiscovery.gd")
+const Roster := preload("res://characters/Roster.gd")
+const CONNECT_TIMEOUT_MS := 9000
 const SERVER := 1
 const MAX_GUESTS := 4
 const SNAPSHOT_RATE := .05
@@ -18,7 +21,16 @@ var host := false
 var connecting := false
 var members: Dictionary = {}
 var survivor_choices: Dictionary = {}
+var killer_choices: Dictionary = {}
+var preferences: Dictionary = {}
+var local_preference := PublicRooms.Preference.RANDOM
 var local_survivor := 0
+var public_index := -1
+var public_address := PublicRooms.public_host()
+var dedicated := false
+var discovery: Discovery
+var connection_deadline := 0
+var countdown := 0.0
 var killer_id := SERVER
 var killer_profile := 1
 var stage: Node3D
@@ -36,6 +48,7 @@ func _ready():
 	add_child(room_layer)
 	room_layer.add_child(panel)
 	room_layer.hide()
+	panel.public_pressed.connect(select_public)
 	panel.host_pressed.connect(start_host)
 	panel.join_pressed.connect(join_host)
 	panel.leave_pressed.connect(leave)
@@ -49,28 +62,86 @@ func _ready():
 	multiplayer.connected_to_server.connect(on_client_connected)
 	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(on_server_disconnected)
+	var requested := PublicRooms.argument("public-server")
+	if not requested.is_empty() and DisplayServer.get_name()=="headless":
+		dedicated = true
+		public_index = PublicRooms.NAMES.find(requested.capitalize())
+		if public_index < 0:
+			push_error("Use --public-server=alpha, beta or ultra")
+			get_tree().quit(1)
+			return
+		start_host(PublicRooms.BASE_PORT+public_index)
 
 func open(default_character: int):
-	killer_profile = default_character if default_character in [1,2] else 1
-	local_survivor = 3 if default_character==3 else 0
+	killer_profile = default_character if default_character in Roster.KILLERS else 1
+	local_survivor = default_character if default_character in Roster.SURVIVORS else 0
+	local_preference = PublicRooms.Preference.RANDOM
 	room_layer.show()
-	panel.show_connection("Masukkan alamat IP host untuk bergabung.")
+	panel.internet = not public_address.is_empty()
+	panel.show_modes()
+
+func select_public(index: int):
+	if peer != null or discovery != null or index < 0 or index >= PublicRooms.NAMES.size():
+		return
+	public_index = index
+	if not public_address.is_empty():
+		join_host(public_address,PublicRooms.BASE_PORT+index)
+		return
+	panel.show_public("Mencari %s di jaringan ini…" % PublicRooms.NAMES[index],true)
+	discovery = Discovery.new()
+	if not discovery.search(index):
+		connection_problem("Pencarian server gagal. Periksa koneksi Wi-Fi.")
+
+func poll_discovery():
+	discovery.poll(host,is_instance_valid(stage),members.size() >= PublicRooms.MAX_PLAYERS)
+	if host:
+		return
+	var port := PublicRooms.BASE_PORT+public_index
+	match discovery.outcome:
+		"H":
+			start_host(port)
+		"J":
+			var address := discovery.address
+			stop_discovery()
+			join_host(address,port)
+		"B":
+			connection_problem("Ronde sedang berlangsung. Pilih server lain atau coba lagi nanti.")
+		"F":
+			connection_problem("Server penuh. Pilih server lain.")
+		"E":
+			connection_problem("Server tidak merespons. Pilih server lain atau coba lagi.")
+
+func stop_discovery():
+	if discovery != null:
+		discovery.close()
+		discovery = null
 
 func start_host(port: int):
 	if peer != null:
 		return
 	var connection := ENetMultiplayerPeer.new()
-	var error := connection.create_server(port,MAX_GUESTS)
+	var capacity := MAX_GUESTS
+	if public_index >= 0:
+		capacity = PublicRooms.MAX_PLAYERS-(0 if dedicated else 1)
+	var error := connection.create_server(port,capacity)
 	if error != OK:
-		panel.show_connection("Host gagal membuka port %d. %s" % [port,error_string(error)])
+		var reason := "Host gagal membuka port %d. %s" % [port,error_string(error)]
+		if dedicated:
+			push_error(reason)
+			get_tree().quit(1)
+		else:
+			connection_problem(reason)
 		return
 	peer = connection
 	host = true
 	in_room = true
-	members = {SERVER:true}
-	survivor_choices = {SERVER:local_survivor}
+	if dedicated:
+		print("Hushline %s ready on UDP %d" % [PublicRooms.NAMES[public_index],port])
+	else:
+		members[SERVER] = public_index < 0
+		store_loadout(SERVER,local_survivor,killer_profile,local_preference)
 	killer_id = SERVER
-	address_text = host_address(port)
+	address_text = host_address(port) if public_index < 0 else "Wi-Fi lokal"
 	multiplayer.multiplayer_peer = peer
 	update_room()
 
@@ -92,39 +163,52 @@ func join_host(address: String, port: int):
 		return
 	address = address.strip_edges()
 	if address.is_empty() or address.length()>253:
-		panel.show_connection("Masukkan alamat IP atau nama host yang valid.")
+		connection_problem("Masukkan alamat IP atau nama host yang valid.")
 		return
 	var connection := ENetMultiplayerPeer.new()
 	var error := connection.create_client(address,port)
 	if error != OK:
-		panel.show_connection("Tidak bisa bergabung. "+error_string(error))
+		connection_problem("Tidak bisa bergabung. "+error_string(error))
 		return
 	peer = connection
 	connecting = true
-	address_text = "%s / UDP %d" % [address,port]
+	connection_deadline = Time.get_ticks_msec()+CONNECT_TIMEOUT_MS
 	multiplayer.multiplayer_peer = peer
-	panel.show_connection("Menghubungkan ke "+address_text,true)
+	if public_index >= 0:
+		address_text = "Wi-Fi lokal" if public_address.is_empty() else "Server khusus"
+		panel.show_public("Menghubungkan ke %s…" % PublicRooms.NAMES[public_index],true)
+	else:
+		address_text = "%s / UDP %d" % [address,port]
+		panel.show_connection("Menghubungkan ke "+address_text,true)
+
+func connection_problem(reason: String):
+	var was_public := public_index >= 0
+	reset_connection()
+	room_layer.show()
+	if was_public:
+		panel.show_public(reason)
+	else:
+		panel.show_connection(reason)
 
 func on_client_connected():
-	connecting = false
-	in_room = true
-	update_room()
+	# Wait for the authoritative room roster before enabling Ready.
+	connection_deadline = Time.get_ticks_msec()+CONNECT_TIMEOUT_MS
 
 func on_connection_failed():
 	if not host and peer != null:
-		reset_connection()
-		panel.show_connection("Gagal terhubung. Periksa alamat dan port UDP host.")
+		if public_index >= 0:
+			connection_problem("Server tidak dapat dijangkau atau sudah penuh.")
+		else:
+			connection_problem("Gagal terhubung. Periksa alamat dan port UDP host.")
 
 func on_server_disconnected():
 	if not host and peer != null:
-		reset_connection()
-		room_layer.show()
-		panel.show_connection("Koneksi ke host terputus.")
+		connection_problem("Koneksi terputus. Ronde yang sudah dimulai tidak bisa dimasuki.")
 
 func on_peer_join(id: int):
 	if not host:
 		return
-	if is_instance_valid(stage):
+	if is_instance_valid(stage) or (public_index >= 0 and members.size() >= PublicRooms.MAX_PLAYERS):
 		peer.disconnect_peer.call_deferred(id)
 		return
 	members[id] = false
@@ -135,8 +219,12 @@ func on_peer_leave(id: int):
 		return
 	members.erase(id)
 	survivor_choices.erase(id)
+	killer_choices.erase(id)
+	preferences.erase(id)
 	if is_instance_valid(stage):
 		stage.remove_peer(id)
+		if dedicated and members.is_empty():
+			stage.round_state.finish()
 	else:
 		if killer_id == id:
 			killer_id = SERVER
@@ -145,11 +233,22 @@ func on_peer_leave(id: int):
 func leave():
 	if is_instance_valid(stage):
 		return
+	var was_public := public_index >= 0
+	var pending := connecting or discovery != null and not host
 	reset_connection()
-	room_layer.hide()
-	online_closed.emit()
+	if pending:
+		if was_public:
+			panel.show_public()
+		else:
+			panel.show_connection("Masukkan alamat IP host untuk bergabung.")
+	else:
+		room_layer.hide()
+		online_closed.emit()
 
 func reset_connection():
+	stop_discovery()
+	public_index = -1
+	countdown = 0
 	host = false
 	connecting = false
 	in_room = false
@@ -162,6 +261,8 @@ func reset_connection():
 		previous.close()
 	members.clear()
 	survivor_choices.clear()
+	killer_choices.clear()
+	preferences.clear()
 	killer_id = SERVER
 
 func discard_stage():
@@ -173,45 +274,82 @@ func discard_stage():
 	arena_visible.emit(false)
 
 func toggle_ready():
-	if not in_room or host or is_instance_valid(stage):
+	if not in_room or is_instance_valid(stage):
 		return
-	ask_ready.rpc_id(SERVER,not members.get(multiplayer.get_unique_id(),false))
+	if host:
+		if public_index >= 0 and not dedicated:
+			members[SERVER] = not members[SERVER]
+			broadcast_room()
+	else:
+		ask_ready.rpc_id(SERVER,not members.get(multiplayer.get_unique_id(),false))
 
 func next_killer():
-	if not host or is_instance_valid(stage):
+	if not in_room or is_instance_valid(stage):
 		return
-	var ids := members.keys()
-	ids.sort()
-	killer_id = ids[(ids.find(killer_id)+1)%ids.size()]
-	broadcast_room()
+	if public_index >= 0:
+		local_preference = (local_preference+1)%PublicRooms.PREFERENCES.size()
+		change_loadout()
+	elif host:
+		var ids := members.keys()
+		ids.sort()
+		killer_id = ids[(ids.find(killer_id)+1)%ids.size()]
+		broadcast_room()
 
 func next_survivor():
 	if not in_room or is_instance_valid(stage):
 		return
-	local_survivor = 3 if local_survivor==0 else 0
-	if host:
-		survivor_choices[SERVER] = local_survivor
-	else:
-		choose_survivor.rpc_id(SERVER,local_survivor)
-	update_room()
-
-@rpc("any_peer","call_remote","reliable")
-func choose_survivor(index: int):
-	var sender := multiplayer.get_remote_sender_id()
-	if host and not is_instance_valid(stage) and members.has(sender) and index in [0,3]:
-		survivor_choices[sender] = index
+	local_survivor = Roster.SURVIVORS[(Roster.SURVIVORS.find(local_survivor)+1)%Roster.SURVIVORS.size()]
+	change_loadout()
 
 func next_character():
-	if not host or is_instance_valid(stage):
+	if not in_room or is_instance_valid(stage) or (public_index < 0 and not host):
 		return
-	killer_profile = 2 if killer_profile==1 else 1
-	broadcast_room()
+	killer_profile = Roster.KILLERS[(Roster.KILLERS.find(killer_profile)+1)%Roster.KILLERS.size()]
+	change_loadout()
+
+func change_loadout():
+	if host:
+		store_loadout(SERVER,local_survivor,killer_profile,local_preference)
+		broadcast_room()
+	else:
+		if public_index >= 0:
+			members[multiplayer.get_unique_id()] = false
+		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference)
+		update_room()
+
+func store_loadout(id: int, survivor: int, killer: int, preference: int):
+	survivor_choices[id] = survivor
+	if public_index >= 0:
+		killer_choices[id] = killer
+		preferences[id] = preference
+		members[id] = false
+
+@rpc("any_peer","call_remote","reliable")
+func choose_loadout(survivor: int, killer: int, preference: int):
+	var sender := multiplayer.get_remote_sender_id()
+	if not host or is_instance_valid(stage) or not members.has(sender):
+		return
+	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
+		return
+	store_loadout(sender,survivor,killer,preference)
+	if public_index >= 0:
+		broadcast_room()
+
+func ready_to_start() -> bool:
+	return members.size() >= 2 and members.values().all(func(ready): return ready)
 
 func broadcast_room(message := ""):
+	if public_index >= 0:
+		if not ready_to_start():
+			countdown = 0.0
+		else:
+			if countdown <= 0.0:
+				countdown = PublicRooms.COUNTDOWN
+			message = "Ronde dimulai dalam %d detik…" % ceili(countdown)
 	update_room(message)
 	for id in members:
 		if guest_connected(id):
-			receive_room.rpc_id(id,members,killer_id,killer_profile,message)
+			receive_room.rpc_id(id,members,killer_id,killer_profile,message,public_index,preferences)
 
 func guest_connected(id: int) -> bool:
 	if id == SERVER or peer == null:
@@ -220,14 +358,21 @@ func guest_connected(id: int) -> bool:
 	return connection != null and connection.get_state() == ENetPacketPeer.STATE_CONNECTED
 
 func update_room(message := ""):
-	panel.show_room(host,members,multiplayer.get_unique_id(),killer_id,killer_profile,address_text,message,local_survivor)
+	if not dedicated:
+		panel.show_room(host,members,multiplayer.get_unique_id(),killer_id,killer_profile,address_text,
+			message,local_survivor,public_index,local_preference,preferences)
 
 func start_match():
-	if not host or is_instance_valid(stage) or members.size() < 2 or not members.values().all(func(ready): return ready):
+	if not host or is_instance_valid(stage) or not ready_to_start():
 		return
 	var roles: Dictionary = {}
-	for id in members:
-		roles[id] = killer_profile if id==killer_id else survivor_choices.get(id,0)
+	if public_index >= 0:
+		var assignment := PublicRooms.draw(members,preferences,survivor_choices,killer_choices)
+		killer_id = assignment.killer
+		roles = assignment.roles
+	else:
+		for id in members:
+			roles[id] = killer_profile if id==killer_id else survivor_choices.get(id,0)
 	epoch += 1
 	open_match(roles,killer_id)
 	for id in members:
@@ -236,10 +381,11 @@ func start_match():
 
 func open_match(roles: Dictionary, selected_killer: int):
 	local_eliminated = false
+	snapshot_left = 0.0
 	shown_seconds = int(Round.ROUND_SECONDS)
 	var match_stage := Match.new()
 	match_stage.authoritative = host
-	match_stage.local_peer = multiplayer.get_unique_id()
+	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
@@ -284,17 +430,29 @@ func end_host_round(killer_won: bool):
 	if not members.has(killer_id):
 		killer_id = SERVER
 	for id in members:
-		members[id] = id==SERVER
+		members[id] = id==SERVER and public_index < 0
 	broadcast_room(message)
-	room_layer.show()
+	if not dedicated:
+		room_layer.show()
 
 func _physics_process(delta: float):
+	if discovery != null:
+		poll_discovery()
+	if connecting and Time.get_ticks_msec() >= connection_deadline:
+		on_connection_failed()
 	if not is_instance_valid(stage):
+		if host and countdown > 0:
+			var previous := ceili(countdown)
+			countdown = maxf(0.0,countdown-delta)
+			if countdown <= 0.0:
+				start_match()
+			elif ceili(countdown) != previous:
+				broadcast_room()
 		return
 	if host:
 		snapshot_left -= delta
-		if snapshot_left <= 0.0 and not stage.round_state.ended:
-			snapshot_left = SNAPSHOT_RATE
+		if snapshot_left <= .00001 and not stage.round_state.ended:
+			snapshot_left += SNAPSHOT_RATE
 			shown_seconds = ceili(stage.round_state.time_left)
 			if local_eliminated:
 				panel.show_wait(shown_seconds)
@@ -321,24 +479,34 @@ func send_inputs():
 	if touch.colacast:
 		send_ability.rpc_id(SERVER,epoch,2,yaw)
 		touch.colacast = false
+	if touch.fourthcast:
+		send_ability.rpc_id(SERVER,epoch,3,yaw)
+		touch.fourthcast = false
 
 @rpc("any_peer","call_remote","reliable")
 func ask_ready(value: bool):
 	if not host or is_instance_valid(stage):
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	if members.has(sender):
+	if members.has(sender) and survivor_choices.has(sender):
 		members[sender] = value
 		broadcast_room()
 
 @rpc("authority","call_remote","reliable")
-func receive_room(roster: Dictionary, selected_killer: int, character: int, message: String):
-	var had_roster := members.has(multiplayer.get_unique_id())
+func receive_room(roster: Dictionary, selected_killer: int, character: int, message: String, room: int, choices: Dictionary):
+	if room != public_index:
+		connection_problem.call_deferred("Pilih mode dan server yang sama dengan host.")
+		return
+	var new_member := not in_room
 	members = roster
-	if not had_roster and local_survivor==3 and members.has(multiplayer.get_unique_id()):
-		choose_survivor.rpc_id(SERVER,local_survivor)
+	preferences = choices
 	killer_id = selected_killer
-	killer_profile = character
+	if public_index < 0:
+		killer_profile = character
+	if new_member:
+		connecting = false
+		in_room = true
+		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference)
 	update_room(message)
 
 @rpc("authority","call_remote","reliable")
@@ -385,5 +553,9 @@ func finish_round(id: int, message: String):
 	if id!=epoch or not is_instance_valid(stage):
 		return
 	discard_stage()
+	# The room update is a separate reliable packet, so do not expose
+	# previous-round readiness while waiting for it.
+	for member in members:
+		members[member] = member==SERVER and public_index < 0
 	update_room(message)
 	room_layer.show()

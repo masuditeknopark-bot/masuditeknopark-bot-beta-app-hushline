@@ -40,7 +40,7 @@ func run():
 	await advance(85)
 	Input.action_release("back")
 	check(player.position.x>58.0 and player.position.x<60.0,"outer east wall blocks player movement")
-	for spawn in House.MULTIPLAYER_SPAWNS:
+	for spawn in House.MULTIPLAYER_SPAWNS + House.PUBLIC_EXTRA_SPAWNS:
 		var path: PackedVector3Array = routes.route(House.HUNTER_SPAWN,spawn)
 		check(path.size()>1 and path[-1].distance_to(spawn)<1.2,"killer can reach multiplayer spawn %s" % spawn)
 	quit(failures)

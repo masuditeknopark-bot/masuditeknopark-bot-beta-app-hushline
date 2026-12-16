@@ -5,6 +5,10 @@ const SIZE := Vector2(120,88)
 const MULTIPLAYER_SPAWNS := [
 	Vector3(-29,.05,10), Vector3(31,.05,20), Vector3(-9,.05,26), Vector3(25,.05,-22)
 ]
+const PUBLIC_EXTRA_SPAWNS := [
+	Vector3(-49,.05,-22), Vector3(55,.05,10), Vector3(0,.05,-40),
+	Vector3(0,.05,40), Vector3(48,2.15,32)
+]
 const SURVIVOR_SPAWN := Vector3(0,.05,12)
 const HUNTER_SPAWN := Vector3(-4,.05,-12)
 const PRACTICE_TARGETS := [
@@ -92,6 +96,14 @@ func walk_ramp(x: float, start_z: float, end_z: float, rise: float):
 	var length := Vector2(end_z-start_z,rise).length()
 	var slab := block(center-rotation.y*.15,Vector3(7,.3,length),"774d3c")
 	slab.rotation.x = angle
+	# Visible rails keep pathfinding and the capsule on the sloped surface.
+	# Without these, the bottom side can look like a climbable step.
+	for edge in [-1,1]:
+		var offset := Vector3(3.36*edge,0,0)
+		var rail := block(center+offset+Vector3.UP*.38,Vector3(.16,.8,length),FRAME)
+		rail.rotation.x = angle
+		var top := block(center+offset+Vector3.UP*.82,Vector3(.2,.06,length),"76b3aa",false)
+		top.rotation.x = angle
 	for i in 10:
 		var z := (i-4.5)*length*.1
 		var rung := block(center+rotation*Vector3(0,.016,z),Vector3(6.5,.026,.075),"aa8261",false)

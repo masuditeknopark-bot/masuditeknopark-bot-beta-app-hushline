@@ -1,7 +1,7 @@
 extends RefCounted
 
-const MAXIMUM := 100.0
-var current := MAXIMUM
+var maximum := 100.0
+var current := maximum
 var recovery_delay := 0.0
 var exhausted := false
 
@@ -15,7 +15,7 @@ func step(delta: float, requested: bool, boosted: bool) -> bool:
 		return not exhausted
 	recovery_delay = maxf(0,recovery_delay-delta)
 	if recovery_delay <= 0:
-		current = minf(MAXIMUM,current+18.0*delta)
+		current = minf(maximum,current+18.0*delta)
 	if current >= 25.0:
 		exhausted = false
 	return false

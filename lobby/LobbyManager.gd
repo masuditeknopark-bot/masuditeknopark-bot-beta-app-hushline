@@ -11,6 +11,9 @@ var quality := Button.new()
 var play := Button.new()
 var active := false
 var role := Button.new()
+var previous := Button.new()
+var next := Button.new()
+var skill_line := Label.new()
 var profiles: Array[Resource] = preload("res://characters/Roster.gd").PROFILES
 var network := preload("res://multiplayer/Session.gd").new()
 var multiplayer_button := Button.new()
@@ -42,32 +45,7 @@ func _ready():
 	sun.light_energy = .72
 	add_child(sun)
 	add_child(menu)
-	var box := VBoxContainer.new()
-	menu.add_child(box)
-	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	box.offset_left = 86
-	box.offset_top = -221
-	box.offset_right = 566
-	box.offset_bottom = 225
-	box.add_theme_constant_override("separation",16)
-	title(box,"HUSHLINE",84,"f4edda")
-	title(box,"GLASS HOUSE",24,"b3cfcd")
-	box.add_child(status)
-	status.custom_minimum_size.y = 24
-	status.add_theme_font_size_override("font_size",20)
-	status.modulate = Color("ffc08e")
-	for button in [play,role,multiplayer_button,quality]:
-		box.add_child(button)
-		button.custom_minimum_size = Vector2(480,64)
-		button.add_theme_font_size_override("font_size",25)
-		for state in ["normal","hover","pressed"]:
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color("953b28" if button==play else "162934")
-			if state!="normal":
-				style.bg_color = style.bg_color.lightened(.18)
-			style.border_width_left = 5
-			style.border_color = Color("ffbc80")
-			button.add_theme_stylebox_override(state,style)
+	build_menu()
 	play.pressed.connect(enter_arena)
 	multiplayer_button.text = "Multiplayer"
 	multiplayer_button.pressed.connect(open_network)
@@ -84,12 +62,91 @@ func _ready():
 	stage.profile = profiles[selection]
 	add_child(stage)
 
-func title(parent,caption,points,color):
-	var label := Label.new()
-	label.text = caption
-	label.add_theme_font_size_override("font_size",points)
-	label.modulate = Color(color)
-	parent.add_child(label)
+func build_menu():
+	var fade := ColorRect.new()
+	menu.add_child(fade)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gradient := Shader.new()
+	gradient.code = """
+shader_type canvas_item;
+void fragment() {
+	float dark = 0.98 - smoothstep(0.24, 0.67, UV.x);
+	dark = max(dark, smoothstep(0.69, 0.99, UV.y));
+	dark = max(dark, 0.75*smoothstep(0.88, 1.08, UV.x));
+	COLOR = vec4(0.03, 0.026, 0.051, clamp(dark, 0.0, 1.0));
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = gradient
+	fade.material = mat
+	var box := VBoxContainer.new()
+	menu.add_child(box)
+	box.anchor_left = .078
+	box.anchor_right = .078
+	box.anchor_top = .5
+	box.anchor_bottom = .5
+	box.offset_top = -243
+	box.offset_right = 448
+	box.offset_bottom = 243
+	box.add_theme_constant_override("separation",14)
+	box.add_child(preload("res://lobby/Wordmark.gd").new())
+	box.add_child(status)
+	status.custom_minimum_size.y = 26
+	status.add_theme_font_size_override("font_size",19)
+	status.modulate = Color("ffa68b")
+	for button in [play,multiplayer_button,quality]:
+		box.add_child(button)
+		stylize(button)
+		button.custom_minimum_size = Vector2(448,77 if button==play else 68)
+		button.add_theme_font_size_override("font_size",23 if button==quality else 25)
+	var carousel := VBoxContainer.new()
+	menu.add_child(carousel)
+	carousel.anchor_left = preload("res://lobby/Platform.gd").STAGE_X
+	carousel.anchor_right = carousel.anchor_left
+	carousel.anchor_top = 1
+	carousel.anchor_bottom = 1
+	carousel.offset_left = -280
+	carousel.offset_right = 280
+	carousel.offset_top = -129
+	carousel.offset_bottom = -20
+	carousel.add_theme_constant_override("separation",6)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	carousel.add_child(row)
+	for button in [previous,role,next]:
+		row.add_child(button)
+		stylize(button)
+		button.custom_minimum_size = Vector2(346 if button==role else 77,68)
+		button.add_theme_font_size_override("font_size",25 if button==role else 36)
+	previous.text = "‹"
+	next.text = "›"
+	previous.pressed.connect(switch_role.bind(-1))
+	next.pressed.connect(switch_role)
+	skill_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skill_line.add_theme_font_size_override("font_size",18)
+	skill_line.modulate = Color("d9bbbe")
+	carousel.add_child(skill_line)
+
+func stylize(button: Button):
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("c3233f" if button==play else "191723ed")
+		if state=="hover" or state=="pressed":
+			style.bg_color = style.bg_color.lightened(.16)
+		elif state=="disabled":
+			style.bg_color = Color("1a1622")
+		style.border_color = Color("513343")
+		style.set_border_width_all(1)
+		if button==play and state!="disabled":
+			style.border_color = Color("ff5969")
+		if state=="focus":
+			style.draw_center = false
+			style.border_color = Color("f88e98")
+		style.set_corner_radius_all(4)
+		button.add_theme_stylebox_override(state,style)
+	button.add_theme_color_override("font_color",Color("fff6ed"))
+	button.add_theme_color_override("font_disabled_color",Color("f4b7bd"))
 
 func toggle_quality():
 	var lite := Engine.max_fps == 60
@@ -98,14 +155,16 @@ func toggle_quality():
 	get_viewport().scaling_3d_scale = .75 if lite else 1.0
 	quality.text = "Grafis   /   Hemat   •   30 FPS" if lite else "Grafis   /   Tinggi   •   60 FPS"
 
-func switch_role():
-	selection = (selection+1)%profiles.size()
+func switch_role(direction := 1):
+	selection = posmod(selection+direction,profiles.size())
 	stage.show_character(profiles[selection])
 	update_role_label()
 
 func update_role_label():
 	var kind := "Survivor" if not profiles[selection].has_meta("controller") else "Killer"
-	role.text = "%s  /  %s   ›" % [kind,profiles[selection].resource_name]
+	role.text = "%s  /  %s" % [kind,profiles[selection].resource_name]
+	var key := "skill_labels" if kind=="Killer" else "survivor_labels"
+	skill_line.text = "   ·   ".join(profiles[selection].get_meta(key,PackedStringArray()))
 	update_play_button()
 
 func update_play_button():

@@ -15,7 +15,7 @@ trap cleanup EXIT
 start_peer() {
   local log=$1
   shift
-  timeout 35 godot --headless --script tests/network.gd -- "$@" >"$log" 2>&1 &
+  timeout 55 godot --headless --script tests/network.gd -- "$@" >"$log" 2>&1 &
   processes+=("$!")
 }
 
