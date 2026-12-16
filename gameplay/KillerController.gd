@@ -4,7 +4,7 @@ const Combat := preload("res://systems/CombatSystem.gd")
 const Courier := preload("res://gameplay/Courier.gd")
 const SWING_TIME := .24
 const SWING_RECOVERY := .15
-var timers := PackedFloat32Array([0.0,0.0,0.0,0.0])
+var timers := PackedFloat32Array()
 var windups := PackedFloat32Array()
 var casting := -1
 var windup_left := 0.0
@@ -17,6 +17,7 @@ var swing_heading := Vector3.ZERO
 var routes
 
 func _ready():
+	timers.resize(profile.get_meta("skill_labels").size())
 	windups = profile.get_meta("windups",PackedFloat32Array())
 	controls.configure_killer(profile.get_meta("skill_labels"))
 	super._ready()
@@ -95,8 +96,6 @@ func resolve_swing():
 	var target = Combat.melee_target(self,swing_heading,reach)
 	var decoy = Combat.melee_target(self,swing_heading,reach,"survivor_decoy")
 	var glitch_seconds: float = profile.get_meta("tag_glitch_duration",0.0)
-	if glitch_seconds > 0.0:
-		condition.glitch.emit(glitch_seconds,.5)
 	if decoy and (not target or global_position.distance_squared_to(decoy.global_position) <= global_position.distance_squared_to(target.global_position)):
 		decoy.queue_free()
 	elif target:

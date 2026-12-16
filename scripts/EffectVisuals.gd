@@ -3,6 +3,8 @@ extends RefCounted
 const Pieces := preload("res://scripts/Set.gd")
 
 static func build(effect: StringName) -> Node3D:
+	if effect == &"zombie":
+		return preload("res://characters/Zombie.gd").new()
 	if effect == &"courier":
 		return preload("res://characters/PizzaCourier.gd").new()
 	var model := Pieces.new()

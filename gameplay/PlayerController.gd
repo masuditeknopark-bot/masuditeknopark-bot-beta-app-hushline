@@ -105,8 +105,7 @@ func _physics_process(delta):
 			translucent = condition.is_invisible()
 			View.ghost(meshes,translucent)
 	var boosted: bool = ability != null and ability.boost_left > .00001
-	var drinking: bool = ability != null and profile.has_meta("cola_speed") and ability.casting in [1,2]
-	fast = stamina.step(delta,fast and not low and not stunned and not drinking and axis.length_squared()>.01,boosted)
+	fast = stamina.step(delta,fast and not low and not stunned and axis.length_squared()>.01,boosted)
 	var speed: float = profile.get_meta("run" if fast else "walk")
 	if low:
 		speed = 1.85
@@ -118,13 +117,14 @@ func _physics_process(delta):
 		reveal_left = maxf(0,reveal_left-delta)
 		if reveal_left <= .00001:
 			set_highlight(false)
+	if boosted:
+		speed = minf(speed,float(profile.get_meta("walk")))*float(profile.get_meta("cola_speed"))
 	if ability and ability.hearing:
 		speed *= .2
-	if boosted:
-		speed *= float(profile.get_meta("cola_speed"))
-	if drinking:
-		speed *= .5
 	var motion := resolve_motion(dir,speed,delta)*condition.speed_factor()
+	var skill = ability if ability else self
+	if (ability or has_method("cast_skill")) and skill.windup_left > 0:
+		motion /= 1.5
 	if stunned:
 		motion = Vector3.ZERO
 	if local_input:

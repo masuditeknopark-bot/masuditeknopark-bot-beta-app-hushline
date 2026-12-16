@@ -66,7 +66,7 @@ func host_case():
 	var id: int = net.members.keys().filter(func(key): return key!=1)[0]
 	var survivor = stage.fighters[id]
 	var killer = stage.fighters[1]
-	check(stage.fighters.size()==5 and stage.survivors_left==4 and killer.profile.resource_name=="4Dimensional",
+	check(stage.fighters.size()==5 and stage.survivors_left==4 and killer.profile.resource_name=="1x1x1x1",
 		"host starts one killer versus four survivors with three fill bots")
 	for actor_id in stage.fighters:
 		if actor_id<0:
@@ -86,13 +86,20 @@ func host_case():
 	killer.pivot.rotation.y = 0
 	await create_timer(.14).timeout
 	stage.hud.killer_requests.append(0)
-	if not await until(func(): return survivor.health.current==74,"host validates Slash hit and damage"):
+	if not await until(func(): return survivor.health.current==75,"host validates Slash hit and damage"):
 		return
 	if not await until(func(): return seen("slash_seen"),"guest confirms health and reliable glitch"):
 		return
+	for bot_id in stage.fighters:
+		if bot_id < 0:
+			stage.fighters[bot_id].health.kill()
+			break
+	stage.hud.killer_requests.append(4)
+	if not await until(func(): return seen("entity_seen"),"Entity4 replicated to guest"):
+		return
 	var previous: float = stage.round_state.time_left
 	survivor.health.damage(100)
-	check(stage.survivors_left==3 and is_equal_approx(stage.round_state.time_left,previous+35.0),
+	check(stage.survivors_left==2 and is_equal_approx(stage.round_state.time_left,previous+35.0),
 		"elimination adds 35 seconds on server")
 	if not await until(func(): return seen("lock_seen"),"guest confirms lobby waits while server round continues"):
 		return
@@ -192,13 +199,16 @@ func guest_case():
 	publish("ghost_seen")
 	var observed_glitch := false
 	var max_wait := Time.get_ticks_msec()+8000
-	while (stage.stats.hp.text!="HP  74 / 100" or not observed_glitch) and Time.get_ticks_msec()<max_wait:
+	while (stage.stats.hp.text!="HP  75 / 100" or not observed_glitch) and Time.get_ticks_msec()<max_wait:
 		observed_glitch = observed_glitch or not stage.hud.glitch_samples.is_empty()
 		await process_frame
-	check(stage.stats.hp.text=="HP  74 / 100" and observed_glitch,"guest receives Slash health and green effect")
+	check(stage.stats.hp.text=="HP  75 / 100" and observed_glitch,"guest receives Slash health and green effect")
 	if failures > 0:
 		return
 	publish("slash_seen")
+	if not await until(func(): return stage.effects.values().any(func(effect): return effect.has_method("set_hp") and "40 HP" in effect.badge.text),"guest sees summoned zombie with 40 HP"):
+		return
+	publish("entity_seen")
 	if not await until(func(): return net.local_eliminated and net.room_layer.visible,"eliminated guest returns to room without restarting"):
 		return
 	game.enter_arena()

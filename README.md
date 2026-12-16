@@ -1,23 +1,28 @@
-# Hushline · SOMEONE ARIVE! · 0.1.6 beta
+# Hushline · SOMEONE ARIVE! · 0.1.7 beta
 
 Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 120 × 88 m dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 
 ## Mainkan
 
-Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.6-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.7-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde dimulai pada **03:25**. Di multiplayer dan latihan killer, tiap survivor yang gugur menambah **35 detik**. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
-- Geser joystick kiri untuk bergerak dan geser bagian layar yang kosong untuk mengarahkan kamera. Ketuk tombol lari, jongkok, Shift Lock atau skill di layar. Di desktop gunakan WASD, mouse, Shift, Ctrl dan V. Skill survivor memakai Q, G, E, R. Skill killer memakai angka 1–4.
+- Geser joystick kiri untuk bergerak dan geser bagian layar yang kosong untuk mengarahkan kamera. Ketuk tombol lari, jongkok, Shift Lock atau skill di layar. Di desktop gunakan WASD, mouse, Shift, Ctrl dan V. Skill survivor memakai Q, G, E, R. Skill killer memakai angka 1–4 untuk c00lkidd dan 1–5 untuk 1x1x1x1.
 - Grafis Hemat memakai resolusi 3D 75%, tanpa bayangan dinamis, maksimal 30 FPS. Grafis Tinggi memakai resolusi penuh dan bayangan, maksimal 60 FPS. Jendela interpolasi jaringan sekitar 75 ms meratakan pergerakan saat paket datang tidak teratur. Joystick menyaring gerak kecil di titik tengah.
 - Stamina dasar 100, kecuali Caretaker 145. Sprint menghabiskan 24 per detik. Stamina pulih 18 per detik setelah jeda 0,8 detik. Setelah kehabisan stamina, tunggu hingga mencapai 25.
 
 ## Kemampuan
 
-Waktu persiapan dan cooldown di tabel dalam detik. Cooldown dihitung sejak tombol diterima server. Stun membatalkan persiapan. Waktu disimulasikan dalam langkah 1/60 detik, sehingga persiapan 0,002 detik selesai pada langkah berikutnya. Satu unit jarak karakter dihitung sebagai satu meter arena.
+Waktu persiapan dan cooldown di tabel dalam detik. Selama persiapan, kecepatan gerak semua karakter dibagi 1,5. Cooldown dihitung sejak tombol diterima server. Stun membatalkan persiapan. Waktu disimulasikan dalam langkah 1/60 detik, sehingga persiapan 0,002 detik selesai pada langkah berikutnya. Satu unit jarak karakter dihitung sebagai satu meter arena.
 
 | Karakter | Skill | Persiapan | Cooldown | Efek |
 |---|---|---:|---:|---|
+| 1x1x1x1 | Slash | 1 | 1,2 | 25 damage, glitch 0,1 detik hanya pada survivor yang kena. Bisa menghancurkan portal atau melukai zombie. |
+| 1x1x1x1 | Mass Infection | 3,5 | 18 | Gelombang selebar 58,5 m (10×), 35 damage per target. Menembus dinding dan terus melaju hingga keluar arena. |
+| 1x1x1x1 | Entaglement | 1 | 15 | Jalur selebar 11,2 m (8×) tanpa batas jarak, menembus penghalang. Target terdekat menerima 10 damage dan ditarik 2/3 jarak awal, dengan titik akhir aman. |
+| 1x1x1x1 | Portal4 | 0 | 3 | Pasang hingga empat portal permanen per ronde. Keluar lalu masuk kembali untuk berpindah ke portal lain secara acak. |
+| 1x1x1x1 | Entity4 | 0 | 0 | Setiap survivor yang gugur memberi satu kesempatan membangkitkan zombie di titik kematiannya. |
 | c00lkidd | Tag | 0,4 | 0,9 | 20 damage pada target dekat di depan. |
 | c00lkidd | Overdrive | 2,99 | 15 | Dash 8× kecepatan lari selama 0,25 detik. Setiap target terkena sekali, 20 damage dan api III selama 5 detik. |
 | c00lkidd | Pizza Delivery | 4 | 30 | Dua minion dari sisi kiri dan kanan mengejar survivor terdekat. Masing-masing memberi 5 damage dan api II selama 5 detik. |
@@ -27,7 +32,7 @@ Waktu persiapan dan cooldown di tabel dalam detik. Cooldown dihitung sejak tombo
 | Caretaker | Slice | 1,1 | 20 | Serangan melingkar radius 5 m memberi stun 3,1 detik dan efek gelap dengan vignette 6 detik. |
 | Noob | Trick | 0 | 15,5 | Dua klon berlari terpisah selama 5,999 detik atau hingga terkena serangan. |
 | Noob | Ghostburger | 3,11 | 25,99 | Transparansi 75% selama 10 detik. |
-| Noob | Cola | 3,10 | 25,55 | Kecepatan 4× dan stamina bebas selama 11 detik. |
+| Noob | Cola | 3,10 | 25,55 | Maksimal 4× kecepatan jalan (14,4 m/s) termasuk saat sprint dan stamina bebas selama 11 detik. |
 | Noob | Hear | 0 | 0 | Sorot pemain lain terdekat dalam 20 m. Gerak menjadi 1/5. Tekan lagi untuk berhenti. |
 | Soldier | Stab | 0,9999 | 19 | Stun 2,99 detik diikuti kecepatan killer 1/10 selama 3 detik. Jika meleset, kecepatan Soldier menjadi 1/2 selama 2 detik. |
 | Soldier | Behead | 1 | 19 | Stun 4 detik dan buta 4,01 detik. |
@@ -36,7 +41,9 @@ Waktu persiapan dan cooldown di tabel dalam detik. Cooldown dihitung sejak tombo
 
 Caretaker memiliki 90 HP. Noob dan Soldier memiliki 100 HP. Api II dan III memberi 2 dan 3 damage per detik. Api baru menyegarkan durasi. Pray membagi sisa peluang secara merata antara pemulihan 30 HP, perlindungan (damage ×0,5), kecepatan ×1,5, Ice Strike (+1 detik stun), sorotan bagi killer, kelemahan (damage ×1,5), kecepatan ×0,5, dan pendarahan 2 HP per detik. Efek berjangka Pray berlangsung 10 detik.
 
-Karakter 4Dimensional masih memakai Slash, Mass Infection, Entaglement dan FourthDimensional versi sebelumnya. Rework 1x ditunda. Profil ada di `characters/survivors/` dan `characters/killers/`. Jalur aset lama dummy, swordmaster dan bara tetap dipakai untuk Noob, Soldier dan c00lkidd.
+**Entity4** memakai satu kesempatan per ketukan, mulai dari survivor yang gugur paling awal. Zombie memiliki 40 HP, mengejar dalam radius 14 m dan menyerang dengan 10 damage tiap detik saat dekat. Dua Slash mengorbankan zombie dan memberi Speed II (1,5× kecepatan) selama 5 detik. Setiap pengorbanan tambahan memperpanjang durasi 5 detik. Zombie tidak menambah jumlah survivor atau waktu ronde.
+
+1x1x1x1 memakai model asli 4Dimensional. Profil ada di `characters/survivors/` dan `characters/killers/`. Jalur aset lama dummy, swordmaster dan bara tetap dipakai untuk Noob, Soldier dan c00lkidd.
 
 ## Multiplayer
 
@@ -75,4 +82,4 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 6 agar instalasi 0.1.5 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.6 beta. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 7 agar instalasi 0.1.6 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.7 beta. Simpan kunci penandatanganan di luar Git.

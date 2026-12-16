@@ -64,9 +64,13 @@ func test_noob():
 	bot.stamina.current = 35
 	await advance(196)
 	check(bot.ability.boost_left>10,"Noob drinks Cola while the killer is far and stamina is low")
-	var start: Vector3 = bot.position
-	await advance(25)
-	check(bot.position.distance_to(start)>4,"Cola sprint follows navigation at four times speed")
+	# Check actual travel rather than displacement across a turn.
+	var distance := 0.0
+	for frame in 25:
+		var start: Vector3 = bot.position
+		await physics_frame
+		distance += bot.position.distance_to(start)
+	check(distance>4 and distance<=6.01,"Cola sprint follows navigation capped at 4x walk speed")
 	bot.queue_free()
 	await advance(2)
 

@@ -83,6 +83,8 @@ func lock_area() -> Rect2:
 	return Rect2(30,28,187,58)
 
 func killer_center(index: int) -> Vector2:
+	if index == 4:
+		return size-Vector2(281,123)
 	return size-Vector2(118+(index%2)*163,290+(index >> 1)*157)
 
 func skill_center() -> Vector2:

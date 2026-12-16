@@ -18,8 +18,12 @@ func run():
 	soldier.position = Vector3(0,0,12)
 	killer.position = Vector3(0,0,10.25)
 	await advance(4)
+	stage.hud.stick = Vector2(1,0)
 	key(stage.hud,KEY_Q)
-	await advance(58)
+	await advance(2)
+	check(is_equal_approx(soldier.velocity.x,3.65/1.5),"survivor cast slows by 1.5x")
+	stage.hud.stick = Vector2.ZERO
+	await advance(56)
 	check(not killer.condition.is_stunned() and soldier.ability.casting==0,"Stab respects its windup")
 	await advance(5)
 	check(killer.condition.stun_left>2.9 and soldier.ability.cooldowns()[0]>17.9,"Stab stuns for 2.99 s on a 19 s cooldown")
@@ -72,7 +76,7 @@ func run():
 	stage.hud.fast = true
 	stage.hud.stick = Vector2(0,-1)
 	await advance(8)
-	check(absf(noob.velocity.z+6.3*4.0)<.06 and is_equal_approx(noob.stamina.current,12.0),"Cola allows sprint at 4x speed without stamina drain")
+	check(absf(noob.velocity.z+3.6*4.0)<.06 and is_equal_approx(noob.stamina.current,12.0),"Cola allows sprint at 4x walking speed without stamina drain")
 	stage.hud.stick = Vector2.ZERO
 	await advance(660)
 	check(noob.ability.boost_left==0 and noob.ability.cooldowns()[2]>11,"Cola boost ends while cooldown remains")

@@ -1,26 +1,28 @@
 [gd_resource type="Resource" format=3]
 
 [resource]
-resource_name = "4Dimensional"
+resource_name = "1x1x1x1"
 metadata/model = "res://characters/FourDimensional.gd"
 metadata/controller = "res://gameplay/FourDimensionalController.gd"
 metadata/walk = 3.85
 metadata/run = 6.55
-metadata/skill_labels = PackedStringArray("SLASH", "MASS INFECTION", "ENTAGLEMENT", "PORTAL")
-metadata/cooldowns = PackedFloat32Array(1.2, 14.0, 12.0, 0.35)
-metadata/tag_damage = 26
+metadata/skill_labels = PackedStringArray("SLASH", "MASS INFECTION", "ENTAGLEMENT", "PORTAL4", "ENTITY4")
+metadata/cooldowns = PackedFloat32Array(1.2, 18, 15, 3, 0)
+metadata/windups = PackedFloat32Array(1, 3.5, 1, 0, 0)
+metadata/tag_damage = 25
 metadata/tag_range = 2.55
-metadata/tag_glitch_duration = 0.09
+metadata/tag_glitch_duration = 0.1
 metadata/infection_damage = 35
-metadata/infection_radius = 2.925
-metadata/infection_range = 21.0
+metadata/infection_radius = 29.25
 metadata/infection_speed = 19.0
 metadata/infection_glitch_duration = 3.0
 metadata/pull_damage = 10
-metadata/pull_range = 14.0
-metadata/pull_radius = 0.7
-metadata/pull_fraction = 0.3333333333
+metadata/pull_radius = 5.6
+metadata/pull_fraction = 0.6666666667
 metadata/pull_survivor_slow = 2.0
 metadata/pull_killer_slow = 0.5
 metadata/portal_count = 4
-metadata/portal_duration = 15.5
+metadata/zombie_hp = 40
+metadata/zombie_damage = 10
+metadata/zombie_radius = 14.0
+metadata/zombie_haste = 5.0

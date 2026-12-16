@@ -69,7 +69,7 @@ func steer(actor, delta: float) -> Vector3:
 	if boosted and not path.is_empty():
 		# A Cola sprint can cross a corner in one tick. Land on the waypoint
 		# instead of bouncing back and forth across it at a low tick rate.
-		var step: float = actor.profile.get_meta("run") * actor.profile.get_meta("cola_speed") * delta
+		var step: float = actor.profile.get_meta("walk") * actor.profile.get_meta("cola_speed") * delta
 		var offset := path[0]-start
 		offset.y = 0
 		direction = direction.limit_length(offset.length()/step)
@@ -145,7 +145,7 @@ func choose_skill(actor, kit: int, distance: float) -> int:
 				return 1
 			if cd[2] == 0 and distance > 7 and (actor.stamina.current < 55 or distance < 20):
 				return 2
-			if not visible and listen_delay <= 0 and alert_left <= 0:
+			if not visible and listen_delay <= 0 and alert_left <= 0 and actor.ability.boost_left <= 0:
 				listen_delay = rng.randf_range(3,5)
 				return 3
 		SOLDIER:

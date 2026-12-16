@@ -90,9 +90,11 @@ func spawn_survivor(point: Vector3, routes: RefCounted):
 	survivor.brain.replan_left = .5+remaining_targets*.25
 	add_child(survivor)
 	remaining_targets += 1
-	survivor.health.depleted.connect(on_target_eliminated)
+	survivor.health.depleted.connect(on_target_eliminated.bind(survivor))
 
-func on_target_eliminated():
+func on_target_eliminated(survivor):
+	if player.has_method("record_death"):
+		player.record_death(survivor.position)
 	remaining_targets -= 1
 	survivor_eliminated.emit(false)
 	survival_hud.show_remaining_targets(remaining_targets)

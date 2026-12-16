@@ -225,6 +225,9 @@ func queue_ability(sender: int, slot: int, yaw: float):
 func on_depleted(id: int):
 	if round_state.ended:
 		return
+	var killer = fighters[killer_peer]
+	if killer.has_method("record_death"):
+		killer.record_death(fighters[id].position)
 	if id > 0:
 		fighters[id].eliminate()
 		eliminated.emit(id)
@@ -270,7 +273,7 @@ func world_effects() -> Array:
 	var rows: Array = []
 	for node in get_tree().get_nodes_in_group("network_effect"):
 		if is_ancestor_of(node) and not node.is_queued_for_deletion():
-			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform])
+			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else 0])
 	return rows
 
 func snapshot_for(id: int) -> Array:
@@ -293,7 +296,7 @@ func snapshot_for(id: int) -> Array:
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
-	var slowed: bool = own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
+	var slowed: bool = skill.windup_left>0 or own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
@@ -354,6 +357,8 @@ func apply_effects(rows: Array):
 				add_child(effect)
 			effects[id] = effect
 		effects[id].global_transform = row[2]
+		if row[1] == "zombie":
+			effects[id].set_hp(row[3])
 	for id in effects.keys():
 		if not active.has(id):
 			effects[id].queue_free()
