@@ -32,24 +32,21 @@ func run():
 	await process_frame
 	check(game.active and game.stage==stage,"Escape cannot leave a live round")
 
-	var before_death: float = game.round_state.time_left
-	await advance(540)
+	var first_round = game.round_state
+	for frame in 540:
+		await physics_frame
+		if not game.active:
+			break
 	check(game.menu.visible and not game.active and game.status.text=="Kamu Tertangkap","c00lkidd eliminates Noob and automatically returns to lobby")
-	check(game.round_state.time_left>0 and game.play.disabled,"the original round continues and locks Play after death")
-	var expected_remaining := before_death+35.0-540.0/60.0
-	check(absf(game.round_state.time_left-expected_remaining)<.05,"Noob elimination adds 35 seconds to the same round")
-	var wait_text: String = game.play.text
+	check(game.round_state==null and not is_instance_valid(first_round),"solo death clears the old round and timer")
+	check(not game.play.disabled and not game.multiplayer_button.disabled,"solo death immediately unlocks both modes")
+	check(game.play.text=="Mulai Bertahan Hidup","solo lobby has no waiting countdown")
 	game.play.pressed.emit()
-	game.role.pressed.emit()
-	game.play.pressed.emit()
-	await advance(120)
-	check(game.menu.visible and game.play.disabled and game.stage.profile.resource_name=="c00lkidd","switching roles cannot bypass the lock")
-	check(game.play.text!=wait_text and game.play.text.begins_with("Ronde Berakhir Dalam"),"remaining seconds count down in the lobby")
-
-	await advance(ceili(game.round_state.time_left*60)+3)
-	check(game.menu.visible and not game.play.disabled and game.round_state==null,"Play unlocks when the original round ends")
-	while game.selection != 0:
-		game.role.pressed.emit()
+	await advance(3)
+	check(game.active and game.stage.survival_hud.timer.text=="03:25","immediate replay starts a fresh round")
+	game.stage.player.health.kill()
+	await advance(3)
+	check(game.menu.visible and game.round_state==null and not game.play.disabled,"repeat solo deaths allow immediate replay")
 	game.play.pressed.emit()
 	await advance(12)
 	stage = game.stage

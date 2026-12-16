@@ -170,9 +170,6 @@ func update_role_label():
 func update_play_button():
 	play.disabled = round_state != null and not round_state.ended
 	multiplayer_button.disabled = play.disabled
-	if play.disabled:
-		show_wait_time(ceili(round_state.time_left))
-		return
 	play.text = "Mulai Bertahan Hidup" if not profiles[selection].has_meta("controller") else "Latihan Killer"
 
 func open_network():
@@ -189,7 +186,6 @@ func enter_arena():
 	menu.hide()
 	round_state = SurvivalRound.new()
 	add_child(round_state)
-	round_state.clock_changed.connect(show_wait_time)
 	round_state.finished.connect(on_round_finished)
 	remove_child(stage)
 	stage.queue_free()
@@ -206,29 +202,22 @@ func enter_arena():
 func on_survivor_eliminated(is_local: bool):
 	if not active or round_state == null or round_state.ended:
 		return
-	round_state.add_elimination_time()
 	if is_local:
-		status.text = "Kamu Tertangkap"
-		show_lobby.call_deferred()
+		round_state.finish()
+	else:
+		round_state.add_elimination_time()
 
 func on_round_finished():
 	if active:
 		if not profiles[selection].has_meta("controller"):
-			status.text = "Kamu Selamat"
+			status.text = "Kamu Tertangkap" if stage.player.health.current == 0 else "Kamu Selamat"
 		elif stage.remaining_targets == 0:
 			status.text = "Semua Target Tertangkap"
 		else:
 			status.text = "Waktu Latihan Habis"
 		show_lobby.call_deferred()
-	elif round_state != null:
-		status.text = "Ronde Selesai"
-		update_play_button()
 	round_state.queue_free()
 	round_state = null
-
-func show_wait_time(seconds: int):
-	if not active and play.disabled:
-		play.text = "Ronde Berakhir Dalam %02d:%02d" % [floori(seconds/60.0),seconds%60]
 
 func show_lobby():
 	if not active:

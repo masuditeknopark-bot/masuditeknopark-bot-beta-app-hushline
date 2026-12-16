@@ -1,13 +1,13 @@
-# Hushline · SOMEONE ARIVE! · 0.1.5 beta
+# Hushline · SOMEONE ARIVE! · 0.1.6 beta
 
 Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 120 × 88 m dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 
 ## Mainkan
 
-Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.5-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.6-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
-- Ronde dimulai pada **03:25**. Tiap survivor yang gugur menambah **35 detik**. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Setelah tereliminasi, pemain kembali ke lobi dan terkunci sampai ronde berakhir.
+- Ronde dimulai pada **03:25**. Di multiplayer dan latihan killer, tiap survivor yang gugur menambah **35 detik**. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
 - Geser joystick kiri untuk bergerak dan geser bagian layar yang kosong untuk mengarahkan kamera. Ketuk tombol lari, jongkok, Shift Lock atau skill di layar. Di desktop gunakan WASD, mouse, Shift, Ctrl dan V. Skill survivor memakai Q, G, E, R. Skill killer memakai angka 1–4.
 - Grafis Hemat memakai resolusi 3D 75%, tanpa bayangan dinamis, maksimal 30 FPS. Grafis Tinggi memakai resolusi penuh dan bayangan, maksimal 60 FPS. Jendela interpolasi jaringan sekitar 75 ms meratakan pergerakan saat paket datang tidak teratur. Joystick menyaring gerak kecil di titik tengah.
 - Stamina dasar 100, kecuali Caretaker 145. Sprint menghabiskan 24 per detik. Stamina pulih 18 per detik setelah jeda 0,8 detik. Setelah kehabisan stamina, tunggu hingga mencapai 25.
@@ -75,4 +75,4 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 5 agar instalasi 0.4.0 dengan sertifikat yang sama bisa diperbarui ke 0.1.5 beta. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 6 agar instalasi 0.1.5 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.6 beta. Simpan kunci penandatanganan di luar Git.
