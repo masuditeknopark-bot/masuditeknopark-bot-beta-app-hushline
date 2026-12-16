@@ -103,6 +103,13 @@ func host_case():
 		"elimination adds 35 seconds on server")
 	if not await until(func(): return seen("lock_seen"),"guest confirms lobby waits while server round continues"):
 		return
+	for bot in stage.fighters:
+		if bot<0 and stage.fighters[bot].alive:
+			stage.fighters[bot].health.kill()
+			break
+	check(stage.round_state.time_left==89,"server starts LMS for the last survivor")
+	if not await until(func(): return seen("lms_seen"),"LMS timer arrives on guest"):
+		return
 	stage.round_state.time_left = .02
 	if not await until(func(): return not is_instance_valid(net.stage) and seen("returned"),"timer winner synchronizes return to room"):
 		return
@@ -215,6 +222,9 @@ func guest_case():
 	check(not game.active and is_instance_valid(net.stage) and not net.panel.start_button.visible,
 		"eliminated guest cannot start another match")
 	publish("lock_seen")
+	if not await until(func(): return net.shown_seconds in [88,89],"waiting guest receives LMS countdown"):
+		return
+	publish("lms_seen")
 	if not await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="Survivor menang.",
 		"guest sees round result from host"):
 		return

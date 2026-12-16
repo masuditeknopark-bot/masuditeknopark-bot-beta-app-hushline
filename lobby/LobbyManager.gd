@@ -195,6 +195,8 @@ func enter_arena():
 	stage = arena
 	add_child(arena)
 	round_state.clock_changed.connect(arena.survival_hud.show_clock)
+	if not arena.profile.has_meta("controller"):
+		round_state.update_survivors(1)
 	arena.survival_hud.show_clock(ceili(round_state.time_left))
 	arena.survivor_eliminated.connect(on_survivor_eliminated)
 	arena.practice_cleared.connect(round_state.finish)
@@ -205,7 +207,7 @@ func on_survivor_eliminated(is_local: bool):
 	if is_local:
 		round_state.finish()
 	else:
-		round_state.add_elimination_time()
+		round_state.update_survivors(stage.remaining_targets,true)
 
 func on_round_finished():
 	if active:

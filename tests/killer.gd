@@ -160,7 +160,11 @@ func run():
 	check(player.casting==-1 and player.position.z>11.9,"blind killer does not track a moving target or attack")
 	await advance(42)
 	check(not is_instance_valid(clone) and hidden.health.current==80 and player.timers[0]>0,"real AI Tag destroys a close decoy and starts cooldown")
+	game.round_state.time_left = 10
 	hidden.health.damage(100)
+	check(game.round_state.time_left==89 and stage.survival_hud.timer.text=="01:29","final survivor sets LMS timer once, even below 89s")
+	await advance(66)
+	check(game.round_state.time_left<88,"LMS clock keeps counting down")
 	targets[3].health.damage(100)
 	await process_frame
 	check(game.status.text=="Semua Target Tertangkap" and not game.play.disabled,"practice ends immediately once every target is caught")

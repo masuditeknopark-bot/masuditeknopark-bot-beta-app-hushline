@@ -232,7 +232,7 @@ func on_depleted(id: int):
 		fighters[id].eliminate()
 		eliminated.emit(id)
 	survivors_left -= 1
-	round_state.add_elimination_time()
+	round_state.update_survivors(survivors_left,true)
 	if survivors_left == 0:
 		killer_won = true
 		round_state.finish()
@@ -254,6 +254,7 @@ func remove_peer(id: int):
 		round_state.finish()
 	elif alive:
 		survivors_left -= 1
+		round_state.update_survivors(survivors_left)
 		if survivors_left == 0:
 			killer_won = true
 			round_state.finish()

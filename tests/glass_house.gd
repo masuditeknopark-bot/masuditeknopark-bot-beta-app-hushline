@@ -13,7 +13,7 @@ func run():
 	var hunter = stage.hunter
 	stage.hunter_brain.skills_enabled = false
 	var hud = stage.survival_hud
-	check(hud.timer.text=="03:25" and hud.hp.text=="HP  100 / 100","survival opens with 205 seconds and 100 HP")
+	check(hud.timer.text=="01:29" and hud.hp.text=="HP  100 / 100","survival opens with 89 seconds and 100 HP")
 	for i in 180:
 		if hunter.routes.route(player.position,hunter.position).size()>1:
 			break
@@ -43,7 +43,7 @@ func run():
 	check(game.play.text=="Mulai Bertahan Hidup","solo lobby has no waiting countdown")
 	game.play.pressed.emit()
 	await advance(3)
-	check(game.active and game.stage.survival_hud.timer.text=="03:25","immediate replay starts a fresh round")
+	check(game.active and game.stage.survival_hud.timer.text=="01:29","immediate replay starts a fresh round")
 	game.stage.player.health.kill()
 	await advance(3)
 	check(game.menu.visible and game.round_state==null and not game.play.disabled,"repeat solo deaths allow immediate replay")
@@ -53,7 +53,7 @@ func run():
 	player = stage.player
 	hunter = stage.hunter
 	hud = stage.survival_hud
-	check(player.health.current==100 and game.round_state.time_left>204,"new round resets arena, timer and health")
+	check(player.health.current==100 and game.round_state.time_left>88,"new round resets arena, timer and health")
 	hunter.position = Vector3(0,0,16)
 	stage.hunter_brain.refresh_left = 0
 	stage.hunter_brain.skills_enabled = false
@@ -70,7 +70,7 @@ func run():
 	await advance(173)
 	Input.action_release("forward")
 	check(player.position.z<12.1 and absf(player.position.y-2.1)<.09 and player.is_on_floor(),"player walks up to the elevated deck")
-	check(hud.timer.text!="03:25" and not game.round_state.ended,"match clock counts down")
+	check(hud.timer.text!="01:29" and not game.round_state.ended,"match clock counts down")
 	await advance(ceili(game.round_state.time_left*60)+3)
 	check(game.status.text=="Kamu Selamat" and game.menu.visible and not game.active and not game.play.disabled,"surviving the full timer returns to lobby and enables Play")
 	game.role.pressed.emit()

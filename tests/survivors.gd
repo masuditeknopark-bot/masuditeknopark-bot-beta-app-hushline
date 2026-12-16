@@ -96,6 +96,11 @@ func caretaker_skills():
 		"Slice blindness outlasts stun")
 	await advance(175)
 	check(hunter.condition.blind_left==0,"Slice blindness clears")
+	hunter.position = medic.position+Vector3(0,0,4.1)
+	medic.ability.timers[2] = 0
+	medic.controls.colacast = true
+	await advance(70)
+	check(not hunter.condition.is_stunned(),"4.1m is outside the reduced Slice radius")
 
 func soldier_skills():
 	soldier.position = Vector3(25,0,0)
@@ -105,7 +110,7 @@ func soldier_skills():
 	check(soldier.ability.casting==0 and not hunter.condition.is_stunned(),"Stab winds up 0.9999 seconds")
 	await advance(4)
 	check(hunter.condition.stun_left>2.9 and hunter.condition.stun_left<=2.99
-		and soldier.ability.timers[0]>17.9,"Stab has 19 s cooldown and 2.99 s stun")
+		and soldier.ability.timers[0]>28.9,"Stab has 30 s cooldown and 2.99 s stun")
 	await advance(182)
 	check(not hunter.condition.is_stunned() and hunter.condition.slow_left>2.9
 		and is_equal_approx(hunter.condition.speed_factor(),.1),"Stab applies 1/10 speed for three seconds after stun")
@@ -122,7 +127,7 @@ func soldier_skills():
 	soldier.controls.ghostcast = true
 	await advance(63)
 	check(hunter.condition.stun_left>3.9 and hunter.condition.blind_left>3.91
-		and soldier.ability.timers[1]>17.9,"Behead winds up 1 s then applies stun 4 s and blindness 4.01 s")
+		and soldier.ability.timers[1]>28.9,"Behead winds up 1 s then applies stun 4 s and blindness 4.01 s")
 	for pair in [[5,6],[10,4],[15,2],[83,2]]:
 		hunter.condition.stun_left = 0
 		hunter.position = Vector3(25,0,-pair[0])
@@ -171,6 +176,7 @@ func pray():
 	powers.apply_prayer(soldier,"Highlight")
 	check(View.marked(hunter,[soldier,hunter]).has(soldier),"Highlight reveals Soldier to killer")
 	powers.apply_prayer(soldier,"Bleeding")
+	powers.timers[0] = 0
 	powers.apply_prayer(soldier,"Ice Strike")
 	hunter.position = Vector3(25,0,-2)
 	soldier.controls.cast = true

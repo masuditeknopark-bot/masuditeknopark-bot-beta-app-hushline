@@ -26,7 +26,7 @@ func run():
 	await advance(56)
 	check(not killer.condition.is_stunned() and soldier.ability.casting==0,"Stab respects its windup")
 	await advance(5)
-	check(killer.condition.stun_left>2.9 and soldier.ability.cooldowns()[0]>17.9,"Stab stuns for 2.99 s on a 19 s cooldown")
+	check(killer.condition.stun_left>2.9 and soldier.ability.cooldowns()[0]>28.9,"Stab stuns for 2.99 s on a 30 s cooldown")
 	killer.controls.stick = Vector2(0,-1)
 	killer.controls.killer_requests.append(0)
 	var before: Vector3 = killer.position

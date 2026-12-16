@@ -106,7 +106,7 @@ func test_soldier():
 	await advance(2)
 
 func test_caretaker():
-	var bot = spawn(4,Vector3(0,.05,8))
+	var bot = spawn(4,Vector3(0,.05,8.25))
 	check(bot.stamina.current==145 and bot.health.current==90,"Caretaker bot uses its own stats")
 	await advance(74)
 	check(killer.condition.is_stunned() and killer.condition.blind_left>5,"Caretaker stays in range for Slice")

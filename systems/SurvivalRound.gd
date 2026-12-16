@@ -7,6 +7,8 @@ const ROUND_SECONDS := 205.0
 const ELIMINATION_BONUS_SECONDS := 35.0
 
 var time_left := ROUND_SECONDS
+const LAST_SURVIVOR_SECONDS := 89.0
+var last_survivor := false
 var ended := false
 
 func _physics_process(delta: float):
@@ -18,6 +20,17 @@ func _physics_process(delta: float):
 		finish()
 	elif previous != ceili(time_left):
 		clock_changed.emit(ceili(time_left))
+
+func update_survivors(count: int, elimination := false):
+	if ended:
+		return
+	if count == 1:
+		if not last_survivor:
+			last_survivor = true
+			time_left = LAST_SURVIVOR_SECONDS
+			clock_changed.emit(ceili(time_left))
+	elif count > 1 and elimination:
+		add_elimination_time()
 
 func add_elimination_time():
 	if ended:

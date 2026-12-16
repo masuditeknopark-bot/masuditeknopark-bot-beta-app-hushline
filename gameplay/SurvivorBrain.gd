@@ -159,7 +159,7 @@ func choose_skill(actor, kit: int, distance: float) -> int:
 			if cd[3] == 0 and distance > 12 and actor.health.current < actor.health.maximum:
 				return 3
 		CARETAKER:
-			if distance < 5 and cd[2] == 0 and threat.condition.stun_left < .7:
+			if distance <= float(actor.profile.get_meta("slice_radius")) and cd[2] == 0 and threat.condition.stun_left < .7:
 				return 2
 			if cd[0] == 0 and distance > 6:
 				healing_target = find_patient(actor)
