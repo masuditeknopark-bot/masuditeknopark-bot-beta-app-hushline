@@ -10,6 +10,9 @@ func run():
 	game.practice_killer_override = 1
 	await process_frame
 	game.enter_arena()
+	for ally in game.stage.allies:
+		ally.ai_enabled = false
+		ally.position = Vector3(50,0,34)
 	await advance(12)
 	game.stage.hunter_brain.set_physics_process(false)
 	game.stage.hunter.set_physics_process(false)

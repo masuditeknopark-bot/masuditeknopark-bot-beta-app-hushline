@@ -16,7 +16,7 @@ func _ready():
 func _physics_process(delta: float):
 	var travel := float(profile.get_meta("infection_speed"))*delta
 	var radius: float = profile.get_meta("infection_radius")
-	# Swept wavefront, not a sphere that hits 29 m ahead of the visual.
+	# Sweep the wavefront between its current and next position.
 	for target in get_tree().get_nodes_in_group("survivor_target"):
 		var id := target.get_instance_id()
 		if victims.has(id):

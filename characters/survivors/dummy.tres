@@ -15,5 +15,5 @@ metadata/windups = PackedFloat32Array(0, 3.11, 3.1, 0)
 metadata/decoy_duration = 5.999
 metadata/ghost_duration = 10.0
 metadata/cola_duration = 11.0
-metadata/cola_speed = 4.0
+metadata/cola_speed = 2.0
 metadata/hearing_radius = 20.0

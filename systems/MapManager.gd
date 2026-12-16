@@ -16,6 +16,7 @@ const SurvivalHud := preload("res://UI/SurvivalHud.gd")
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
 var hunter
+var allies: Array = []
 var hunter_brain
 var hunter_profile_index := -1
 var survival_hud := SurvivalHud.new()
@@ -35,7 +36,7 @@ func _ready():
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
 		for point in GlassHouse.PRACTICE_TARGETS:
-			spawn_survivor(point,routes)
+			spawn_survivor(point,routes,player,true)
 	else:
 		player = DefaultController.new()
 	player.profile = profile
@@ -57,7 +58,7 @@ func _process(_delta: float):
 	if is_instance_valid(player):
 		View.show_local(player,survival_hud)
 		if is_instance_valid(hunter):
-			View.local_marks(player,[hunter])
+			View.local_marks(player,[hunter]+allies)
 
 func start_survival(routes: RefCounted):
 	var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
@@ -72,6 +73,9 @@ func start_survival(routes: RefCounted):
 	hunter.routes = routes
 	add_child(hunter)
 	player.add_to_group("survivor_target")
+	remaining_targets = 1
+	for point in GlassHouse.SOLO_ALLY_SPAWNS:
+		allies.append(spawn_survivor(point,routes,hunter,false))
 	hunter_brain = Hunter.new()
 	hunter_brain.actor = hunter
 	hunter_brain.routes = routes
@@ -79,24 +83,28 @@ func start_survival(routes: RefCounted):
 	add_child(hunter_brain)
 	survival_hud.show_health(player.health.current,player.health.maximum)
 	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
-	player.health.depleted.connect(func(): survivor_eliminated.emit(true))
+	player.health.depleted.connect(on_target_eliminated.bind(player))
 
-func spawn_survivor(point: Vector3, routes: RefCounted):
+func spawn_survivor(point: Vector3, routes: RefCounted, threat: Node3D, show_reveals: bool) -> CharacterBody3D:
 	var survivor := TrainingSurvivor.new()
 	survivor.position = point
 	survivor.brain.routes = routes
-	survivor.brain.threat = player
+	survivor.brain.threat = threat
+	survivor.show_reveals = show_reveals
 	survivor.brain.rng.seed = 3107+remaining_targets*17
 	survivor.brain.replan_left = .5+remaining_targets*.25
 	add_child(survivor)
 	remaining_targets += 1
 	survivor.health.depleted.connect(on_target_eliminated.bind(survivor))
+	return survivor
 
 func on_target_eliminated(survivor):
-	if player.has_method("record_death"):
-		player.record_death(survivor.position)
+	var killer = hunter if is_instance_valid(hunter) else player
+	if killer.has_method("record_death"):
+		killer.record_death(survivor.position)
 	remaining_targets -= 1
-	survivor_eliminated.emit(false)
-	survival_hud.show_remaining_targets(remaining_targets)
-	if remaining_targets == 0:
-		practice_cleared.emit()
+	survivor_eliminated.emit(survivor == player)
+	if killer == player:
+		survival_hud.show_remaining_targets(remaining_targets)
+		if remaining_targets == 0:
+			practice_cleared.emit()

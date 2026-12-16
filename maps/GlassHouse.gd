@@ -11,6 +11,9 @@ const PUBLIC_EXTRA_SPAWNS := [
 ]
 const SURVIVOR_SPAWN := Vector3(0,.05,12)
 const HUNTER_SPAWN := Vector3(-4,.05,-12)
+const SOLO_ALLY_SPAWNS := [
+	Vector3(-10,.05,15), Vector3(10,.05,14), Vector3(-9,.05,26)
+]
 const PRACTICE_TARGETS := [
 	Vector3(.85,.05,10.2), Vector3(-6,.05,4), Vector3(-10,.05,-5), Vector3(17,2.15,7)
 ]

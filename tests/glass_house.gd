@@ -13,7 +13,7 @@ func run():
 	var hunter = stage.hunter
 	stage.hunter_brain.skills_enabled = false
 	var hud = stage.survival_hud
-	check(hud.timer.text=="01:29" and hud.hp.text=="HP  100 / 100","survival opens with 89 seconds and 100 HP")
+	check(hud.timer.text=="03:25" and hud.hp.text=="HP  100 / 100","survival opens with 205 seconds and 100 HP")
 	for i in 180:
 		if hunter.routes.route(player.position,hunter.position).size()>1:
 			break
@@ -32,6 +32,15 @@ func run():
 	await process_frame
 	check(game.active and game.stage==stage,"Escape cannot leave a live round")
 
+	check(stage.allies.size()==3 and stage.remaining_targets==4
+		and stage.allies.all(func(ally): return ally.brain.threat==hunter and ally.ai_enabled),
+		"solo survivor joins a team with three active bots")
+	var before: float = game.round_state.time_left
+	stage.allies[0].health.kill()
+	check(is_equal_approx(game.round_state.time_left,before+35),"solo ally elimination adds 35 seconds")
+	stage.allies[1].health.kill()
+	stage.allies[2].health.kill()
+	check(game.round_state.time_left==89 and hud.timer.text=="01:29","solo enters LMS when only the player survives")
 	var first_round = game.round_state
 	for frame in 540:
 		await physics_frame
@@ -43,7 +52,7 @@ func run():
 	check(game.play.text=="Mulai Bertahan Hidup","solo lobby has no waiting countdown")
 	game.play.pressed.emit()
 	await advance(3)
-	check(game.active and game.stage.survival_hud.timer.text=="01:29","immediate replay starts a fresh round")
+	check(game.active and game.stage.survival_hud.timer.text=="03:25","immediate replay starts a fresh round")
 	game.stage.player.health.kill()
 	await advance(3)
 	check(game.menu.visible and game.round_state==null and not game.play.disabled,"repeat solo deaths allow immediate replay")
@@ -71,7 +80,8 @@ func run():
 	Input.action_release("forward")
 	check(player.position.z<12.1 and absf(player.position.y-2.1)<.09 and player.is_on_floor(),"player walks up to the elevated deck")
 	check(hud.timer.text!="01:29" and not game.round_state.ended,"match clock counts down")
-	await advance(ceili(game.round_state.time_left*60)+3)
+	game.round_state.time_left = .01
+	await advance(3)
 	check(game.status.text=="Kamu Selamat" and game.menu.visible and not game.active and not game.play.disabled,"surviving the full timer returns to lobby and enables Play")
 	game.role.pressed.emit()
 	game.play.pressed.emit()

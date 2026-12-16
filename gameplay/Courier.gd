@@ -4,7 +4,7 @@ const Combat := preload("res://systems/CombatSystem.gd")
 var profile: Resource
 var routes
 var time_left: float
-var pace := 4.5
+var pace: float
 var target: Node3D
 var path := PackedVector3Array()
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")
@@ -14,6 +14,7 @@ var shell := preload("res://scripts/EffectVisuals.gd").build(&"courier")
 
 func _ready():
 	time_left = profile.get_meta("courier_lifetime")
+	pace = profile.get_meta("courier_speed",4.5)
 	collision_layer = 0
 	collision_mask = 1
 	floor_snap_length = .25

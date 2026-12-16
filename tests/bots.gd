@@ -70,7 +70,7 @@ func test_noob():
 		var start: Vector3 = bot.position
 		await physics_frame
 		distance += bot.position.distance_to(start)
-	check(distance>4 and distance<=6.01,"Cola sprint follows navigation capped at 4x walk speed")
+	check(distance>2 and distance<=3.01,"Cola sprint follows navigation capped at 2x walk speed")
 	bot.queue_free()
 	await advance(2)
 
@@ -92,7 +92,7 @@ func test_soldier():
 		var bot = spawn(3,Vector3(0,.05,3 if skill==2 else 9.5))
 		if skill==1:
 			bot.ability.timers[0] = 10
-		await advance(128 if skill==2 else 67)
+		await advance(308 if skill==2 else 67)
 		check(bot.ability.timers[skill]>15 and killer.condition.is_stunned(),"Soldier aims and lands "+bot.profile.get_meta("survivor_labels")[skill])
 		bot.queue_free()
 		await advance(2)

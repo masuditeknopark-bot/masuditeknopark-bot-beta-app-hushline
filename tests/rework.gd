@@ -58,13 +58,16 @@ func run():
 	stage.hunter.set_physics_process(false)
 	killer = stage.hunter
 	killer.position = noob.position+Vector3(0,0,-15)
+	var ally = stage.allies[0]
+	ally.ai_enabled = false
+	ally.position = noob.position+Vector3(-4,0,0)
 	touch(stage.hud,4,stage.hud.fourth_center(),true)
 	stage.hud.stick = Vector2(0,-1)
 	await advance(5)
-	check(noob.ability.hearing and killer.highlighted and absf(noob.velocity.z+.72)<.01,"Hear button highlights nearest target with one fifth movement")
+	check(noob.ability.hearing and ally.highlighted and not killer.highlighted and absf(noob.velocity.z+.72)<.01,"Hear button highlights the nearest teammate with one fifth movement")
 	key(stage.hud,KEY_R)
 	await advance(3)
-	check(not noob.ability.hearing and not killer.highlighted,"Hear can be canceled immediately")
+	check(not noob.ability.hearing and not ally.highlighted,"Hear can be canceled immediately")
 	stage.hud.stick = Vector2.ZERO
 	touch(stage.hud,3,stage.hud.cola_center(),true)
 	await advance(2)
@@ -76,7 +79,7 @@ func run():
 	stage.hud.fast = true
 	stage.hud.stick = Vector2(0,-1)
 	await advance(8)
-	check(absf(noob.velocity.z+3.6*4.0)<.06 and is_equal_approx(noob.stamina.current,12.0),"Cola allows sprint at 4x walking speed without stamina drain")
+	check(absf(noob.velocity.z+3.6*2.0)<.06 and is_equal_approx(noob.stamina.current,12.0),"Cola allows sprint at 2x walking speed without stamina drain")
 	stage.hud.stick = Vector2.ZERO
 	await advance(660)
 	check(noob.ability.boost_left==0 and noob.ability.cooldowns()[2]>11,"Cola boost ends while cooldown remains")

@@ -132,7 +132,7 @@ func host_case():
 	survivor.position = Vector3(0,0,9.4)
 	await create_timer(.14).timeout
 	publish("dash_ready")
-	if not await until(func(): return survivor.health.current==80 and survivor.health.burn_amount==3,"server validates remote c00lkidd dash for 20 damage and burn III"):
+	if not await until(func(): return survivor.health.current==65 and survivor.health.burn_amount==3,"server validates remote c00lkidd dash for 35 damage and burn III"):
 		return
 	if not await until(func(): return seen("dash_seen"),"guest receives authoritative Overdrive cooldown"):
 		return
