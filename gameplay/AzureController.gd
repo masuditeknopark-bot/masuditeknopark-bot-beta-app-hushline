@@ -312,8 +312,8 @@ func unearth(forward: Vector3):
 		if inside_line(target,origin,forward,18,1.15):
 			target.move_and_collide(forward*2.7)
 			target.reset_physics_interpolation()
-			target.condition.stun(.85)
-			target.condition.slow_after_stun(2.0,.35)
+			if target.condition.stun(.85):
+				target.condition.slow_after_stun(2.0,.35)
 			damage_survivor(target,15)
 
 func choose_azure_skill(distance: float, visible_target: bool) -> int:

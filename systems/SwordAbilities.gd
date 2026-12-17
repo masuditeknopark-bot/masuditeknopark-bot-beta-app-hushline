@@ -31,12 +31,11 @@ func perform(actor, slot: int, forward: Vector3):
 			var killer = Combat.melee_target(actor,forward,data.get_meta("melee_range"),"killer_target")
 			if slot == 0:
 				if killer:
-					killer.condition.stun(float(data.get_meta("stab_stun"))+bonus)
-					killer.condition.slow_after_stun(data.get_meta("stab_slow"),.1)
+					if killer.condition.stun(float(data.get_meta("stab_stun"))+bonus):
+						killer.condition.slow_after_stun(data.get_meta("stab_slow"),.1)
 				else:
 					actor.condition.slow_for(data.get_meta("miss_slow"),.5)
-			elif killer:
-				killer.condition.stun(float(data.get_meta("behead_stun"))+bonus)
+			elif killer and killer.condition.stun(float(data.get_meta("behead_stun"))+bonus):
 				killer.condition.blind(data.get_meta("behead_blind"))
 		2:
 			shot(actor,forward,bonus)

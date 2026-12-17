@@ -35,7 +35,7 @@ func apply_pose(pose: Array, tick: int):
 		model.rotation.y = pose[3]
 		model.scale.y = pose[5]
 		render_tick = tick-BUFFER_TICKS
-	samples.append([tick,pose[2],pose[3],pose[4],pose[5],pose[6]])
+	samples.append([tick,pose[2],pose[3],pose[4],pose[5],pose[6],pose.size()>10 and pose[10]])
 	if pose.size()>9 and golem != pose[9] and model.has_method("set_golem"):
 		golem = pose[9]
 		model.set_golem(golem)
@@ -62,6 +62,7 @@ func advance(delta: float):
 	model.rotation.y = lerp_angle(a[2],b[2],fraction)
 	model.scale.y = lerpf(a[4],b[4],fraction)
 	model.animate(lerpf(a[3],b[3],fraction),delta)
+	model.animate_stun(a[6],delta)
 	if model.has_method("pose_attack"):
 		var same_action := floori(a[5]*.5) == floori(b[5]*.5)
 		model.pose_attack(lerpf(a[5],b[5],fraction) if same_action else a[5])

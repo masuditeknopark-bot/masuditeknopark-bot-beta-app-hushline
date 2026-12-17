@@ -12,3 +12,17 @@ func build_layout():
 		cover(point,true)
 	avenue(Vector3(0,.014,0),Vector3(4,.025,114))
 	avenue(Vector3(0,.014,30),Vector3(130,.025,4))
+	build_camps()
+
+func build_camps():
+	for camp in [Vector3(-56,0,-13),Vector3(44,0,-21),Vector3(-23,0,46)]:
+		avenue(camp+Vector3.UP*.015,Vector3(7,.025,6))
+		var log := block(camp+Vector3(-2,.28,0),Vector3(.65,.56,3.6),"594231")
+		log.rotation.y = .23
+		block(camp+Vector3(1,.29,1.65),Vector3(2.4,.58,.48),"594231")
+		for offset in [Vector3(.7,0,-1.6),Vector3(2,0,-1.5)]:
+			supply_crate(camp+offset)
+		beacon(camp+Vector3(0,0,2.1),"ffb977")
+
+	for point in [Vector3(-12,0,-40),Vector3(19,0,17),Vector3(52,0,48),Vector3(-49,0,34)]:
+		block(point+Vector3.UP*.36,Vector3(2.5,.72,1.3),"45554d").rotation.y = .25

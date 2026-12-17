@@ -2,6 +2,9 @@ extends Node
 
 signal glitch(duration: float, coverage: float)
 
+const STUN_IMMUNITY_SECONDS := 2.0
+
+var stun_immunity_left := 0.0
 var grabbed := false
 var control_immunity_left := 0.0
 var atropa: Array[float] = []
@@ -22,7 +25,12 @@ func _physics_process(delta: float):
 			atropa.remove_at(i)
 	invisible_left = maxf(0.0,invisible_left-delta)
 	slow_left = maxf(0.0,slow_left-delta)
-	stun_left = maxf(0.0,stun_left-delta)
+	stun_immunity_left = maxf(0.0,stun_immunity_left-delta)
+	if stun_left > 0:
+		stun_left = maxf(0.0,stun_left-delta)
+		if stun_left <= .00001:
+			stun_left = 0.0
+			stun_immunity_left = STUN_IMMUNITY_SECONDS
 	blind_left = maxf(0.0,blind_left-delta)
 	haste_left = maxf(0.0,haste_left-delta)
 	if not is_stunned() and pending_slow > 0:
@@ -53,9 +61,11 @@ func slow_after_stun(seconds: float, factor: float):
 	pending_slow = seconds
 	pending_factor = factor
 
-func stun(seconds: float):
-	if control_immunity_left <= 0:
-		stun_left = maxf(stun_left,seconds)
+func stun(seconds: float) -> bool:
+	if seconds <= 0 or control_immunity_left > 0 or stun_immunity_left > .00001 or is_stunned():
+		return false
+	stun_left = seconds
+	return true
 
 func blind(seconds: float):
 	if control_immunity_left <= 0:

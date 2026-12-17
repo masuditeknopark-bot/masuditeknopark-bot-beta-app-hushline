@@ -112,6 +112,7 @@ func run():
 	server.queue_ability(1,1,0.0)
 	await frames(46)
 	check(survivor.health.current<72 and survivor.condition.is_stunned(),"Blooming damages and knocks down nearby survivors")
+	await frames(190)
 	server.queue_ability(1,2,0.0)
 	await frames(4)
 	check(survivor.condition.pending_slow>0 and azure.fissures.size()==1,"Unearthing hits and leaves a slowing fissure")

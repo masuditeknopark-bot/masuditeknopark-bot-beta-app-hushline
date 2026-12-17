@@ -29,3 +29,12 @@ func animate(speed: float, delta: float):
 	phase += delta * speed * 2.2
 	for i in limbs.size():
 		limbs[i].rotation.x = sin(phase)*minf(.7,speed*.12)*(1 if i in [0,3] else -1)
+
+var stun_blend := 0.0
+var stun_sway := 0.0
+
+func animate_stun(stunned: bool, delta: float):
+	stun_blend = move_toward(stun_blend,1.0 if stunned else 0.0,delta*7.0)
+	stun_sway = fmod(stun_sway+delta*8.5,TAU) if stunned else 0.0
+	rotation.x = .43*stun_blend
+	rotation.z = (.13+sin(stun_sway)*.12)*stun_blend

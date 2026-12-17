@@ -140,6 +140,7 @@ func _physics_process(delta):
 	elif motion.length_squared() > .01:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(motion.x,motion.z),minf(delta*15,1))
 	avatar.animate(Vector2(velocity.x,velocity.z).length(),delta)
+	avatar.animate_stun(condition.stun_left > 0,delta)
 	if ability and avatar.has_method("pose_attack"):
 		avatar.pose_attack(pose)
 

@@ -30,5 +30,5 @@ func perform(actor, slot: int, forward: Vector3):
 				if actor.global_position.distance_to(killer.global_position) > radius:
 					continue
 				if Combat.clear_path(actor.get_world_3d(),actor.global_position,killer.global_position):
-					killer.condition.stun(data.get_meta("slice_stun"))
-					killer.condition.blind(data.get_meta("slice_blind"))
+					if killer.condition.stun(data.get_meta("slice_stun")):
+						killer.condition.blind(data.get_meta("slice_blind"))
