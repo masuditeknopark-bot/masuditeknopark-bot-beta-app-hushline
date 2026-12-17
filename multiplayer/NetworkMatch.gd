@@ -319,7 +319,8 @@ func snapshot_for(id: int) -> Array:
 			attack_pose = actor.ability.attack_pose()
 		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
-			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0)])
+			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0),
+			actor.health.current,actor.health.maximum,actor.stamina.current,actor.stamina.maximum])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	if own.has_method("display_cooldowns"):
