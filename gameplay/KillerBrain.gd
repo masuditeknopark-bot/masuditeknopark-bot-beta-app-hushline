@@ -66,8 +66,15 @@ func _physics_process(delta: float):
 	var target_valid := can_track(target)
 	var distance := start.distance_to(target.global_position) if target_valid else INF
 	var azure_skill: bool = actor.has_method("choose_azure_skill")
-	var visible_target: bool = target_valid and (distance<17 or (azure_skill and not actor.golem)) and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
+	var dimensional: bool = actor.has_method("cast_tether")
+	var clear_target: bool = target_valid and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
+	var visible_target: bool = clear_target and (distance<17 or azure_skill)
+	var phase_attack: bool = skills_enabled and target_valid and not clear_target and (
+		(dimensional and (actor.timers[1]<=0 or actor.timers[2]<=0 or actor.casting in [1,2]))
+		or (azure_skill and actor.golem and (actor.timers[2]<=0 or actor.casting==2) and distance<=actor.UNEARTHING_RANGE))
 	var face := direction
+	if phase_attack:
+		face = start.direction_to(target.global_position)
 	if visible_target:
 		face = start.direction_to(target.global_position)
 		if distance <= 1.55:
@@ -95,6 +102,9 @@ func _physics_process(delta: float):
 			actor.controls.killer_requests.append(0)
 		return
 	if not skills_enabled or not target_valid:
+		return
+	if phase_attack and dimensional:
+		actor.controls.killer_requests.append(1 if actor.timers[1]<=0 else 2)
 		return
 	var can_scout: bool = actor.profile.has_meta("reveal_duration")
 	if visible_target and distance>3 and distance<11:
