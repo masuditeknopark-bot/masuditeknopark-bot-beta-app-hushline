@@ -1,7 +1,7 @@
 extends "res://scripts/Set.gd"
 
 const TITLE := "Glass House"
-const SIZE := Vector2(120,88)
+const SIZE := Vector2(160,132)
 const MULTIPLAYER_SPAWNS := [
 	Vector3(-29,.05,10), Vector3(31,.05,20), Vector3(-9,.05,26), Vector3(25,.05,-22)
 ]
@@ -39,6 +39,7 @@ func _ready():
 	service_deck()
 	build_yard()
 	build_annexes()
+	build_outer_grounds()
 
 func glass(center: Vector3,size: Vector3):
 	var pane := block(center,size,"83bfc3")
@@ -196,12 +197,12 @@ func build_annexes():
 	build_nursery()
 	build_south_garden()
 
-	for x in range(-55,61,9):
-		tree(Vector3(x,0,-48),1.7,false)
-		tree(Vector3(x,0,48),1.48,false)
-	for z in range(-36,42,10):
-		tree(Vector3(-64,0,z),1.6,false)
-		tree(Vector3(64,0,z),1.5,false)
+	for x in range(-76,77,9):
+		tree(Vector3(x,0,-70),1.7,false)
+		tree(Vector3(x,0,70),1.48,false)
+	for z in range(-60,61,10):
+		tree(Vector3(-84,0,z),1.6,false)
+		tree(Vector3(84,0,z),1.5,false)
 
 func avenue(center: Vector3, size: Vector3):
 	block(center,size,"54635a",false)
@@ -263,3 +264,24 @@ func build_south_garden():
 		tree(point)
 	beacon(Vector3(-3,0,32),"f5d696")
 	beacon(Vector3(23,0,37),"f5d696")
+
+func build_outer_grounds():
+	avenue(Vector3(0,.014,-55),Vector3(148,.026,3.4))
+	avenue(Vector3(0,.014,55),Vector3(148,.026,3.4))
+	avenue(Vector3(-73,.014,0),Vector3(3.4,.026,110))
+	avenue(Vector3(73,.014,0),Vector3(3.4,.026,110))
+	pavilion(Vector3(-28,0,-53),Vector2(12,8),"RUMAH KACA UTARA")
+	pavilion(Vector3(29,0,56),Vector2(11,9),"GUDANG PERALATAN")
+	for x in [-54,-14,15,49]:
+		cover(Vector3(x,0,-48),x<0)
+		cover(Vector3(x,0,49),x>0)
+		supply_crate(Vector3(x+4,0,-59))
+		planter(Vector3(x-4,0,61),Vector2(4.3,1.8))
+	for side in [-1,1]:
+		for z in [-38,-16,9,32]:
+			cover(Vector3(66*side,0,z),side<0)
+			planter(Vector3(69*side,0,z+6),Vector2(2.1,3.1))
+			supply_crate(Vector3(62*side,0,z-4))
+		tree(Vector3(75*side,0,-46),1.35)
+		tree(Vector3(75*side,0,46),1.35)
+		beacon(Vector3(71*side,0,0),"ffb466")

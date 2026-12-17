@@ -81,15 +81,15 @@ func run():
 	check(first.health.current==25 and first.health.burn_ticks==5 and first.health.burn_amount==3,"Overdrive deals 35 once per target and applies burn III")
 	await advance(302)
 	check(first.health.current==10 and first.health.burn_ticks==0,"Overdrive burn deals three damage per second for five seconds")
-	player.position = Vector3(0,0,-42)
+	player.position = Vector3(0,0,-64)
 	await advance(6)
 	player.timers[1] = 0
 	key(hud,KEY_2)
 	await advance(91)
-	check(player.position.z>-44 and player.position.z<-43 and player.dash_left==0,"Overdrive stops at wall")
+	check(player.position.z>-66 and player.position.z<-65 and player.dash_left==0,"Overdrive stops at wall")
 
 	var recovery := preload("res://gameplay/RouteRecovery.gd").new()
-	var path := PackedVector3Array([Vector3(0,0,-50)])
+	var path := PackedVector3Array([Vector3(0,0,-70)])
 	for i in 54:
 		var step := recovery.steer(player,Vector3.FORWARD,path,1.0/60.0)
 		hud.stick = Vector2(step.x,step.z)

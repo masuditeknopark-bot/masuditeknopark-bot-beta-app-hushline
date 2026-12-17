@@ -129,7 +129,7 @@ func test_traffic():
 	seed(25249)
 	killer.position = Vector3(0,0,10)
 	# Include a corner, a narrow doorway and both raised decks.
-	var points := [Vector3(-59.1,.05,-43),Vector3(-10,.05,-.5),Vector3(17,2.15,7),Vector3(48,2.15,32),
+	var points := [Vector3(-79.1,.05,-65),Vector3(-10,.05,-.5),Vector3(17,2.15,7),Vector3(48,2.15,32),
 		Vector3(27,.05,-25),Vector3(7,.05,9),Vector3(-53,.05,6),Vector3(0,.05,14)]
 	var bots := []
 	var profiles := {}
@@ -141,7 +141,7 @@ func test_traffic():
 	check(profiles.size()>1 and bots.all(func(bot): return not bot.local_input and bot.avatar != null and bot.ability != null),
 		"Eight AI spawn with random playable survivor kits")
 	# Force a stale route through the outer wall. Normal movement must recover.
-	bots[0].brain.path = PackedVector3Array([Vector3(-66,0,-43)])
+	bots[0].brain.path = PackedVector3Array([Vector3(-86,0,-65)])
 	bots[0].brain.replan_left = 9
 	var worst_stall := 0
 	var stationary := PackedInt32Array()
@@ -154,6 +154,6 @@ func test_traffic():
 			worst_stall = maxi(worst_stall,stationary[i])
 			points[i] = now
 	check(worst_stall<4,"Eight survivors keep moving without a two-second stall over twenty seconds")
-	check(bots[0].position.distance_to(Vector3(-59.1,.05,-43))>2,"Corner recovery reroutes a physically blocked survivor")
-	check(bots.all(func(bot): return absf(bot.position.x)<60 and absf(bot.position.z)<44 and bot.is_on_floor()),
+	check(bots[0].position.distance_to(Vector3(-79.1,.05,-65))>2,"Corner recovery reroutes a physically blocked survivor")
+	check(bots.all(func(bot): return absf(bot.position.x)<GlassHouse.SIZE.x*.5 and absf(bot.position.z)<GlassHouse.SIZE.y*.5 and bot.is_on_floor()),
 		"All eight stay inside arena collision and on walkable ground")

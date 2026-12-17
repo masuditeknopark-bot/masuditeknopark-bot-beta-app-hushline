@@ -51,11 +51,11 @@ func run():
 	for i in 150:
 		await physics_frame
 	check(p.position.z < -5 and p.velocity.z < -6,"run across the arena")
-	p.position.z = -29
+	p.position.z = -59
 	p.stamina.current = 100
 	for i in 165:
 		await physics_frame
-	check(p.position.z > -44 and p.position.z < -43,"wall blocks movement")
+	check(p.position.z > -66 and p.position.z < -65,"wall blocks movement")
 	touch(hud,1,hud.center(),false)
 	touch(hud,4,hud.size-Vector2(281,123),true)
 	for i in 16:
@@ -65,7 +65,7 @@ func run():
 	for i in 60:
 		await physics_frame
 	Input.action_release("back")
-	check(p.position.z > -42,"keyboard")
+	check(p.position.z > -64,"keyboard")
 	p.pivot.rotation.y = PI
 	for i in 4:
 		await physics_frame
