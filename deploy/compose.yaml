@@ -1,0 +1,20 @@
+services:
+  alpha: &room
+    image: hushline-server:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    command: ["--public-server=alpha"]
+    ports:
+      - "7778:7778/udp"
+  beta:
+    <<: *room
+    command: ["--public-server=beta"]
+    ports:
+      - "7779:7779/udp"
+  ultra:
+    <<: *room
+    command: ["--public-server=ultra"]
+    ports:
+      - "7780:7780/udp"

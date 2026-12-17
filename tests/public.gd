@@ -45,6 +45,8 @@ func run():
 		check(panel.address.visible and panel.port.visible,"private exposes host IP and port")
 		panel.leave_button.pressed.emit()
 	panel.public_button.pressed.emit()
+	if args[0] in ["host","guest"]:
+		panel.public_transport.item_selected.emit(1)
 	if args[0]=="host":
 		check(panel.room_buttons.size()==3 and not panel.address.visible and not panel.port.visible,"public has three rooms and no IP or port controls")
 		panel.room_buttons[2].pressed.emit()
@@ -122,10 +124,16 @@ func guest_case():
 	await create_timer(.25).timeout
 
 func dedicated_case(index: String):
+	net.public_address = ""
+	net.panel.configured_host = ""
+	net.panel.show_public()
+	check(net.panel.public_endpoint.visible,"Internet page exposes server address without requiring a custom port")
+	net.panel.public_endpoint.text = preload("res://multiplayer/PublicRooms.gd").argument("public-host")
 	net.panel.room_buttons[1].pressed.emit()
 	if not await until(func(): return net.in_room and net.members.size()==9,"Beta dedicated room accepts nine players"):
 		return
 	check(not net.host and not net.members.has(1),"dedicated server consumes no player seat")
+	check(net.address_text=="Internet" and net.discovery==null,"Internet reaches dedicated server directly without LAN discovery")
 	net.panel.killer_button.pressed.emit()
 	net.panel.ready_button.pressed.emit()
 	if not await until(func(): return is_instance_valid(net.stage) and net.stage.replicas.size()==10,"dedicated client synchronizes the full match"):

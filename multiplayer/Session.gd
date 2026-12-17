@@ -27,6 +27,8 @@ var local_preference := PublicRooms.Preference.RANDOM
 var local_survivor := 0
 var public_index := -1
 var public_address := PublicRooms.public_host()
+var internet_attempt := false
+var attempted_host := ""
 var dedicated := false
 var discovery: Discovery
 var connection_deadline := 0
@@ -78,15 +80,23 @@ func open(default_character: int):
 	local_survivor = default_character if default_character in Roster.SURVIVORS else 0
 	local_preference = PublicRooms.Preference.RANDOM
 	room_layer.show()
-	panel.internet = not public_address.is_empty()
+	panel.internet = true
+	panel.configured_host = public_address
+	panel.public_endpoint.text = PublicRooms.saved_host()
 	panel.show_modes()
 
 func select_public(index: int):
 	if peer != null or discovery != null or index < 0 or index >= PublicRooms.NAMES.size():
 		return
 	public_index = index
-	if not public_address.is_empty():
-		join_host(public_address,PublicRooms.BASE_PORT+index)
+	internet_attempt = panel.internet
+	if internet_attempt:
+		var endpoint := public_address if not public_address.is_empty() else panel.public_endpoint.text.strip_edges()
+		if not PublicRooms.valid_host(endpoint):
+			connection_problem("Masukkan domain atau IP server internet tanpa port.")
+			return
+		attempted_host = endpoint
+		join_host(endpoint,PublicRooms.BASE_PORT+index)
 		return
 	panel.show_public("Mencari %s di jaringan ini…" % PublicRooms.NAMES[index],true)
 	discovery = Discovery.new()
@@ -176,7 +186,7 @@ func join_host(address: String, port: int):
 	connection_deadline = Time.get_ticks_msec()+CONNECT_TIMEOUT_MS
 	multiplayer.multiplayer_peer = peer
 	if public_index >= 0:
-		address_text = "Wi-Fi lokal" if public_address.is_empty() else "Server khusus"
+		address_text = "Internet" if internet_attempt else "Wi-Fi lokal"
 		panel.show_public("Menghubungkan ke %s…" % PublicRooms.NAMES[public_index],true)
 	else:
 		address_text = "%s / UDP %d" % [address,port]
@@ -247,6 +257,8 @@ func leave():
 		online_closed.emit()
 
 func reset_connection():
+	internet_attempt = false
+	attempted_host = ""
 	stop_discovery()
 	public_index = -1
 	countdown = 0
@@ -509,6 +521,8 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 	if new_member:
 		connecting = false
 		in_room = true
+		if internet_attempt and public_address.is_empty():
+			PublicRooms.remember_host(attempted_host)
 		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference)
 	update_room(message)
 

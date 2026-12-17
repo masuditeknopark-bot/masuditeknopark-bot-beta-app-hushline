@@ -1,11 +1,11 @@
-# Hushline · SOMEONE ARIVE! · 0.1.14 beta
+# Hushline · SOMEONE ARIVE! · 0.1.15 beta
 
 Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 160 × 132 m (10× luas prototipe 48 × 44 m) dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 Jalur keliling menghubungkan rumah kaca utara dan gudang peralatan dengan area lama. Dinding berbentuk L, peti, bak tanaman, dan pohon memberi perlindungan dan beberapa jalur memutar.
 
 ## Mainkan
 
-Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.14-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.15-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde tim dimulai pada **03:25**. Saat tinggal satu survivor melawan killer, timer langsung menjadi **01:29**, termasuk bila survivor lain terputus. Mode solo survivor dimulai dengan tiga survivor bot dan satu killer bot. Di semua mode, eliminasi menambah **35 detik** bila masih ada minimal dua survivor. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
@@ -52,7 +52,7 @@ Gunakan versi game yang sama di semua perangkat. Server menghitung gerakan, hit,
 
 **Private Server** menerima 2–5 pemain. Host memilih port UDP (awal 7777), menekan **Buat Room**, lalu membagikan IP dan port. Tamu memasukkannya dan menekan **Gabung Room**. Host menentukan killer dan memulai setelah tamu siap. Slot survivor kosong diisi bot hingga total lima karakter.
 
-**Public Server** memiliki Alpha, Beta, dan Ultra. Di APK ini, gunakan Wi-Fi yang sama dan pilih nama yang sama tanpa memasukkan alamat. Pemain pertama otomatis membuka room. Perangkat lain mencarinya dengan UDP broadcast. Wi-Fi dengan isolasi klien dapat memblokir pencarian. Room ini berakhir jika host terputus.
+**Public Server** memiliki Alpha, Beta, dan Ultra. Pilih **Internet**, isi domain atau IP server, lalu pilih room. Semua pemain memilih alamat dan room yang sama, termasuk jika memakai Wi-Fi yang berbeda atau data seluler. Alamat tersimpan setelah koneksi berhasil. Pilih **Wi-Fi Lokal** untuk membuka atau mencari room otomatis pada jaringan yang sama.
 
 - Tiap orang memilih karakter survivor dan killer serta preferensi peran. Sistem mengundi satu killer dari peminat. Jika tak ada peminat, undian mencakup pemain yang memilih Acak dan bot. Jika semua memilih Survivor, killer dimainkan bot.
 - Setelah semua siap, hitung mundur 3 detik dimulai. Mengubah pilihan membatalkan kesiapan. Batas 9 manusia dan total 10 karakter berarti 2 pemain mendapat 8 bot, 9 pemain mendapat 1 bot.
@@ -60,14 +60,16 @@ Gunakan versi game yang sama di semua perangkat. Server menghitung gerakan, hit,
 
 ### Server khusus untuk internet
 
-Perlu mesin sendiri dengan UDP 7778 (Alpha), 7779 (Beta) dan 7780 (Ultra) yang dapat dijangkau. Repositori ini menyediakan proses server. Belum ada alamat layanan internet permanen yang disetel. Pencarian lokal memakai UDP 7788–7790. Untuk menjalankan tiga room sekaligus atau hanya satu, gunakan salah satu perintah berikut dari akar proyek.
+Jalankan layanan di VPS Linux x86-64 dengan alamat publik. Jika memakai proyek Firebase di Google Cloud, gunakan VM Compute Engine untuk proses game UDP. Izinkan trafik masuk UDP 7778 (Alpha), 7779 (Beta), dan 7780 (Ultra) pada firewall jaringan VPS. Jika VPS berada di belakang router yang Anda kelola, teruskan port UDP yang sama ke mesin server. Mulai tiga layanan dengan Docker Compose dari akar repositori.
 
 ```bash
-bash tools/public_servers.sh
-godot --headless -- --public-server=alpha
+docker compose -f deploy/compose.yaml up --build -d
+docker compose -f deploy/compose.yaml logs --tail 40
 ```
 
-Pada klien desktop, uji dengan `godot -- --public-host=127.0.0.1` atau isi variabel lingkungan `HUSHLINE_PUBLIC_HOST` dengan alamat server. Untuk Android, isi `public/host` di bagian `[hushline]` pada `project.godot` sebelum ekspor APK. Ketika alamat ini terisi, pilihan room langsung terhubung ke server khusus. Proses server khusus tidak menghabiskan kursi pemain.
+Alternatifnya, pasang Godot 4.7.2 pada server dan jalankan `godot --headless --editor --import --quit` di akar repositori. Jalankan `bash tools/public_servers.sh` dengan pengelola proses VPS agar proses tetap berjalan setelah keluar dari terminal.
+
+Bagikan domain atau IP VPS tanpa port kepada para pemain. APK umum memakai isian alamat di menu. Untuk distribusi komunitas yang langsung menuju satu server, isi `public/host` dalam `project.godot` sebelum mengekspor APK. Klien desktop juga menerima `--public-host=HOST` atau variabel lingkungan `HUSHLINE_PUBLIC_HOST`. Gunakan versi game yang sama dengan versi yang dipakai server. Server khusus tidak mengambil kursi pemain.
 
 ## Uji dan build Android
 
@@ -83,7 +85,7 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 14 agar instalasi 0.1.13 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.14 beta. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 15 agar instalasi 0.1.14 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.15 beta. Simpan kunci penandatanganan di luar Git.
 
 Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 27 m lewat pandangan dan 13,5 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
 

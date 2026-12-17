@@ -3,6 +3,7 @@ extends RefCounted
 const Roster := preload("res://characters/Roster.gd")
 const NAMES := ["Alpha", "Beta", "Ultra"]
 const BASE_PORT := 7778
+const HOST_SETTINGS := "user://public-server.cfg"
 const MAX_PLAYERS := 9
 const TOTAL_ACTORS := 10
 const COUNTDOWN := 3
@@ -23,6 +24,26 @@ static func public_host() -> String:
 	if address.is_empty():
 		address = str(ProjectSettings.get_setting("hushline/public/host","")).strip_edges()
 	return address
+
+static func saved_host() -> String:
+	var settings := ConfigFile.new()
+	if settings.load(HOST_SETTINGS) != OK:
+		return ""
+	return str(settings.get_value("internet","host",""))
+
+static func remember_host(address: String):
+	var settings := ConfigFile.new()
+	settings.set_value("internet","host",address)
+	settings.save(HOST_SETTINGS)
+
+static func valid_host(address: String) -> bool:
+	if address.is_valid_ip_address():
+		return true
+	if address.is_empty() or address.length()>253:
+		return false
+	var hostname := RegEx.new()
+	hostname.compile("^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
+	return hostname.search(address) != null
 
 # Only the server calls this. Killer volunteers take priority. If no one
 # volunteers, everyone on Random and every bot enters the draw.

@@ -19,6 +19,9 @@ var network_status := Label.new()
 var transport := Label.new()
 var roster_label := Label.new()
 var address := LineEdit.new()
+var public_endpoint := LineEdit.new()
+var public_transport := OptionButton.new()
+var configured_host := ""
 var port := SpinBox.new()
 var private_button := Button.new()
 var public_button := Button.new()
@@ -74,6 +77,19 @@ func _ready():
 	address.custom_minimum_size.y = 52
 	address.add_theme_font_size_override("font_size",23)
 	box.add_child(address)
+	public_transport.add_item("Internet")
+	public_transport.add_item("Wi-Fi Lokal")
+	public_transport.custom_minimum_size.y = 46
+	box.add_child(public_transport)
+	public_endpoint.placeholder_text = "Domain atau IP server internet"
+	public_endpoint.max_length = 253
+	public_endpoint.custom_minimum_size.y = 48
+	public_endpoint.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
+	box.add_child(public_endpoint)
+	public_transport.item_selected.connect(func(index: int):
+		internet = index == 0
+		show_public()
+	)
 	port.min_value = 1024
 	port.max_value = 65535
 	port.value = 7777
@@ -139,6 +155,8 @@ func switch_page(next: Page, title: String, message: String, waiting := false):
 	public_button.visible = page == Page.MODES
 	for control in [address,port,host_button,join_button]:
 		control.visible = page == Page.PRIVATE and not pending
+	public_transport.visible = page == Page.PUBLIC and not pending
+	public_endpoint.visible = public_transport.visible and internet and configured_host.is_empty()
 	for button in room_buttons:
 		button.visible = page == Page.PUBLIC and not pending
 	for control in [killer_button,character_button,ready_button,survivor_button,start_button]:
@@ -153,7 +171,8 @@ func show_connection(message: String, waiting := false):
 	switch_page(Page.PRIVATE,"Private Server",message,waiting)
 
 func show_public(message := "", waiting := false):
-	var hint := "Pilih server untuk bergabung." if internet else "Gunakan Wi-Fi yang sama. Pemain pertama membuka server otomatis."
+	public_transport.select(0 if internet else 1)
+	var hint := "Pilih server untuk bergabung lewat internet." if internet else "Gunakan Wi-Fi yang sama. Pemain pertama membuka server otomatis."
 	switch_page(Page.PUBLIC,"Public Server",hint if message.is_empty() else message,waiting)
 	transport.text = "2–9 pemain   •   Bot melengkapi 10 karakter   •   1 killer diundi"
 	transport.show()
