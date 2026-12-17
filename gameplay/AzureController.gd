@@ -175,7 +175,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		1,2:
 			plant(slot == 2,forward)
 		3:
-			grabbed = Combat.melee_target(self,forward,18.0)
+			grabbed = Combat.melee_target(self,forward,INF,"survivor_target",INF)
 			if grabbed:
 				grab_heading = forward
 				grab_left = HOLD_SECONDS
@@ -339,4 +339,4 @@ func choose_azure_skill(distance: float, visible_target: bool) -> int:
 		return 1
 	if visible_target and distance < Plant.VINE_RADIUS and vines.size()<3 and timers[2]<=0:
 		return 2
-	return 3 if visible_target and distance<=18 and timers[3]<=0 else -1
+	return 3 if visible_target and timers[3]<=0 else -1
