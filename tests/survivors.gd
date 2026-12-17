@@ -42,8 +42,8 @@ func effect_count(kind: String) -> int:
 	return get_nodes_in_group("network_effect").filter(func(node): return node.get_meta("effect")==kind).size()
 
 func caretaker_skills():
-	check(medic.health.current==90 and medic.health.maximum==90 and medic.stamina.current==145,
-		"Caretaker has 90 HP and 145 stamina")
+	check(medic.health.current==90 and medic.health.maximum==90 and medic.stamina.current==130,
+		"Caretaker has 90 HP and 130 stamina")
 	medic.stamina.current = 140
 	medic.health.damage(35)
 	ally.health.damage(40)
@@ -51,8 +51,8 @@ func caretaker_skills():
 	hunter.health.damage(20)
 	medic.controls.cast = true
 	await advance(120)
-	check(medic.stamina.current==145 and medic.ability.casting==0 and effect_count("elixir")==0,
-		"stamina recovers to 145 while Medicated winds up")
+	check(medic.stamina.current==130 and medic.ability.casting==0 and effect_count("elixir")==0,
+		"stamina recovers to 130 while Medicated winds up")
 	await advance(12)
 	check(medic.ability.casting==-1 and effect_count("elixir")==1
 		and medic.ability.timers[0]>15.25,"Medicated throws after 2.1 seconds and has 17.5 second cooldown")

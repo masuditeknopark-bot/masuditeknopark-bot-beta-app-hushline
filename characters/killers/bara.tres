@@ -6,6 +6,7 @@ metadata/model = "res://characters/Bara.gd"
 metadata/controller = "res://gameplay/KillerController.gd"
 metadata/walk = 3.8
 metadata/run = 6.6
+metadata/stamina = 115.0
 metadata/skill_labels = PackedStringArray("TAG", "OVERDRIVE", "PIZZA DELIVERY")
 metadata/cooldowns = PackedFloat32Array(0.9, 15.0, 30.0)
 metadata/windups = PackedFloat32Array(0.1, 1.25, 1.5)
