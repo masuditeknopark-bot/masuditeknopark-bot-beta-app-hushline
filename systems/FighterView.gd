@@ -2,21 +2,21 @@ extends RefCounted
 
 # Only the viewer receives these marks. Casting Monitor or Hear never changes
 # a target's public reveal timer, its AI, or another peer's view.
-static func marked(viewer, actors: Array) -> Dictionary:
+static func marked(viewer, actors: Array, mutual_reveal := false) -> Dictionary:
 	var result := {}
 	if not viewer.alive:
 		return result
 	var killer: bool = viewer.profile.has_meta("controller")
 	var monitor: bool = not killer and viewer.ability.monitor_left > 0
 	var listen: bool = not killer and viewer.ability.hearing
-	if not killer and not monitor and not listen:
+	if not mutual_reveal and not killer and not monitor and not listen:
 		return result
 	var nearest
 	var distance_sq := pow(float(viewer.profile.get_meta("hearing_radius",20.0)),2)
 	for other in actors:
 		if other == viewer or not other.alive:
 			continue
-		if monitor or (killer and other.reveal_left > 0):
+		if mutual_reveal or monitor or (killer and other.reveal_left > 0):
 			result[other] = true
 		if listen:
 			var d: float = viewer.position.distance_squared_to(other.position)
@@ -27,8 +27,8 @@ static func marked(viewer, actors: Array) -> Dictionary:
 		result[nearest] = true
 	return result
 
-static func local_marks(viewer, actors: Array):
-	var visible := marked(viewer,actors)
+static func local_marks(viewer, actors: Array, mutual_reveal := false):
+	var visible := marked(viewer,actors,mutual_reveal)
 	for other in actors:
 		if other.highlighted != visible.has(other):
 			other.set_highlight(visible.has(other))

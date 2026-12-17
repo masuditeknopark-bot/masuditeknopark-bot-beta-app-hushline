@@ -2,9 +2,16 @@ extends "res://systems/AbilitySystem.gd"
 
 const Clone := preload("res://gameplay/Clone.gd")
 
+var trick_left := 0.0
+
+func step(actor, delta: float):
+	trick_left = maxf(0,trick_left-delta)
+	super.step(actor,delta)
+
 func perform(actor, slot: int, forward: Vector3):
 	match slot:
 		0:
+			trick_left = actor.profile.get_meta("decoy_duration")
 			for side in [-1,1]:
 				var copy := Clone.new()
 				copy.profile = actor.profile

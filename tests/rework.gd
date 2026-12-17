@@ -40,12 +40,12 @@ func run():
 	await advance(12)
 	check(stage.hud.shiftlock and soldier.boom.position.x>.6 and is_equal_approx(soldier.avatar.rotation.y,1.0+PI),"shift lock offsets camera and faces aim without moving")
 	var gauge := preload("res://systems/Stamina.gd").new()
-	for i in 305:
-		gauge.step(1.0/60.0,true,false)
-	check(gauge.exhausted and gauge.current<.01 and not gauge.step(.1,true,false),"sprint stops when stamina runs out")
-	for i in 140:
-		gauge.step(1.0/60.0,false,false)
-	check(gauge.current>=25 and gauge.step(.016,true,false),"stamina recovers after a pause")
+	check(gauge.step(9.89,true,false) and gauge.current>0,"stamina lasts until 9.9 seconds")
+	check(not gauge.step(.01,true,false) and gauge.exhausted and gauge.current<.001,"stamina empties at 9.9 seconds")
+	gauge.step(6.09,false,false)
+	check(gauge.current<gauge.maximum,"stamina is not full before 6.0999 seconds")
+	gauge.step(.0099,false,false)
+	check(is_equal_approx(gauge.current,gauge.maximum) and not gauge.exhausted,"stamina fills in 6.0999 seconds")
 	game.round_state.finish()
 	await process_frame
 	while game.selection != 0:

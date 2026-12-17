@@ -41,12 +41,14 @@ func run():
 	stage.allies[1].health.kill()
 	stage.allies[2].health.kill()
 	check(game.round_state.time_left==89 and hud.timer.text=="01:29","solo enters LMS when only the player survives")
+	check(is_equal_approx(game.round_state.lms_reveal_left,6.7) and game.round_state.banner("c00lkidd")=="last man standing!!","LMS starts the banner and 6.7 second reveal")
 	var first_round = game.round_state
+	hunter.position = player.position+Vector3(0,0,-4)
 	for frame in 720:
 		await physics_frame
 		if not game.active:
 			break
-	check(game.menu.visible and not game.active and game.status.text=="Kamu Tertangkap","c00lkidd eliminates Noob and automatically returns to lobby")
+	check(game.menu.visible and not game.active and game.status.text=="The Killer wins","c00lkidd eliminates Noob and automatically returns to lobby")
 	check(game.round_state==null and not is_instance_valid(first_round),"solo death clears the old round and timer")
 	check(not game.play.disabled and not game.multiplayer_button.disabled,"solo death immediately unlocks both modes")
 	check(game.play.text=="Mulai Bertahan Hidup","solo lobby has no waiting countdown")
@@ -82,12 +84,12 @@ func run():
 	check(hud.timer.text!="01:29" and not game.round_state.ended,"match clock counts down")
 	game.round_state.time_left = .01
 	await advance(3)
-	check(game.status.text=="Kamu Selamat" and game.menu.visible and not game.active and not game.play.disabled,"surviving the full timer returns to lobby and enables Play")
+	check(game.status.text=="The Survivors wins" and game.menu.visible and not game.active and not game.play.disabled,"surviving the full timer returns to lobby and enables Play")
 	game.role.pressed.emit()
 	game.play.pressed.emit()
 	await advance(12)
 	check(game.stage.remaining_targets==4 and game.stage.survival_hud.timer.text=="03:25","killer practice has a round timer")
 	game.round_state.time_left = .01
 	await advance(3)
-	check(game.menu.visible and not game.active and game.status.text=="Waktu Latihan Habis","killer practice returns automatically when time runs out")
+	check(game.menu.visible and not game.active and game.status.text=="The Survivors wins","killer practice returns automatically when time runs out")
 	quit(failures)

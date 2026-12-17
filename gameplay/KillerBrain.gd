@@ -103,8 +103,8 @@ func _physics_process(delta: float):
 		elif actor.timers[2]<=.00001:
 			actor.controls.killer_requests.append(2)
 	elif distance<15 and not visible_target and can_scout:
-		if actor.timers[3]<=.00001:
-			actor.controls.killer_requests.append(3)
+		if actor.timers[5]<=.00001:
+			actor.controls.killer_requests.append(5)
 		elif actor.timers[2]<=.00001:
 			actor.controls.killer_requests.append(2)
 	elif actor.profile.has_meta("portal_count") and distance>8 and turn%68==0:

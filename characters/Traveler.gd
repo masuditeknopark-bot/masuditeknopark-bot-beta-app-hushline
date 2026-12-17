@@ -38,3 +38,31 @@ func animate_stun(stunned: bool, delta: float):
 	stun_sway = fmod(stun_sway+delta*8.5,TAU) if stunned else 0.0
 	rotation.x = .43*stun_blend
 	rotation.z = (.13+sin(stun_sway)*.12)*stun_blend
+
+var cosmetic_materials: Dictionary = {}
+
+func apply_skin(index: int):
+	const PALETTES := [Color.WHITE,Color("84e7ee"),Color("efa58c")]
+	for mesh in find_children("*","MeshInstance3D",true,false):
+		var original: Material = cosmetic_materials.get(mesh,mesh.material_override)
+		var source := original as StandardMaterial3D
+		if source == null and mesh.mesh and mesh.mesh.get_surface_count()>0:
+			source = mesh.mesh.surface_get_material(0) as StandardMaterial3D
+		if not source:
+			continue
+		cosmetic_materials[mesh] = original
+		if index == 0:
+			mesh.material_override = original
+		else:
+			var tinted := source.duplicate() as StandardMaterial3D
+			tinted.albedo_color *= PALETTES[index]
+			mesh.material_override = tinted
+
+func preview_wave():
+	var arm: Node3D = limbs[3]
+	var wave := create_tween()
+	wave.tween_property(arm,"rotation.x",-2.3,.25)
+	for i in 2:
+		wave.tween_property(arm,"rotation.z",.5,.16)
+		wave.tween_property(arm,"rotation.z",-.25,.16)
+	wave.tween_property(arm,"rotation",Vector3.ZERO,.3)

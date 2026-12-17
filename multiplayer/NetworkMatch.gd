@@ -8,6 +8,8 @@ const View := preload("res://systems/FighterView.gd")
 const Hunter := preload("res://gameplay/KillerBrain.gd")
 const Arenas := preload("res://maps/Arenas.gd")
 var arena_index := 0
+var local_skin := 0
+var skins := {}
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const Routes := preload("res://maps/ArenaRoutes.gd")
 const Fighter := preload("res://gameplay/PlayerController.gd")
@@ -38,6 +40,7 @@ var camera_anchor: Node3D
 var killer_won := false
 var hunter_brain
 var objectives := preload("res://gameplay/RelayObjectives.gd").new()
+var night := false
 var last_tick := -1
 
 func _ready():
@@ -112,6 +115,8 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	actor.collision_mask = 3
 	add_child(actor)
 	fighters[id] = actor
+	skins[id] = local_skin if actor.local_input else int(skins.get(id,0))
+	actor.avatar.apply_skin(skins[id])
 	if actor.local_input:
 		hud.turned.connect(actor.look)
 	if not Roster.is_killer(profile_index):
@@ -163,7 +168,8 @@ func _process(_delta: float):
 			return
 		var local = fighters[local_peer]
 		View.show_local(local,stats)
-		View.local_marks(local,fighters.values())
+		View.local_marks(local,fighters.values(),round_state.lms_reveal_left > 0)
+		stats.banner.text = round_state.banner(fighters[killer_peer].profile.resource_name)
 		if local_peer == killer_peer:
 			stats.show_remaining_targets(survivors_left)
 		else:
@@ -189,6 +195,7 @@ func _physics_process(delta: float):
 		if id > 0 and id != killer_peer:
 			survivors.append(fighters[id])
 	objectives.step(delta,survivors,round_state)
+	night = arena_index == 1 and round_state.elapsed >= 90.0
 	if view_active and local_peer != killer_peer:
 		stats.objective.text = objectives.caption()
 	for id in idle_inputs:
@@ -299,7 +306,7 @@ func world_effects() -> Array:
 func snapshot_for(id: int) -> Array:
 	var rows: Array = []
 	var own = fighters[id]
-	var marks := View.marked(own,fighters.values())
+	var marks := View.marked(own,fighters.values(),round_state.lms_reveal_left > 0)
 	for fighter_id in fighters:
 		var actor = fighters[fighter_id]
 		if actor.health.current <= 0:
@@ -312,7 +319,7 @@ func snapshot_for(id: int) -> Array:
 			attack_pose = actor.ability.attack_pose()
 		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
-			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0])
+			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0)])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	if own.has_method("display_cooldowns"):
@@ -323,12 +330,16 @@ func snapshot_for(id: int) -> Array:
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
 		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
-		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption()]
+		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
+		round_state.banner(fighters[killer_peer].profile.resource_name),night]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
 		return
 	last_tick = state[16]
+	if state.size()>21:
+		stats.banner.text = state[20]
+		night = state[21]
 	var alive_ids: Dictionary = {}
 	for row in state[0]:
 		var id: int = row[0]

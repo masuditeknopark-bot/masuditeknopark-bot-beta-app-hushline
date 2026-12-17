@@ -13,6 +13,7 @@ var render_tick := 0.0
 var highlighted := false
 var translucent := false
 var golem := false
+var skin_index := 0
 var meshes: Array[Node]
 var outline := ShaderMaterial.new()
 
@@ -39,6 +40,9 @@ func apply_pose(pose: Array, tick: int):
 	if pose.size()>9 and golem != pose[9] and model.has_method("set_golem"):
 		golem = pose[9]
 		model.set_golem(golem)
+	if pose.size()>11 and skin_index != pose[11]:
+		skin_index = pose[11]
+		model.apply_skin(skin_index)
 	if highlighted != pose[7]:
 		highlighted = pose[7]
 		for piece in meshes:

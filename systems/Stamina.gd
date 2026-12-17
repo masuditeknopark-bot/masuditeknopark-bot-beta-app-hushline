@@ -9,13 +9,13 @@ func step(delta: float, requested: bool, boosted: bool) -> bool:
 	if boosted:
 		return requested
 	if requested and not exhausted:
-		current = maxf(0,current-20.0*delta)
-		recovery_delay = .8
+		current = maxf(0,current-maximum*delta/9.9)
+		recovery_delay = 0.0
 		exhausted = current <= .00001
 		return not exhausted
 	recovery_delay = maxf(0,recovery_delay-delta)
 	if recovery_delay <= 0:
-		current = minf(maximum,current+18.0*delta)
-	if current >= 25.0:
+		current = minf(maximum,current+maximum*delta/6.0999)
+	if current >= maximum*.25:
 		exhausted = false
 	return false

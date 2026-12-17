@@ -92,7 +92,7 @@ func test_soldier():
 		var bot = spawn(3,Vector3(0,.05,3 if skill==2 else 9.5))
 		if skill==1:
 			bot.ability.timers[0] = 10
-		await advance(308 if skill==2 else 67)
+		await advance(248 if skill==2 else 67)
 		check(bot.ability.timers[skill]>15 and killer.condition.is_stunned(),"Soldier aims and lands "+bot.profile.get_meta("survivor_labels")[skill])
 		bot.queue_free()
 		await advance(2)

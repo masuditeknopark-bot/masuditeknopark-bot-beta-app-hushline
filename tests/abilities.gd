@@ -14,7 +14,12 @@ func run():
 	var player = stage.player
 	var hud = stage.hud
 	var targets := get_nodes_in_group("survivor_target")
+	key(hud,KEY_6)
+	await advance(2)
+	check(targets.all(func(target): return target.reveal_left>8.9) and hud.killer_labels[5]=="UNSTABLE EYE","Unstable Eye reveals survivors from the sixth skill slot")
 	var first = targets[0]
+	player.position = Vector3(0,.05,12)
+	first.position = Vector3(.85,.05,10.2)
 	var initial: Vector3 = first.position
 	check(player.profile.resource_name=="1x1x1x1" and player.avatar.limbs.size()==4,"1x1x1x1 loads its original model and controls")
 	await advance(50)
@@ -47,9 +52,9 @@ func run():
 	await advance(10)
 	check(player.timers[0]==0,"Slash available again at 1.2 seconds")
 	player.position = Vector3(0,0,12)
-	first.position = Vector3(-5,0,-32)
+	first.position = Vector3(-1,0,-32)
 	var second = targets[1]
-	second.position = Vector3(5,0,-22)
+	second.position = Vector3(1,0,-22)
 	targets[2].position = Vector3(-7,0,-5)
 	targets[3].position = Vector3(0,0,19)
 	key(hud,KEY_2)
@@ -58,7 +63,7 @@ func run():
 	await advance(6)
 	check(player.timers[1]>15.8 and first.health.current==75,"18 second cooldown and no hit before wave arrives")
 	await advance(150)
-	check(first.health.current==40 and second.health.current==65,"wave travels through pavilions more than 40m away at one fifth of the previous width")
+	check(first.health.current==40 and second.health.current==65,"wave travels through pavilions more than 40m away within the reduced width")
 	check(targets[2].health.current==100 and targets[3].health.current==100,"wave excludes targets outside width and behind caster")
 	first.position = Vector3(-4,0,-7)
 	player.position = Vector3(-34,0,-7)

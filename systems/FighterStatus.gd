@@ -5,6 +5,7 @@ signal glitch(duration: float, coverage: float)
 const STUN_IMMUNITY_SECONDS := 2.0
 
 var stun_immunity_left := 0.0
+var stun_immune := false
 var grabbed := false
 var control_immunity_left := 0.0
 var atropa: Array[float] = []
@@ -62,7 +63,7 @@ func slow_after_stun(seconds: float, factor: float):
 	pending_factor = factor
 
 func stun(seconds: float) -> bool:
-	if seconds <= 0 or control_immunity_left > 0 or stun_immunity_left > .00001 or is_stunned():
+	if stun_immune or seconds <= 0 or control_immunity_left > 0 or stun_immunity_left > .00001 or is_stunned():
 		return false
 	stun_left = seconds
 	return true
@@ -72,4 +73,4 @@ func blind(seconds: float):
 		blind_left = maxf(blind_left,seconds)
 
 func is_stunned() -> bool:
-	return grabbed or stun_left > .00001
+	return grabbed or (not stun_immune and stun_left > .00001)

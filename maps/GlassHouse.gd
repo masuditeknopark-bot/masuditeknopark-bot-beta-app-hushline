@@ -6,11 +6,11 @@ const MULTIPLAYER_SPAWNS := [
 	Vector3(-29,.05,10), Vector3(31,.05,20), Vector3(-9,.05,26), Vector3(25,.05,-22)
 ]
 const PUBLIC_EXTRA_SPAWNS := [
-	Vector3(-49,.05,-22), Vector3(55,.05,10), Vector3(0,.05,-40),
+	Vector3(-49,.05,-22), Vector3(55,.05,10), Vector3(-9,.05,36),
 	Vector3(0,.05,40), Vector3(48,2.15,32)
 ]
 const SURVIVOR_SPAWN := Vector3(0,.05,12)
-const HUNTER_SPAWN := Vector3(-4,.05,-12)
+const HUNTER_SPAWN := Vector3(0,.05,-56)
 const SOLO_ALLY_SPAWNS := [
 	Vector3(-10,.05,15), Vector3(10,.05,14), Vector3(-9,.05,26)
 ]

@@ -8,6 +8,8 @@ var sun := DirectionalLight3D.new()
 var stage
 var menu := CanvasLayer.new()
 const Arenas := preload("res://maps/Arenas.gd")
+var skin_picker := OptionButton.new()
+var wave_button := Button.new()
 var map_picker := OptionButton.new()
 var ability_info := Button.new()
 var guide := preload("res://UI/AbilityGuide.gd").new()
@@ -69,6 +71,7 @@ func _ready():
 	stage = preload("res://lobby/Platform.gd").new()
 	stage.profile = profiles[selection]
 	add_child(stage)
+	stage.model.apply_skin(skin_picker.selected)
 
 func build_menu():
 	var fade := ColorRect.new()
@@ -112,6 +115,16 @@ void fragment() {
 	for title in Arenas.NAMES:
 		map_picker.add_item(title)
 	box.add_child(map_picker)
+	var cosmetics := HBoxContainer.new()
+	box.add_child(cosmetics)
+	for title in ["Skin Asli","Skin Es","Skin Senja"]:
+		skin_picker.add_item(title)
+	cosmetics.add_child(skin_picker)
+	skin_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skin_picker.item_selected.connect(func(index): stage.model.apply_skin(index))
+	wave_button.text = "Emote Lambaian"
+	cosmetics.add_child(wave_button)
+	wave_button.pressed.connect(func(): stage.model.preview_wave())
 	map_picker.custom_minimum_size.y = 44
 	var carousel := VBoxContainer.new()
 	menu.add_child(carousel)
@@ -182,6 +195,7 @@ func toggle_quality():
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())
 	stage.show_character(profiles[selection])
+	stage.model.apply_skin(skin_picker.selected)
 	update_role_label()
 
 func update_role_label():
@@ -201,6 +215,7 @@ func open_network():
 		return
 	menu.hide()
 	network.arena_index = map_picker.selected
+	network.local_skin = skin_picker.selected
 	network.open(selection)
 
 func enter_arena():
@@ -218,6 +233,7 @@ func enter_arena():
 	arena.profile = profiles[selection]
 	arena.round_state = round_state
 	arena.arena_index = map_picker.selected
+	arena.local_skin = skin_picker.selected
 	arena.hunter_profile_index = practice_killer_override
 	stage = arena
 	add_child(arena)
@@ -238,11 +254,11 @@ func on_survivor_eliminated(is_local: bool):
 func on_round_finished():
 	if active:
 		if not profiles[selection].has_meta("controller"):
-			status.text = "Kamu Tertangkap" if stage.player.health.current == 0 else "Kamu Selamat"
+			status.text = round_state.winner(stage.player.health.current == 0)
 		elif stage.remaining_targets == 0:
-			status.text = "Semua Target Tertangkap"
+			status.text = round_state.winner(true)
 		else:
-			status.text = "Waktu Latihan Habis"
+			status.text = round_state.winner(false)
 		if stage.player.health.current == 0:
 			get_tree().create_timer(3.0).timeout.connect(show_lobby)
 		else:
@@ -260,5 +276,12 @@ func show_lobby():
 	stage = preload("res://lobby/Platform.gd").new()
 	stage.profile = profiles[selection]
 	add_child(stage)
+	stage.model.apply_skin(skin_picker.selected)
 	update_play_button()
 	menu.show()
+
+func _process(delta: float):
+	var arena = network.stage if is_instance_valid(network.stage) else stage
+	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
+	sun.light_energy = move_toward(sun.light_energy,.16 if is_night else .72,delta*.2)
+	environment.ambient_light_energy = move_toward(environment.ambient_light_energy,.30 if is_night else .64,delta*.12)

@@ -228,7 +228,7 @@ func guest_case():
 	if not await until(func(): return net.shown_seconds in [88,89],"waiting guest receives LMS countdown"):
 		return
 	publish("lms_seen")
-	if not await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="Survivor menang.",
+	if not await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="The last Survivor wins",
 		"guest sees round result from host"):
 		return
 	publish("returned")
@@ -246,7 +246,7 @@ func guest_case():
 	if not await until(func(): return "STUN" in net.stage.stats.condition_label.text,"remote HUD receives Soldier stun"):
 		return
 	publish("stun_seen")
-	if await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="Survivor menang.",
+	if await until(func(): return not is_instance_valid(net.stage) and net.panel.network_status.text=="The Survivors wins",
 		"guest receives second-round result after host elimination"):
 		publish("second_returned")
 	if not await until(func(): return seen("medic_room"),"private host assigns guest survivor again"):

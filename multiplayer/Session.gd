@@ -37,6 +37,8 @@ var killer_id := SERVER
 var killer_profile := 1
 var stage: Node3D
 var arena_index := 0
+var local_skin := 0
+var skins := {}
 var epoch := 0
 var snapshot_left := 0.0
 var shown_seconds := 0
@@ -232,6 +234,7 @@ func on_peer_leave(id: int):
 	survivor_choices.erase(id)
 	killer_choices.erase(id)
 	preferences.erase(id)
+	skins.erase(id)
 	if is_instance_valid(stage):
 		stage.remove_peer(id)
 		if dedicated and members.is_empty():
@@ -276,6 +279,7 @@ func reset_connection():
 	survivor_choices.clear()
 	killer_choices.clear()
 	preferences.clear()
+	skins.clear()
 	killer_id = SERVER
 
 func discard_stage():
@@ -327,7 +331,7 @@ func change_loadout():
 	else:
 		if public_index >= 0:
 			members[multiplayer.get_unique_id()] = false
-		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference)
+		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin)
 		update_room()
 
 func store_loadout(id: int, survivor: int, killer: int, preference: int):
@@ -338,12 +342,13 @@ func store_loadout(id: int, survivor: int, killer: int, preference: int):
 		members[id] = false
 
 @rpc("any_peer","call_remote","reliable")
-func choose_loadout(survivor: int, killer: int, preference: int):
+func choose_loadout(survivor: int, killer: int, preference: int, skin: int):
 	var sender := multiplayer.get_remote_sender_id()
 	if not host or is_instance_valid(stage) or not members.has(sender):
 		return
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
+	skins[sender] = clampi(skin,0,2)
 	store_loadout(sender,survivor,killer,preference)
 	if public_index >= 0:
 		broadcast_room()
@@ -401,6 +406,8 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
 	match_stage.arena_index = arena_index
+	match_stage.local_skin = local_skin
+	match_stage.skins = skins.duplicate()
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
 	add_child(match_stage)
@@ -437,7 +444,7 @@ func on_round_resolved(killer_won: bool):
 func end_host_round(killer_won: bool):
 	if not host or not is_instance_valid(stage):
 		return
-	var message := "Killer menang." if killer_won else "Survivor menang."
+	var message: String = stage.round_state.winner(killer_won)
 	for id in members:
 		if guest_connected(id):
 			finish_round.rpc_id(id,epoch,message)
@@ -523,7 +530,7 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 		in_room = true
 		if internet_attempt and public_address.is_empty():
 			PublicRooms.remember_host(attempted_host)
-		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference)
+		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin)
 	update_room(message)
 
 @rpc("authority","call_remote","reliable")

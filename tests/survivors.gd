@@ -133,11 +133,11 @@ func soldier_skills():
 		hunter.position = Vector3(25,0,-pair[0])
 		soldier.ability.timers[2] = 0
 		soldier.controls.colacast = true
-		await advance(298)
-		check(not hunter.condition.is_stunned() and soldier.ability.casting==2,"Shot! waits 5 s at %d m"%pair[0])
+		await advance(238)
+		check(not hunter.condition.is_stunned() and soldier.ability.casting==2,"Shot! waits 4 s at %d m"%pair[0])
 		await advance(5)
-		check(absf(hunter.condition.stun_left-pair[1])<.09 and soldier.ability.timers[2]>44.9,
-			"Shot! at %d m stuns %d s with 50 s cooldown"%pair)
+		check(absf(hunter.condition.stun_left-pair[1])<.09 and soldier.ability.timers[2]>50.9,
+			"Shot! at %d m stuns %d s with 55 s cooldown"%pair)
 	arena.block(Vector3(25,2,-10),Vector3(4,5,1),"505050")
 	hunter.condition.stun_left = 0
 	soldier.ability.timers[2] = 0

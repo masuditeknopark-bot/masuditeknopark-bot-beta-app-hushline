@@ -23,13 +23,16 @@ func run():
 	var player = stage.player
 	var hud = stage.hud
 	var targets := get_nodes_in_group("survivor_target")
-	check(targets.size()==4 and hud.killer_labels.size()==4,"four targets and four controls")
+	check(targets.size()==4 and hud.killer_labels.size()==3,"four targets and three controls")
 	for target in targets:
 		target.ai_enabled = false
 		target.health.maximum = 100
 		target.health.current = 100
 	await advance(12)
+	player.position = Vector3(0,.05,12)
 	var first = targets[0]
+	first.position = Vector3(.85,.05,10.2)
+	await advance(6)
 	touch(hud,1,hud.killer_center(0),true)
 	await advance(1)
 	check(player.casting==0 and is_equal_approx(player.windup_left,.1) and is_equal_approx(player.timers[0],.9),"Tag starts with 0.1s windup and 0.9s cooldown")
@@ -52,21 +55,13 @@ func run():
 	check(player.casting==-1 and first.health.current==60 and player.timers[0]>0,"stun cancels windup and preserves cooldown")
 
 	var hidden = targets[2]
-	key(hud,KEY_4)
-	await advance(2)
-	check(hidden.reveal_left>8.9 and hidden.badge.no_depth_test
-		and hidden.meshes[0].material_overlay!=null,"Sinyal reveals through cover")
-	await advance(535)
-	check(hidden.reveal_left>0,"highlight stays for nearly nine seconds")
-	await advance(10)
-	check(hidden.reveal_left==0 and not hidden.badge.no_depth_test
-		and hidden.meshes[0].material_overlay==null,"highlight expires")
+	hidden.position = Vector3(-10,.05,-5)
 
 	first.position = Vector3(4,0,12)
 	key(hud,KEY_2)
 	await advance(1)
-	check(player.casting==1 and is_equal_approx(player.windup_left,1.0) and hud.killer_cd[1]==15,"Overdrive starts a 1s windup and 15s cooldown")
-	await advance(59)
+	check(player.casting==1 and is_equal_approx(player.windup_left,1.25) and hud.killer_cd[1]==15,"Overdrive starts a 1.25s windup and 15s cooldown")
+	await advance(74)
 	check(absf(player.position.z-12)<.01 and player.dash_left==0,"Overdrive stays charged until release")
 	await advance(2)
 	check(absf(player.velocity.z+52.8)<.01,"Overdrive uses eight times run speed")
@@ -77,7 +72,7 @@ func run():
 	await advance(6)
 	player.timers[1] = 0
 	key(hud,KEY_2)
-	await advance(91)
+	await advance(106)
 	check(first.health.current==25 and first.health.burn_ticks==5 and first.health.burn_amount==3,"Overdrive deals 35 once per target and applies burn III")
 	await advance(302)
 	check(first.health.current==10 and first.health.burn_ticks==0,"Overdrive burn deals three damage per second for five seconds")
@@ -85,7 +80,7 @@ func run():
 	await advance(6)
 	player.timers[1] = 0
 	key(hud,KEY_2)
-	await advance(91)
+	await advance(106)
 	check(player.position.z>-66 and player.position.z<-65 and player.dash_left==0,"Overdrive stops at wall")
 
 	var recovery := preload("res://gameplay/RouteRecovery.gd").new()
@@ -170,6 +165,6 @@ func run():
 	check(game.round_state.time_left<88,"LMS clock keeps counting down")
 	targets[3].health.damage(100)
 	await process_frame
-	check(game.status.text=="Semua Target Tertangkap" and not game.play.disabled,"practice ends immediately once every target is caught")
+	check(game.status.text=="The Killer wins" and not game.play.disabled,"practice ends immediately once every target is caught")
 	check(game.stage.profile.resource_name=="c00lkidd" and get_nodes_in_group("survivor_target").is_empty(),"return keeps role selection and cleans encounter")
 	quit(failures)

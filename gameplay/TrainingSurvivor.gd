@@ -55,4 +55,4 @@ func _physics_process(delta: float):
 		controls.stick = Vector2(direction.x,direction.z)
 		controls.fast = brain.running
 	super._physics_process(delta)
-	badge.visible = alive and not condition.is_invisible()
+	badge.visible = alive and not condition.is_invisible() and (not "trick_left" in ability or ability.trick_left <= 0)

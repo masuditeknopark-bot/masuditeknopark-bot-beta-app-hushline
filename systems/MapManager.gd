@@ -6,6 +6,7 @@ signal practice_cleared
 const View := preload("res://systems/FighterView.gd")
 const Arenas := preload("res://maps/Arenas.gd")
 var arena_index := 0
+var local_skin := 0
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const DefaultController := preload("res://gameplay/PlayerController.gd")
 const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
@@ -17,6 +18,7 @@ const SurvivalHud := preload("res://UI/SurvivalHud.gd")
 
 var objectives := preload("res://gameplay/RelayObjectives.gd").new()
 var round_state
+var night := false
 
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
@@ -41,17 +43,18 @@ func _ready():
 	if killer:
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
-		for point in GlassHouse.PRACTICE_TARGETS:
+		for point in GlassHouse.MULTIPLAYER_SPAWNS:
 			spawn_survivor(point,routes,player,true)
 	else:
 		player = DefaultController.new()
 	player.profile = profile
 	player.show_reveals = killer
 	player.controls = hud
-	player.position = GlassHouse.SURVIVOR_SPAWN
+	player.position = GlassHouse.HUNTER_SPAWN if killer else GlassHouse.SURVIVOR_SPAWN
 	player.collision_layer = 2
 	player.collision_mask = 3
 	add_child(player)
+	player.avatar.apply_skin(local_skin)
 	hud.turned.connect(player.look)
 	if killer:
 		survival_hud.show_remaining_targets(remaining_targets)
@@ -68,8 +71,12 @@ func _physics_process(delta: float):
 func _process(_delta: float):
 	if is_instance_valid(player):
 		View.show_local(player,survival_hud)
-		if is_instance_valid(hunter):
-			View.local_marks(player,[hunter]+allies)
+		if round_state != null:
+			var killer = hunter if is_instance_valid(hunter) else player
+			night = arena_index == 1 and round_state.elapsed >= 90.0
+			survival_hud.banner.text = round_state.banner(killer.profile.resource_name)
+			var opponents: Array = [hunter]+allies if is_instance_valid(hunter) else get_tree().get_nodes_in_group("survivor_target")
+			View.local_marks(player,opponents,round_state.lms_reveal_left > 0)
 
 func start_survival(routes: RefCounted):
 	var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())

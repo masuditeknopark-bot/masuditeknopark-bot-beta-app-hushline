@@ -175,7 +175,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		1,2:
 			plant(slot == 2,forward)
 		3:
-			grabbed = Combat.melee_target(self,forward,INF,"survivor_target",INF)
+			grabbed = Combat.melee_target(self,forward,18.0)
 			if grabbed:
 				grab_heading = forward
 				grab_left = HOLD_SECONDS
@@ -287,6 +287,10 @@ func set_golem(active: bool):
 		timers = azure_timers
 		timers[4] = 2.5
 	golem = active
+	condition.stun_immune = active
+	if active:
+		condition.stun_left = 0.0
+		condition.pending_slow = 0.0
 	windups = golem_windups if active else profile.get_meta("windups")
 	stamina = golem_stamina if active else azure_stamina
 	avatar.set_golem(active)
@@ -335,4 +339,4 @@ func choose_azure_skill(distance: float, visible_target: bool) -> int:
 		return 1
 	if visible_target and distance < Plant.VINE_RADIUS and vines.size()<3 and timers[2]<=0:
 		return 2
-	return 3 if visible_target and timers[3]<=0 else -1
+	return 3 if visible_target and distance<=18 and timers[3]<=0 else -1

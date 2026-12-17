@@ -80,6 +80,9 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 			zombie.routes = routes
 			zombie.position = remains.pop_front()
 			get_parent().add_child(zombie)
+		5:
+			for survivor in get_tree().get_nodes_in_group("survivor_target"):
+				survivor.reveal(profile.get_meta("reveal_duration"))
 		_:
 			return super.perform_skill(slot,forward)
 	return true

@@ -80,7 +80,7 @@ func swing_progress() -> float:
 
 func damage_dash_contacts(start: Vector3):
 	var end := global_position+dash_heading*.09
-	for target in Combat.line_targets(self,start,end,.50):
+	for target in Combat.line_targets(self,start,end,float(profile.get_meta("dash_radius",.50))):
 		var offset := target.global_position-start
 		var id := target.get_instance_id()
 		if offset.dot(dash_heading) < -.15 or dash_victims.has(id):
@@ -88,7 +88,7 @@ func damage_dash_contacts(start: Vector3):
 		dash_victims[id] = true
 		target.health.damage(profile.get_meta("dash_damage"))
 		target.health.ignite(profile.get_meta("burn_duration"),profile.get_meta("dash_burn_damage"))
-	for decoy in Combat.line_targets(self,start,end,.50,"survivor_decoy"):
+	for decoy in Combat.line_targets(self,start,end,float(profile.get_meta("dash_radius",.50)),"survivor_decoy"):
 		decoy.queue_free()
 
 func resolve_swing():
@@ -142,7 +142,4 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 				courier.position = position+offset
 				courier.routes = routes
 				get_parent().add_child(courier)
-		3:
-			for survivor in get_tree().get_nodes_in_group("survivor_target"):
-				survivor.reveal(profile.get_meta("reveal_duration"))
 	return true

@@ -1,17 +1,17 @@
-# Hushline · SOMEONE ARIVE! · 0.1.16 beta
+# Hushline · SOMEONE ARIVE! · 0.1.17 beta
 
 Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 160 × 132 m (10× luas prototipe 48 × 44 m) dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 Jalur keliling menghubungkan rumah kaca utara dan gudang peralatan dengan area lama. Dinding berbentuk L, peti, bak tanaman, dan pohon memberi perlindungan dan beberapa jalur memutar.
 
 ## Mainkan
 
-Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.16-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.17-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde tim dimulai pada **03:25**. Saat tinggal satu survivor melawan killer, timer langsung menjadi **01:29**, termasuk bila survivor lain terputus. Mode solo survivor dimulai dengan tiga survivor bot dan satu killer bot. Di semua mode, eliminasi menambah **35 detik** bila masih ada minimal dua survivor. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
-- Geser joystick kiri untuk bergerak dan geser bagian layar yang kosong untuk mengarahkan kamera. Ketuk tombol lari, jongkok, Shift Lock atau skill di layar. Di desktop gunakan WASD, mouse, Shift, Ctrl dan V. Skill survivor memakai Q, G, E, R. Skill killer memakai angka 1–4 untuk c00lkidd dan 1–5 untuk 1x1x1x1.
+- Geser joystick kiri untuk bergerak dan geser bagian layar yang kosong untuk mengarahkan kamera. Ketuk tombol lari, jongkok, Shift Lock atau skill di layar. Di desktop gunakan WASD, mouse, Shift, Ctrl dan V. Skill survivor memakai Q, G, E, R. Skill killer memakai angka 1–3 untuk c00lkidd dan 1–6 untuk 1x1x1x1.
 - Grafis Hemat memakai resolusi 3D 75%, tanpa bayangan dinamis, maksimal 30 FPS. Grafis Tinggi memakai resolusi penuh dan bayangan, maksimal 60 FPS. Grafis Ultra menambah bayangan lampu di paviliun, bloom, dan pantulan di lantai dengan batas 60 FPS. Jendela interpolasi jaringan sekitar 75 ms meratakan pergerakan saat paket datang tidak teratur. Joystick menyaring gerak kecil di titik tengah.
-- Stamina dasar 100, kecuali Caretaker 145. Sprint menghabiskan 20 per detik. Stamina pulih 18 per detik setelah jeda 0,8 detik. Setelah kehabisan stamina, tunggu hingga mencapai 25.
+- Stamina dasar 100, kecuali Caretaker 145. Sprint penuh bertahan 9,9 detik. Stamina pulih penuh dari kosong dalam 6,0999 detik setelah berhenti sprint.
 
 ## Kemampuan
 
@@ -20,15 +20,15 @@ Waktu persiapan dan cooldown di tabel dalam detik. Selama persiapan, kecepatan g
 | Karakter | Skill | Persiapan | Cooldown | Efek |
 |---|---|---:|---:|---|
 | 1x1x1x1 | Slash | 1 | 1,2 | 25 damage, glitch 0,1 detik hanya pada survivor yang kena. Bisa menghancurkan portal atau melukai zombie. |
-| 1x1x1x1 | Mass Infection | 1,999 | 18 | Gelombang selebar 11,7 m, 35 damage per target. Menembus dinding dan terus melaju hingga keluar arena. |
+| 1x1x1x1 | Mass Infection | 1,999 | 18 | Gelombang selebar 3,9 m, 35 damage per target. Menembus dinding dan terus melaju hingga keluar arena. |
 | 1x1x1x1 | Entaglement | 1 | 15 | Jalur selebar 11,2 m (8×) tanpa batas jarak, menembus penghalang. Target terdekat menerima 10 damage dan ditarik 2/3 jarak awal, dengan titik akhir aman. |
 | 1x1x1x1 | Portal4 | 0 | 3 | Pasang hingga empat portal permanen per ronde. Keluar lalu masuk kembali untuk berpindah ke portal lain secara acak. |
 | 1x1x1x1 | Entity4 | 0 | 0 | Setiap survivor yang gugur memberi satu kesempatan membangkitkan zombie di titik kematiannya. |
 | c00lkidd | Tag | 0,1 | 0,9 | 20 damage pada target dekat di depan. |
-| c00lkidd | Overdrive | 1 | 15 | Dash 8× kecepatan lari selama 0,5 detik (26,4 m tanpa halangan). Setiap target terkena sekali, 35 damage dan api III selama 5 detik. |
+| c00lkidd | Overdrive | 1,25 | 15 | Dash 8× kecepatan lari selama 0,5 detik (26,4 m tanpa halangan). Setiap target terkena sekali, 35 damage dan api III selama 5 detik. |
 | c00lkidd | Pizza Delivery | 1,5 | 30 | Dua minion dari sisi kiri dan kanan mengejar survivor terdekat dengan kecepatan 5,4 m/s. Masing-masing memberi 5 damage dan api II selama 5 detik. |
-| c00lkidd | Sinyal | 0 | 22 | Skill keempat lama tetap tersedia. Menyorot survivor selama 9 detik. |
-| Caretaker | Medicated | 2,1 | 17,5 | Lempar ramuan hingga 4,5 m. Kubah radius 6 m memulihkan 5 HP per denyut, lima kali, bagi survivor di dalamnya. |
+| 1x1x1x1 | Unstable Eye | 0 | 22 | Menyorot survivor selama 9 detik. |
+| Caretaker | Medicated | 2,1 | 17,5 | Lempar ramuan hingga 4,5 m. Kubah radius 8 m memulihkan 5 HP per denyut, lima kali, bagi survivor di dalamnya. |
 | Caretaker | Monitor | 0,002 | 7,5 | Selama 3 detik hanya pengguna yang melihat sorotan semua pemain lain. |
 | Caretaker | Slice | 1,1 | 20 | Serangan melingkar radius 4 m memberi stun 3,1 detik dan efek gelap dengan vignette 6 detik. |
 | Noob | Trick | 0 | 15,5 | Dua klon berlari terpisah selama 5,999 detik atau hingga terkena serangan. |
@@ -37,7 +37,7 @@ Waktu persiapan dan cooldown di tabel dalam detik. Selama persiapan, kecepatan g
 | Noob | Hear | 0 | 0 | Sorot pemain lain terdekat dalam 20 m. Gerak menjadi 1/5. Tekan lagi untuk berhenti. |
 | Soldier | Stab | 0,9999 | 30 | Stun 2,99 detik diikuti kecepatan killer 1/10 selama 3 detik. Jika meleset, kecepatan Soldier menjadi 1/2 selama 2 detik. |
 | Soldier | Behead | 1 | 30 | Stun 4 detik dan buta 4,01 detik. |
-| Soldier | Shot! | 5 | 50 | Tanpa batas jangkauan, terhalang dinding. Stun 6 detik hingga 5 m, 4 detik hingga 10 m, lalu 2 detik untuk jarak lebih jauh. |
+| Soldier | Shot! | 4 | 55 | Tanpa batas jangkauan, terhalang dinding. Stun 6 detik hingga 5 m, 4 detik hingga 10 m, lalu 2 detik untuk jarak lebih jauh. |
 | Soldier | Pray | 2 | 40 | Satu hasil acak. Peluang mati tepat 1 dari 1.000.000 (0,0001%). |
 
 Caretaker memiliki 90 HP. Noob dan Soldier memiliki 100 HP. Api II dan III memberi 2 dan 3 damage per detik. Api baru menyegarkan durasi. Pray membagi sisa peluang secara merata antara pemulihan 30 HP, perlindungan (damage ×0,5), kecepatan ×1,5, Ice Strike (+1 detik stun), sorotan bagi killer, kelemahan (damage ×1,5), kecepatan ×0,5, dan pendarahan 2 HP per detik. Efek berjangka Pray berlangsung 10 detik.
@@ -85,10 +85,12 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 16 agar instalasi 0.1.15 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.16 beta. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 17 agar instalasi 0.1.16 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.17 beta. Simpan kunci penandatanganan di luar Git.
 
-Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 27 m lewat pandangan dan 13,5 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
+Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 6,75 m lewat pandangan dan 3,375 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor sejauh 18 m dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
 
 Pilih Glass House, Dark Forest, atau Abandoned Facility di lobi. Host memakai pilihan map yang sama untuk semua pemain. Survivor dapat mengaktifkan tiga relai opsional. Dekati tiap relai selama empat detik untuk mengurangi waktu ronde 12 detik. Tombol Info Ability menampilkan fungsi skill dan cooldown karakter terpilih.
 
 Setelah stun berakhir, karakter kebal terhadap stun baru selama dua detik. Serangan selama stun aktif tidak memperpanjang durasinya. Pose sempoyongan tampil di arena dan ikut disinkronkan ke klien.
+
+Saat ronde dimulai, banner menyebut nama killer. Last Man Standing menampilkan banner dan memberi sorotan timbal balik selama 6,7 detik. Dark Forest beralih ke malam setelah 90 detik permainan. Pilih skin Asli, Es, atau Senja di lobi dan coba emote Lambaian pada karakter yang dipilih. Golem kebal stun selama bentuknya aktif.
