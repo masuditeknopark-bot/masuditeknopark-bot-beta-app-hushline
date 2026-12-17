@@ -6,6 +6,8 @@ signal glitch_for(peer_id: int, duration: float, coverage: float)
 
 const View := preload("res://systems/FighterView.gd")
 const Hunter := preload("res://gameplay/KillerBrain.gd")
+const Arenas := preload("res://maps/Arenas.gd")
+var arena_index := 0
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const Routes := preload("res://maps/ArenaRoutes.gd")
 const Fighter := preload("res://gameplay/PlayerController.gd")
@@ -35,10 +37,12 @@ var pivot: Node3D
 var camera_anchor: Node3D
 var killer_won := false
 var hunter_brain
+var objectives := preload("res://gameplay/RelayObjectives.gd").new()
 var last_tick := -1
 
 func _ready():
-	var map := GlassHouse.new()
+	add_child(objectives)
+	var map: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(map)
 	add_child(layer)
 	layer.add_child(hud)
@@ -168,7 +172,7 @@ func _process(_delta: float):
 		for replica in replicas.values():
 			replica.advance(_delta)
 		for effect in effects.values():
-			if effect.has_method("animate"):
+			if is_instance_valid(effect) and effect.has_method("animate"):
 				effect.animate(6.3,_delta)
 		if not replicas.has(local_peer):
 			return
@@ -180,6 +184,13 @@ func _process(_delta: float):
 func _physics_process(delta: float):
 	if not authoritative or round_state.ended:
 		return
+	var survivors: Array = []
+	for id in fighters:
+		if id > 0 and id != killer_peer:
+			survivors.append(fighters[id])
+	objectives.step(delta,survivors,round_state)
+	if view_active and local_peer != killer_peer:
+		stats.objective.text = objectives.caption()
 	for id in idle_inputs:
 		idle_inputs[id] += delta
 		if idle_inputs[id] > .35 and fighters.has(id):
@@ -228,6 +239,11 @@ func queue_ability(sender: int, slot: int, yaw: float):
 func on_depleted(id: int):
 	if round_state.ended:
 		return
+	var victim = fighters[id]
+	var doll := preload("res://gameplay/SurvivorRagdoll.gd").spawn(self,victim.profile,victim.avatar.global_transform)
+	doll.add_to_group("network_effect")
+	doll.set_meta("effect","ragdoll")
+	doll.set_meta("profile_index",roles[id])
 	var killer = fighters[killer_peer]
 	if killer.has_method("record_death"):
 		killer.record_death(fighters[id].position)
@@ -277,7 +293,7 @@ func world_effects() -> Array:
 	var rows: Array = []
 	for node in get_tree().get_nodes_in_group("network_effect"):
 		if is_ancestor_of(node) and not node.is_queued_for_deletion():
-			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else 0])
+			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else node.get_meta("profile_index",0)])
 	return rows
 
 func snapshot_for(id: int) -> Array:
@@ -307,7 +323,7 @@ func snapshot_for(id: int) -> Array:
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
 		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
-		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray()]
+		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption()]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
@@ -343,6 +359,8 @@ func apply_snapshot(state: Array, effect_rows: Array):
 		hud.show_cooldowns(state[4])
 		hud.show_portals(state[8])
 	else:
+		if state.size()>19:
+			stats.objective.text = state[19]
 		stats.show_health(state[3],profile.get_meta("hp",100))
 		View.survivor_cooldowns(hud,state[4])
 
@@ -353,7 +371,9 @@ func apply_effects(rows: Array):
 		active[id] = true
 		if not effects.has(id):
 			var effect: Node3D
-			if row[1] == "decoy":
+			if row[1] == "ragdoll":
+				effect = preload("res://gameplay/SurvivorRagdoll.gd").spawn(self,Roster.PROFILES[row[3]],row[2])
+			elif row[1] == "decoy":
 				var profile: Resource = Roster.PROFILES[0]
 				effect = load(profile.get_meta("model")).new()
 				add_child(effect)
@@ -365,10 +385,12 @@ func apply_effects(rows: Array):
 				effect = Visuals.build(row[1])
 				add_child(effect)
 			effects[id] = effect
-		effects[id].global_transform = row[2]
+		if row[1] != "ragdoll":
+			effects[id].global_transform = row[2]
 		if row[1] == "zombie":
 			effects[id].set_hp(row[3])
 	for id in effects.keys():
 		if not active.has(id):
-			effects[id].queue_free()
+			if is_instance_valid(effects[id]):
+				effects[id].queue_free()
 			effects.erase(id)

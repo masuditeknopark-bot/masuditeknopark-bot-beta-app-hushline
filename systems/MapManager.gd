@@ -4,6 +4,8 @@ signal survivor_eliminated(is_local: bool)
 signal practice_cleared
 
 const View := preload("res://systems/FighterView.gd")
+const Arenas := preload("res://maps/Arenas.gd")
+var arena_index := 0
 const GlassHouse := preload("res://maps/GlassHouse.gd")
 const DefaultController := preload("res://gameplay/PlayerController.gd")
 const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
@@ -12,6 +14,9 @@ const Hunter := preload("res://gameplay/KillerBrain.gd")
 const Roster := preload("res://characters/Roster.gd")
 const RemoteInput := preload("res://multiplayer/RemoteInput.gd")
 const SurvivalHud := preload("res://UI/SurvivalHud.gd")
+
+var objectives := preload("res://gameplay/RelayObjectives.gd").new()
+var round_state
 
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
@@ -24,7 +29,8 @@ var remaining_targets := 0
 var hud := preload("res://UI/Touch.gd").new()
 
 func _ready():
-	var arena := GlassHouse.new()
+	add_child(objectives)
+	var arena: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(arena)
 	var routes := ArenaRoutes.new(arena)
 	var layer := CanvasLayer.new()
@@ -53,6 +59,11 @@ func _ready():
 		start_survival(routes)
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _physics_process(delta: float):
+	if is_instance_valid(hunter):
+		objectives.step(delta,[player],round_state)
+		survival_hud.objective.text = objectives.caption()
 
 func _process(_delta: float):
 	if is_instance_valid(player):
@@ -99,6 +110,11 @@ func spawn_survivor(point: Vector3, routes: RefCounted, threat: Node3D, show_rev
 	return survivor
 
 func on_target_eliminated(survivor):
+	var death := preload("res://gameplay/SurvivorRagdoll.gd")
+	death.spawn(self,survivor.profile,survivor.avatar.global_transform)
+	if survivor == player:
+		survivor.eliminate()
+		death.red_screen(get_viewport())
 	var killer = hunter if is_instance_valid(hunter) else player
 	if killer.has_method("record_death"):
 		killer.record_death(survivor.position)

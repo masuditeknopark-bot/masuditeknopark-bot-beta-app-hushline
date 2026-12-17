@@ -42,12 +42,21 @@ func _ready():
 		block(Vector3(side*SIZE.x*.5,2.44,0),Vector3(.66,.09,SIZE.y),"779995",false)
 		block(Vector3(0,2.44,side*SIZE.y*.5),Vector3(SIZE.x,.09,.66),"779995",false)
 
+	build_layout()
+	for point in preload("res://gameplay/RelayObjectives.gd").POINTS:
+		block(point+Vector3.UP*.48,Vector3(.75,.96,.55),"2f4249")
+		block(point+Vector3.UP*.99,Vector3(.78,.1,.59),"6ae5ff",false,true)
+		signboard(point+Vector3.UP*1.45,"RELAI")
+		lamp(point+Vector3.UP*1.1,"6ae5ff",4.5)
+
+func build_layout():
 	pavilion(Vector3(-10,0,-5),Vector2(9,10),"PAVILIUN BARAT")
 	pavilion(Vector3(11,0,-12),Vector2(10,8),"PAVILIUN UTARA")
 	service_deck()
 	build_yard()
 	build_annexes()
 	build_outer_grounds()
+	build_pump_yard()
 
 func glass(center: Vector3,size: Vector3):
 	var pane := block(center,size,"83bfc3")
@@ -304,3 +313,9 @@ func build_outer_grounds():
 		tree(Vector3(75*side,0,-46),1.35)
 		tree(Vector3(75*side,0,46),1.35)
 		beacon(Vector3(71*side,0,0),"ffb466")
+
+func build_pump_yard():
+	pavilion(Vector3(-58,0,53),Vector2(10,8),"STASIUN POMPA")
+	for point in [Vector3(-54,0,44),Vector3(-61,0,36),Vector3(-45,0,54)]:
+		cover(point,point.x < -55)
+		supply_crate(point+Vector3(1,0,-2.5))

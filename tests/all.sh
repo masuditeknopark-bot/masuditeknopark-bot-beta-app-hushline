@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
-for suite in phase1 dummy killer survivors glass_house map_expansion abilities rework bots interpolation azure_status azure_match network public; do
+for suite in phase1 dummy killer survivors glass_house map_expansion abilities rework bots interpolation azure_status azure_match round_features network public; do
   echo "Running $suite"
   case "$suite" in
     network|public) cmd=(bash "tests/$suite.sh") ;;

@@ -1,0 +1,28 @@
+extends Node
+
+const POINTS := [Vector3(-67,0,45),Vector3(55,0,46),Vector3(4,0,-60)]
+const HOLD := 4.0
+var progress := [0.0,0.0,0.0]
+var repaired := 0
+
+func step(delta: float, survivors: Array, round_state):
+	if round_state == null or round_state.ended:
+		return
+	for i in POINTS.size():
+		if progress[i] >= HOLD:
+			continue
+		var nearby := survivors.any(func(actor): return actor.alive and actor.global_position.distance_to(POINTS[i])<1.65)
+		if nearby:
+			progress[i] = minf(HOLD,progress[i]+delta)
+			if progress[i] >= HOLD:
+				repaired += 1
+				round_state.time_left = maxf(1.0,round_state.time_left-12.0)
+
+func caption() -> String:
+	if repaired == POINTS.size():
+		return "Relai 3/3 aktif"
+	var nearest_completion := 0.0
+	for amount in progress:
+		if amount < HOLD:
+			nearest_completion = maxf(nearest_completion,amount)
+	return "Relai %d/3  ·  Tetap dekat 4 dtk  ·  %d%%" % [repaired,roundi(100.0*nearest_completion/HOLD)]

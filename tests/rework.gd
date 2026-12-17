@@ -40,7 +40,7 @@ func run():
 	await advance(12)
 	check(stage.hud.shiftlock and soldier.boom.position.x>.6 and is_equal_approx(soldier.avatar.rotation.y,1.0+PI),"shift lock offsets camera and faces aim without moving")
 	var gauge := preload("res://systems/Stamina.gd").new()
-	for i in 255:
+	for i in 305:
 		gauge.step(1.0/60.0,true,false)
 	check(gauge.exhausted and gauge.current<.01 and not gauge.step(.1,true,false),"sprint stops when stamina runs out")
 	for i in 140:

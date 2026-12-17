@@ -9,7 +9,7 @@ func step(delta: float, requested: bool, boosted: bool) -> bool:
 	if boosted:
 		return requested
 	if requested and not exhausted:
-		current = maxf(0,current-24.0*delta)
+		current = maxf(0,current-20.0*delta)
 		recovery_delay = .8
 		exhausted = current <= .00001
 		return not exhausted

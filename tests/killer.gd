@@ -126,8 +126,8 @@ func run():
 	var couriers := get_nodes_in_group("network_effect")
 	check(couriers.size()==2 and couriers[0].position.z>player.position.z+.9 and couriers[1].position.z<player.position.z-.9,"Pizza Delivery summons a minion on each side relative to aim")
 
-	check(couriers.size()==2 and couriers.all(func(courier): return is_equal_approx(courier.pace,9.0)),
-		"couriers pursue at twice their previous pace")
+	check(couriers.size()==2 and couriers.all(func(courier): return is_equal_approx(courier.pace,5.4)),
+		"couriers pursue at uses 1.2 times base speed")
 
 	var started := 0
 	for i in 700:

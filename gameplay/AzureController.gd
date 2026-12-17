@@ -52,14 +52,15 @@ func display_cooldowns() -> PackedFloat32Array:
 func add_oblation(amount: float):
 	oblation += amount
 
-func damage_survivor(target, amount: int):
+func damage_survivor(target, amount: int) -> bool:
 	var before: int = target.health.current
 	target.health.damage(amount)
 	if before > 0 and target.health.current == 0:
 		add_oblation(5.0)
+	return target.health.current < before
 
-func plant_hit(killed: bool):
-	add_oblation(6.0 if killed else 1.0)
+func plant_hit(killed: bool, vine: bool):
+	add_oblation((1.0 if vine else .2)+(5.0 if killed else 0.0))
 
 func can_throw() -> bool:
 	return grab_left > 0 and is_instance_valid(grabbed) and grabbed.alive
@@ -72,7 +73,6 @@ func entity_status() -> String:
 func cast_skill(slot: int):
 	if can_throw():
 		if slot == 0 and not condition.is_stunned():
-			add_oblation(.5)
 			finish_grab(Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y))
 		return
 	if slot < 0 or slot >= timers.size() or casting >= 0 or condition.is_stunned() or timers[slot] > .00001:
@@ -153,14 +153,12 @@ func swing_progress() -> float:
 	return minf(.5,(HOLD_SECONDS-grab_left)*2) if can_throw() else super.swing_progress()
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
-	if slot == 0:
-		add_oblation(.5)
 	if golem:
 		match slot:
 			0:
 				var target = Combat.melee_target(self,forward,2.55)
-				if target:
-					damage_survivor(target,26+target.condition.atropa.size())
+				if target and damage_survivor(target,26+target.condition.atropa.size()):
+					add_oblation(.5)
 				swing_heading = forward
 				swing_left = SWING_RECOVERY
 			1: bloom()
@@ -200,7 +198,8 @@ func perforate():
 			continue
 		strike_hits[target] = true
 		var stacks: int = target.condition.consume_atropa()
-		damage_survivor(target,22+stacks)
+		if damage_survivor(target,22+stacks):
+			add_oblation(.5)
 	for vine in vines:
 		if vine.global_position.distance_to(global_position) <= 3.5:
 			vine.trigger()
@@ -216,7 +215,7 @@ func plant(vine: bool, forward: Vector3):
 		return
 	var node := Plant.new()
 	node.vine = vine
-	node.hit.connect(plant_hit)
+	node.hit.connect(plant_hit.bind(vine))
 	get_parent().add_child(node)
 	node.global_position = hit.position
 	var plants := vines if vine else bulbs
@@ -239,7 +238,8 @@ func finish_grab(forward: Vector3):
 	target.move_and_collide(forward*3.6)
 	target.reset_physics_interpolation()
 	var landing := target.global_position
-	damage_survivor(target,20)
+	if damage_survivor(target,20):
+		add_oblation(.5)
 	for other in get_tree().get_nodes_in_group("survivor_target"):
 		if other != target and landing.distance_to(other.global_position)<=2.4 and Combat.clear_path(get_world_3d(),landing,other.global_position):
 			damage_survivor(other,4)

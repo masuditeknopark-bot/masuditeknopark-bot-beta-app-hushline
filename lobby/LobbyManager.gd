@@ -7,6 +7,10 @@ var status := Label.new()
 var sun := DirectionalLight3D.new()
 var stage
 var menu := CanvasLayer.new()
+const Arenas := preload("res://maps/Arenas.gd")
+var map_picker := OptionButton.new()
+var ability_info := Button.new()
+var guide := preload("res://UI/AbilityGuide.gd").new()
 var quality := Button.new()
 var quality_level := -1
 var environment := Environment.new()
@@ -48,6 +52,8 @@ func _ready():
 	add_child(sun)
 	add_child(menu)
 	build_menu()
+	add_child(guide)
+	ability_info.pressed.connect(func(): guide.open_for(selection,profiles[selection]))
 	play.pressed.connect(enter_arena)
 	multiplayer_button.text = "Multiplayer"
 	multiplayer_button.pressed.connect(open_network)
@@ -97,11 +103,16 @@ void fragment() {
 	status.custom_minimum_size.y = 26
 	status.add_theme_font_size_override("font_size",19)
 	status.modulate = Color("ffa68b")
-	for button in [play,multiplayer_button,quality]:
+	for button in [play,multiplayer_button,quality,ability_info]:
 		box.add_child(button)
 		stylize(button)
-		button.custom_minimum_size = Vector2(448,77 if button==play else 68)
+		button.custom_minimum_size = Vector2(448,77 if button==play else 52)
 		button.add_theme_font_size_override("font_size",23 if button==quality else 25)
+	ability_info.text = "Info Ability"
+	for title in Arenas.NAMES:
+		map_picker.add_item(title)
+	box.add_child(map_picker)
+	map_picker.custom_minimum_size.y = 44
 	var carousel := VBoxContainer.new()
 	menu.add_child(carousel)
 	carousel.anchor_left = preload("res://lobby/Platform.gd").STAGE_X
@@ -189,6 +200,7 @@ func open_network():
 	if active or (round_state != null and not round_state.ended):
 		return
 	menu.hide()
+	network.arena_index = map_picker.selected
 	network.open(selection)
 
 func enter_arena():
@@ -204,6 +216,8 @@ func enter_arena():
 	stage.queue_free()
 	var arena := preload("res://systems/MapManager.gd").new()
 	arena.profile = profiles[selection]
+	arena.round_state = round_state
+	arena.arena_index = map_picker.selected
 	arena.hunter_profile_index = practice_killer_override
 	stage = arena
 	add_child(arena)
@@ -229,7 +243,10 @@ func on_round_finished():
 			status.text = "Semua Target Tertangkap"
 		else:
 			status.text = "Waktu Latihan Habis"
-		show_lobby.call_deferred()
+		if stage.player.health.current == 0:
+			get_tree().create_timer(3.0).timeout.connect(show_lobby)
+		else:
+			show_lobby.call_deferred()
 	round_state.queue_free()
 	round_state = null
 

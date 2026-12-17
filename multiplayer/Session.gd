@@ -34,6 +34,7 @@ var countdown := 0.0
 var killer_id := SERVER
 var killer_profile := 1
 var stage: Node3D
+var arena_index := 0
 var epoch := 0
 var snapshot_left := 0.0
 var shown_seconds := 0
@@ -377,7 +378,7 @@ func start_match():
 	open_match(roles,killer_id)
 	for id in members:
 		if guest_connected(id):
-			begin_round.rpc_id(id,epoch,roles,killer_id)
+			begin_round.rpc_id(id,epoch,roles,killer_id,arena_index)
 
 func open_match(roles: Dictionary, selected_killer: int):
 	local_eliminated = false
@@ -387,6 +388,7 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.authoritative = host
 	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
+	match_stage.arena_index = arena_index
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
 	add_child(match_stage)
@@ -406,6 +408,7 @@ func on_eliminated(id: int):
 		notify_elimination.rpc_id(id,epoch)
 
 func local_elimination():
+	preload("res://gameplay/SurvivorRagdoll.gd").red_screen(get_viewport())
 	local_eliminated = true
 	stage.conceal_view()
 	arena_visible.emit(false)
@@ -510,10 +513,11 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 	update_room(message)
 
 @rpc("authority","call_remote","reliable")
-func begin_round(id: int, roles: Dictionary, selected_killer: int):
+func begin_round(id: int, roles: Dictionary, selected_killer: int, selected_arena: int):
 	if is_instance_valid(stage) or not roles.has(multiplayer.get_unique_id()):
 		return
 	epoch = id
+	arena_index = clampi(selected_arena,0,2)
 	open_match(roles,selected_killer)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)

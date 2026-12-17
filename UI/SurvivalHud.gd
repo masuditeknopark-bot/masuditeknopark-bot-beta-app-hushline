@@ -1,5 +1,6 @@
 extends Control
 
+var objective := Label.new()
 var timer := Label.new()
 var hp := Label.new()
 var condition_label := Label.new()
@@ -37,7 +38,7 @@ void fragment() {
 	header.offset_right = 270
 	header.offset_top = 14
 	header.add_theme_constant_override("separation",3)
-	for label in [timer,hp,condition_label,effects_label]:
+	for label in [timer,hp,condition_label,effects_label,objective]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_outline_color",Color("080910"))
 		label.add_theme_constant_override("outline_size",7)

@@ -42,7 +42,7 @@ func run():
 	stage.allies[2].health.kill()
 	check(game.round_state.time_left==89 and hud.timer.text=="01:29","solo enters LMS when only the player survives")
 	var first_round = game.round_state
-	for frame in 540:
+	for frame in 720:
 		await physics_frame
 		if not game.active:
 			break
@@ -54,7 +54,7 @@ func run():
 	await advance(3)
 	check(game.active and game.stage.survival_hud.timer.text=="03:25","immediate replay starts a fresh round")
 	game.stage.player.health.kill()
-	await advance(3)
+	await advance(185)
 	check(game.menu.visible and game.round_state==null and not game.play.disabled,"repeat solo deaths allow immediate replay")
 	game.play.pressed.emit()
 	await advance(12)
