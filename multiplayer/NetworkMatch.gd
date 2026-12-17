@@ -293,7 +293,7 @@ func snapshot_for(id: int) -> Array:
 			attack_pose = actor.ability.attack_pose()
 		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
-			marks.has(actor),actor.condition.is_invisible()])
+			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
@@ -301,7 +301,8 @@ func snapshot_for(id: int) -> Array:
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
-		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames()]
+		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
+		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray()]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
@@ -326,7 +327,9 @@ func apply_snapshot(state: Array, effect_rows: Array):
 	stats.show_clock(state[1])
 	stats.show_status(state[5],state[6],state[7],state[11])
 	var profile: Resource = Roster.PROFILES[roles[local_peer]]
-	stats.show_stamina(state[9],state[10],profile.get_meta("stamina",100.0))
+	stats.show_stamina(state[9],state[10],state[17] if state.size()>17 else profile.get_meta("stamina",100.0))
+	if state.size()>18 and not state[18].is_empty() and hud.killer_labels != state[18]:
+		hud.configure_killer(state[18])
 	var labels: PackedStringArray = hud.killer_labels if local_peer == killer_peer else hud.survivor_labels
 	var slot: int = state[13]
 	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15])

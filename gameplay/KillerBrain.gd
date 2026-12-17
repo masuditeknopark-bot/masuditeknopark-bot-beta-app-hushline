@@ -82,6 +82,11 @@ func _physics_process(delta: float):
 	actor.controls.fast = distance>3.1 and distance<19
 	if actor.casting >= 0 or actor.dash_left > 0:
 		return
+	if skills_enabled and actor.has_method("choose_azure_skill"):
+		var slot: int = actor.choose_azure_skill(distance,visible_target)
+		if slot >= 0:
+			actor.controls.killer_requests.append(slot)
+		return
 	if skills_enabled and actor.has_method("record_death") and not actor.remains.is_empty():
 		actor.controls.killer_requests.append(4)
 	if visible_target and distance<2.35:

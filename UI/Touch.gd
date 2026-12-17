@@ -182,6 +182,8 @@ func _draw():
 	for i in survivor_labels.size():
 		_skill(i,survivor_labels[i],OS.get_keycode_string(HOTKEYS[i]),cooldowns[i])
 	for i in killer_labels.size():
+		if killer_labels[i].is_empty():
+			continue
 		_skill(i,killer_labels[i],str(i+1),killer_cd[i])
 	for i in (2 if can_crouch else 1):
 		var p := size-Vector2(118+i*163,123)

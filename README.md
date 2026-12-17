@@ -1,11 +1,11 @@
-# Hushline · SOMEONE ARIVE! · 0.1.10 beta
+# Hushline · SOMEONE ARIVE! · 0.1.11 beta
 
 Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 160 × 132 m (10× luas prototipe 48 × 44 m) dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 Jalur keliling menghubungkan rumah kaca utara dan gudang peralatan dengan area lama. Dinding berbentuk L, peti, bak tanaman, dan pohon memberi perlindungan dan beberapa jalur memutar.
 
 ## Mainkan
 
-Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.10-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [halaman rilis](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/releases/tag/v0.1.11-beta) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde tim dimulai pada **03:25**. Saat tinggal satu survivor melawan killer, timer langsung menjadi **01:29**, termasuk bila survivor lain terputus. Mode solo survivor dimulai dengan tiga survivor bot dan satu killer bot. Di semua mode, eliminasi menambah **35 detik** bila masih ada minimal dua survivor. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
@@ -83,4 +83,6 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 10 agar instalasi 0.1.9 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.10 beta. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 11 agar instalasi 0.1.10 beta dengan sertifikat yang sama bisa diperbarui ke 0.1.11 beta. Simpan kunci penandatanganan di luar Git.
+
+Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. Perforating mengubah Atropa menjadi Oblation. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.

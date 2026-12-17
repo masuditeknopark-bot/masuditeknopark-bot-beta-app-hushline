@@ -6,10 +6,11 @@ const PROFILES: Array[Resource] = [
 	preload("res://characters/killers/four_dimensional.tres"),
 	preload("res://characters/survivors/swordmaster.tres"),
 	preload("res://characters/survivors/caretaker.tres"),
+	preload("res://characters/killers/azure.tres"),
 ]
 
 const SURVIVORS := [0,3,4]
-const KILLERS := [1,2]
+const KILLERS := [1,2,5]
 
 static func is_killer(index: int) -> bool:
 	return PROFILES[index].has_meta("controller")

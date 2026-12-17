@@ -36,6 +36,8 @@ static func local_marks(viewer, actors: Array):
 static func status(actor) -> String:
 	if actor.has_method("entity_status"):
 		return actor.entity_status()
+	if not actor.condition.atropa.is_empty():
+		return "ATROPA  ×%d" % actor.condition.atropa.size()
 	if not actor.ability:
 		return ""
 	if actor.ability.hearing:
@@ -49,7 +51,8 @@ static func show_local(actor, stats):
 	var label := ""
 	if skill.casting >= 0:
 		var key := "survivor_labels" if actor.ability else "skill_labels"
-		label = actor.profile.get_meta(key)[skill.casting]
+		var labels: PackedStringArray = actor.active_labels() if actor.has_method("active_labels") else actor.profile.get_meta(key)
+		label = labels[skill.casting]
 	var slow: bool = skill.windup_left>0 or actor.condition.slow_left > 0 or (actor.ability != null and actor.ability.hearing)
 	stats.show_status(slow,actor.condition.is_invisible(),actor.health.burn_ticks>0,actor.condition.is_stunned())
 	stats.show_stamina(actor.stamina.current,actor.ability!=null and actor.ability.boost_left>0,actor.stamina.maximum)

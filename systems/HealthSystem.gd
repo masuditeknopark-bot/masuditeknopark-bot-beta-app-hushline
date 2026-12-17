@@ -2,7 +2,9 @@ extends Node
 
 signal changed
 signal depleted
+signal damaged(amount: int)
 
+var invulnerable_left := 0.0
 var maximum := 100
 var current := 100
 var burn_ticks := 0
@@ -14,12 +16,13 @@ var bleed_ticks := 0
 var next_bleed := 0.0
 
 func damage(amount: int):
-	if amount <= 0 or current == 0:
+	if amount <= 0 or current == 0 or invulnerable_left > 0:
 		return
 	if protection_left > .00001:
 		amount = ceili(amount*.5)
 	if weakness_left > .00001:
 		amount = ceili(amount*1.5)
+	damaged.emit(mini(amount,current))
 	if amount >= current:
 		kill()
 	else:
@@ -50,6 +53,7 @@ func bleed(seconds: int):
 		next_bleed = 1.0
 
 func _physics_process(delta: float):
+	invulnerable_left = maxf(0.0,invulnerable_left-delta)
 	protection_left = maxf(0.0,protection_left-delta)
 	weakness_left = maxf(0.0,weakness_left-delta)
 	if bleed_ticks > 0:

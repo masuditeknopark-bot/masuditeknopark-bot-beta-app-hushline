@@ -1,0 +1,88 @@
+extends SceneTree
+
+const Match := preload("res://multiplayer/NetworkMatch.gd")
+var failures := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(value: bool, message: String):
+	if value:
+		print("PASS ",message)
+	else:
+		push_error(message)
+		failures += 1
+
+func frames(count: int):
+	for i in count:
+		await physics_frame
+
+func run():
+	var server := Match.new()
+	server.authoritative = true
+	server.roles = {1:5,2:0}
+	server.local_peer = 0
+	root.add_child(server)
+	var azure = server.fighters[1]
+	var survivor = server.fighters[2]
+	for actor in server.fighters.values():
+		if "ai_enabled" in actor:
+			actor.ai_enabled = false
+	azure.position = Vector3(0,.05,12)
+	survivor.position = Vector3(0,.05,10.1)
+	await frames(12)
+	survivor.condition.add_atropa(3)
+	server.queue_ability(1,0,0.0)
+	await frames(27)
+	check(survivor.health.current==75 and azure.oblation==3 and survivor.condition.atropa.is_empty(),"Perforating converts stacks and hits once")
+	server.queue_ability(1,1,0.0)
+	await frames(56)
+	check(azure.bulbs.size()==1 and survivor.condition.atropa.size()>=1,"authoritative bulb fires and builds Atropa")
+	server.queue_ability(1,2,0.0)
+	await frames(164)
+	check(azure.vines.size()==1 and azure.vines[0].trapped==survivor,"Stigmatize arms and roots the survivor")
+	survivor.health.damage(11)
+	check(azure.vines[0].trapped==null and survivor.condition.haste_left>0,"damage breaks the vine and grants haste")
+	survivor.health.heal(100)
+	server.queue_ability(1,3,0.0)
+	await frames(40)
+	check(azure.grab_left>0 and azure.health.invulnerable_left>.5,"Enstrangle grabs with temporary immunity")
+	var before_throw: Vector3 = survivor.position
+	await frames(35)
+	check(survivor.position.z<before_throw.z-2 and survivor.health.current<=85,"Enstrangle throws and damages the survivor")
+	azure.oblation = 15
+	server.queue_ability(1,4,0.0)
+	await frames(295)
+	check(azure.golem and azure.oblation==0 and azure.stamina.maximum==50,"summon consumes Oblation and enables Golem stamina")
+	var client := Match.new()
+	client.roles = server.roles.duplicate()
+	client.local_peer = 1
+	root.add_child(client)
+	client.apply_snapshot(server.snapshot_for(1),server.world_effects())
+	check(client.replicas[1].golem and client.hud.killer_labels[1]=="BLOOMING" and client.stats.energy.max_value==50,"client applies Golem model, skill labels and stamina")
+	check(client.effects.size()>=3,"client receives plants and parked body")
+	# Move both bodies away from plants to observe Golem damage in isolation.
+	azure.position = Vector3(0,.05,24)
+	survivor.position = Vector3(0,.05,22)
+	survivor.health.heal(100)
+	survivor.condition.consume_atropa()
+	survivor.condition.add_atropa(2)
+	await frames(4)
+	server.queue_ability(1,0,0.0)
+	await frames(3)
+	check(survivor.health.current==72 and survivor.condition.atropa.size()==2,"Pummeling adds damage without consuming Atropa")
+	server.queue_ability(1,1,0.0)
+	await frames(46)
+	check(survivor.health.current<72 and survivor.condition.is_stunned(),"Blooming damages and knocks down nearby survivors")
+	server.queue_ability(1,2,0.0)
+	await frames(4)
+	check(survivor.condition.pending_slow>0 and azure.fissures.size()==1,"Unearthing hits and leaves a slowing fissure")
+	await frames(153)
+	server.queue_ability(1,3,0.0)
+	await frames(4)
+	var paused: float = azure.golem_time
+	await frames(12)
+	check(not azure.golem and is_equal_approx(azure.golem_time,paused),"parked Golem pauses its lifetime")
+	client.apply_snapshot(server.snapshot_for(1),server.world_effects())
+	check(not client.replicas[1].golem and client.hud.killer_labels[0]=="PERFORATING","client restores Azure state after Burrowing")
+	quit(failures)

@@ -114,7 +114,10 @@ func host_case():
 	if not await until(func(): return not is_instance_valid(net.stage) and seen("returned"),"timer winner synchronizes return to room"):
 		return
 	net.panel.killer_button.pressed.emit()
-	net.panel.character_button.pressed.emit()
+	for _attempt in 3:
+		if net.killer_profile == 1:
+			break
+		net.panel.character_button.pressed.emit()
 	net.panel.survivor_button.pressed.emit()
 	check(net.killer_id==id and net.killer_profile==1,"host assigns guest as c00lkidd in rematch")
 	publish("second_room")
