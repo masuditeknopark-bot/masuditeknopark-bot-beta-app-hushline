@@ -128,6 +128,7 @@ func walk_ramp(x: float, start_z: float, end_z: float, rise: float):
 	slab.rotation.x = angle
 	# Close the taper below the ramp so crouching cannot wedge a capsule underneath.
 	var fill := StaticBody3D.new()
+	fill.position.x = x
 	var collider := CollisionShape3D.new()
 	var wedge := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
