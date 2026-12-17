@@ -137,7 +137,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		1,2:
 			plant(slot == 2,forward)
 		3:
-			grabbed = Combat.melee_target(self,forward,3.6)
+			grabbed = Combat.melee_target(self,forward,INF,"survivor_target",INF)
 			if grabbed:
 				grab_heading = forward
 				grab_left = .55
@@ -145,6 +145,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 				condition.control_immunity_left = 1.05
 				condition.stun_left = 0.0
 				grabbed.condition.stun(.55)
+				Effects.azure_trace(self,global_position+Vector3.UP,grabbed.global_position+Vector3.UP,&"azure_tether",.55)
 		4:
 			oblation -= 15
 			golem_time = 45.0
@@ -182,6 +183,8 @@ func plant(vine: bool, forward: Vector3):
 func finish_grab():
 	if not is_instance_valid(grabbed) or not grabbed.alive:
 		return
+	# Clear the floor contact before sweeping the horizontal throw.
+	grabbed.move_and_collide(Vector3.UP*.05)
 	grabbed.move_and_collide(grab_heading*3.6)
 	grabbed.reset_physics_interpolation()
 	var landing := grabbed.global_position
@@ -260,6 +263,8 @@ func choose_azure_skill(distance: float, visible_target: bool) -> int:
 		return 4
 	if visible_target and distance < 3.5 and timers[3] <= 0:
 		return 3
-	if visible_target and distance < 9 and bulbs.size()<3 and timers[1]<=0:
+	if visible_target and distance < Plant.BULB_RADIUS and bulbs.size()<3 and timers[1]<=0:
 		return 1
-	return 2 if visible_target and distance < 6 and vines.size()<3 and timers[2]<=0 else -1
+	if visible_target and distance < Plant.VINE_RADIUS and vines.size()<3 and timers[2]<=0:
+		return 2
+	return 3 if visible_target and timers[3]<=0 else -1

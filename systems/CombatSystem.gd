@@ -13,7 +13,7 @@ static func target_capsule(target: CharacterBody3D) -> CollisionShape3D:
 			return child
 	return null
 
-static func melee_target(actor: CharacterBody3D, facing: Vector3, reach: float, team := "survivor_target"):
+static func melee_target(actor: CharacterBody3D, facing: Vector3, reach: float, team := "survivor_target", height_limit := 1.1):
 	var closest: Node3D
 	var best := INF
 	for target in actor.get_tree().get_nodes_in_group(team):
@@ -24,7 +24,7 @@ static func melee_target(actor: CharacterBody3D, facing: Vector3, reach: float, 
 		var horizontal := Vector3(offset.x,0,offset.z)
 		var radius: float = capsule.shape.radius
 		var distance := offset.length()
-		if distance-radius > reach or distance >= best or absf(offset.y)>1.1:
+		if distance-radius > reach or distance >= best or absf(offset.y)>height_limit:
 			continue
 		if not horizontal.is_zero_approx() and facing.dot(horizontal.normalized()) < .55:
 			continue

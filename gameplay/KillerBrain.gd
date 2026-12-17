@@ -65,7 +65,8 @@ func _physics_process(delta: float):
 	var direction := Routes.heading(path,start)
 	var target_valid := can_track(target)
 	var distance := start.distance_to(target.global_position) if target_valid else INF
-	var visible_target := target_valid and distance<17 and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
+	var azure_skill: bool = actor.has_method("choose_azure_skill")
+	var visible_target: bool = target_valid and (distance<17 or (azure_skill and not actor.golem)) and Combat.clear_path(actor.get_world_3d(),start,target.global_position)
 	var face := direction
 	if visible_target:
 		face = start.direction_to(target.global_position)
@@ -82,7 +83,7 @@ func _physics_process(delta: float):
 	actor.controls.fast = distance>3.1 and distance<19
 	if actor.casting >= 0 or actor.dash_left > 0:
 		return
-	if skills_enabled and actor.has_method("choose_azure_skill"):
+	if skills_enabled and azure_skill:
 		var slot: int = actor.choose_azure_skill(distance,visible_target)
 		if slot >= 0:
 			actor.controls.killer_requests.append(slot)

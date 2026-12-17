@@ -13,7 +13,7 @@ func _draw():
 		var x := i*10
 		draw_colored_polygon([Vector2(x,21),Vector2(x+7,21),Vector2(x+13,2),Vector2(x+6,2)],BLOOD)
 	draw_string(font,Vector2(45,19),"SOMEONE ARIVE!",HORIZONTAL_ALIGNMENT_LEFT,-1,21,BLOOD)
-	draw_string(font,Vector2(272,19),"0.1.11   BETA",HORIZONTAL_ALIGNMENT_RIGHT,176,18,Color("dbc2c4"))
+	draw_string(font,Vector2(272,19),"0.1.12   BETA",HORIZONTAL_ALIGNMENT_RIGHT,176,18,Color("dbc2c4"))
 	# Compact stencil letters fit the same footprint on every platform.
 	var x := 0.0
 	for letter in "HUSHLINE":
