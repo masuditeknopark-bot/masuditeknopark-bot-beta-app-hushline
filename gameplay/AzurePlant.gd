@@ -1,10 +1,12 @@
 extends Node3D
 
+signal hit(killed: bool)
+
 const Combat := preload("res://systems/CombatSystem.gd")
 const Visuals := preload("res://scripts/EffectVisuals.gd")
 
-const BULB_RADIUS := 45.0
-const BULB_HEARING_RADIUS := 22.5
+const BULB_RADIUS := 27.0
+const BULB_HEARING_RADIUS := 13.5
 const VINE_RADIUS := 12.0
 
 var vine := false
@@ -57,13 +59,13 @@ func step_bulb(delta: float):
 	else:
 		seen_left -= delta
 	shot_left -= delta
-	if seen_left <= 0 or shot_left > 0 or not is_instance_valid(victim) or not victim.alive:
+	if seen_left <= 0 or shot_left > 0 or not is_instance_valid(victim) or not victim.alive or global_position.distance_squared_to(victim.global_position)>BULB_RADIUS*BULB_RADIUS:
 		return
 	shot_left = .45
 	Visuals.azure_trace(self,global_position+Vector3.UP*.55,victim.global_position+Vector3.UP,&"azure_tether",.16)
 	if Combat.clear_path(get_world_3d(),global_position,victim.global_position):
 		victim.condition.add_atropa(1)
-		victim.health.damage(4)
+		damage_target(4)
 
 func step_vine(delta: float):
 	arm_left = maxf(0,arm_left-delta)
@@ -80,13 +82,19 @@ func step_vine(delta: float):
 			recovery = 6.5
 			if is_instance_valid(victim) and victim.alive and global_position.distance_to(victim.global_position)<=VINE_RADIUS and Combat.clear_path(get_world_3d(),global_position,victim.global_position):
 				victim.condition.add_atropa(3)
-				victim.health.damage(randi_range(10,14))
+				damage_target(randi_range(10,14))
 				if victim.alive:
 					trapped = victim
 					trap_left = 5.0
 					trapped.health.damaged.connect(on_damage)
 	else:
 		trigger()
+
+func damage_target(amount: int):
+	var before: int = victim.health.current
+	victim.health.damage(amount)
+	if victim.health.current < before:
+		hit.emit(victim.health.current == 0)
 
 func on_damage(amount: int):
 	if amount > 10 and is_instance_valid(trapped):

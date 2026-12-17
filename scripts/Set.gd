@@ -8,6 +8,11 @@ func block(p: Vector3, size: Vector3, tint: String, solid := true, glow := false
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(tint)
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		if glow and is_inside_tree() and get_viewport().get_meta("ultra_graphics",false):
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			mat.emission_enabled = true
+			mat.emission = Color(tint)
+			mat.emission_energy_multiplier = 1.7
 		materials[key] = mat
 	var piece := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -25,13 +30,14 @@ func block(p: Vector3, size: Vector3, tint: String, solid := true, glow := false
 		piece.add_child(body)
 	return piece
 
-func lamp(p: Vector3, tint: String, radius := 7.0):
+func lamp(p: Vector3, tint: String, radius := 7.0) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = p
 	light.light_color = Color(tint)
 	light.omni_range = radius
 	light.light_energy = 2.4
 	add_child(light)
+	return light
 
 func signboard(p: Vector3, caption: String):
 	var label := Label3D.new()

@@ -8,6 +8,6 @@ metadata/walk = 2.775
 metadata/run = 8.175
 metadata/stamina = 110.0
 metadata/skill_labels = PackedStringArray("PERFORATING", "SEEKER'S BULB", "STIGMATIZE", "ENSTRANGLE", "INFLORESCENCE")
-metadata/cooldowns = PackedFloat32Array(1.8, 12, 8, 4, 2.5)
+metadata/cooldowns = PackedFloat32Array(1.8, 12, 8, 20, 2.5)
 metadata/windups = PackedFloat32Array(0.22, 0.86, 0.8, 0.6, 4.8)
 metadata/tag_range = 2.55

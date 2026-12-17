@@ -27,6 +27,12 @@ func run():
 	check(game.menu.visible and game.stage.model.limbs.size()==4,"showcase")
 	game.quality.pressed.emit()
 	check(game.sun.shadow_enabled and Engine.max_fps==60,"graphics")
+	game.quality.pressed.emit()
+	check(game.quality.text.contains("Ultra") and Engine.max_fps==60 and game.environment.glow_enabled
+		and game.get_viewport().positional_shadow_atlas_size>0,"Ultra enables bloom and local shadows at 60 FPS")
+	game.quality.pressed.emit()
+	check(not game.environment.glow_enabled and Engine.max_fps==30,"graphics cycles back to Hemat")
+	game.quality.pressed.emit()
 	game.play.pressed.emit()
 	await process_frame
 	var p = game.stage.player

@@ -2,6 +2,7 @@ extends Node
 
 signal glitch(duration: float, coverage: float)
 
+var grabbed := false
 var control_immunity_left := 0.0
 var atropa: Array[float] = []
 var invisible_left := 0.0
@@ -61,4 +62,4 @@ func blind(seconds: float):
 		blind_left = maxf(blind_left,seconds)
 
 func is_stunned() -> bool:
-	return stun_left > .00001
+	return grabbed or stun_left > .00001

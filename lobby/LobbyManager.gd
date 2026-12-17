@@ -8,6 +8,8 @@ var sun := DirectionalLight3D.new()
 var stage
 var menu := CanvasLayer.new()
 var quality := Button.new()
+var quality_level := -1
+var environment := Environment.new()
 var play := Button.new()
 var active := false
 var role := Button.new()
@@ -29,7 +31,7 @@ func _ready():
 			event.physical_keycode = keys[action]
 			InputMap.action_add_event(action,event)
 	var world := WorldEnvironment.new()
-	var env := Environment.new()
+	var env := environment
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("142232")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -149,11 +151,22 @@ func stylize(button: Button):
 	button.add_theme_color_override("font_disabled_color",Color("f4b7bd"))
 
 func toggle_quality():
-	var lite := Engine.max_fps == 60
+	quality_level = posmod(quality_level+1,3)
+	var lite := quality_level == 0
+	var ultra := quality_level == 2
 	Engine.max_fps = 30 if lite else 60
 	sun.shadow_enabled = not lite
-	get_viewport().scaling_3d_scale = .75 if lite else 1.0
-	quality.text = "Grafis   /   Hemat   •   30 FPS" if lite else "Grafis   /   Tinggi   •   60 FPS"
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if ultra else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 85.0 if ultra else 50.0
+	var viewport := get_viewport()
+	viewport.scaling_3d_scale = .75 if lite else 1.0
+	viewport.positional_shadow_atlas_size = 2048 if ultra else 0
+	viewport.set_meta("ultra_graphics",ultra)
+	environment.glow_enabled = ultra
+	environment.glow_intensity = .85
+	environment.glow_bloom = .12
+	var names := ["Hemat   •   30 FPS","Tinggi   •   60 FPS","Ultra   •   60 FPS"]
+	quality.text = "Grafis   /   "+names[quality_level]
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())

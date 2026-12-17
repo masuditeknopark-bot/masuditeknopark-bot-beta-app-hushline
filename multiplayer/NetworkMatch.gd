@@ -207,7 +207,10 @@ func queue_ability(sender: int, slot: int, yaw: float):
 	if not actor.alive:
 		return
 	if sender == killer_peer:
-		if slot < 0 or slot >= actor.timers.size() or actor.timers[slot] > .00001:
+		if slot < 0 or slot >= actor.timers.size():
+			return
+		var throw_ready: bool = slot == 0 and actor.has_method("can_throw") and actor.can_throw()
+		if actor.timers[slot] > .00001 and not throw_ready:
 			return
 		if slot not in actor.controls.killer_requests:
 			actor.controls.killer_requests.append(slot)
@@ -296,6 +299,8 @@ func snapshot_for(id: int) -> Array:
 			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
+	if own.has_method("display_cooldowns"):
+		cooldowns = own.display_cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
 	var slowed: bool = skill.windup_left>0 or own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,

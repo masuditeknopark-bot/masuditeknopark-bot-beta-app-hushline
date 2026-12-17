@@ -21,9 +21,17 @@ const PRACTICE_TARGETS := [
 const FRAME := "263e43"
 const STONE := "526460"
 const DECK := "624f42"
+var ultra := false
+var wet_floor: StandardMaterial3D
 var glazing := StandardMaterial3D.new()
 
 func _ready():
+	ultra = get_viewport().get_meta("ultra_graphics",false)
+	if ultra:
+		wet_floor = StandardMaterial3D.new()
+		wet_floor.albedo_color = Color("43635d")
+		wet_floor.metallic = .32
+		wet_floor.roughness = .27
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing.albedo_color = Color(.37,.78,.79,.30)
 	glazing.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
@@ -49,7 +57,15 @@ func glass(center: Vector3,size: Vector3):
 func pavilion(origin: Vector3, size: Vector2, label: String):
 	var half := size*.5
 	var door := 2.7
-	block(origin+Vector3(0,.01,0),Vector3(size.x,.02,size.y),"495f59",false)
+	var floor_tile := block(origin+Vector3(0,.01,0),Vector3(size.x,.02,size.y),"495f59",false)
+	if ultra:
+		floor_tile.material_override = wet_floor
+		var probe := ReflectionProbe.new()
+		probe.size = Vector3(size.x+1.0,5.0,size.y+1.0)
+		probe.position = origin+Vector3.UP*1.6
+		probe.box_projection = true
+		probe.intensity = .65
+		add_child(probe)
 	block(origin+Vector3(0,3.63,0),Vector3(size.x+.35,.22,size.y+.35),FRAME)
 	block(origin+Vector3(0,3.76,0),Vector3(size.x*.51,.06,size.y*.77),"437379",false)
 	for rung in [-.32,0,.32]:
@@ -72,7 +88,8 @@ func pavilion(origin: Vector3, size: Vector2, label: String):
 	for side in [-1,1]:
 		planter(origin+Vector3(side*(half.x-1.45),0,0),Vector2(1.45,3.7))
 	block(origin+Vector3(0,3.42,0),Vector3(.08,.06,size.y*.65),"b3e4cd",false,true)
-	lamp(origin+Vector3(0,2.75,0),"80cdb0",8.5)
+	var ceiling_light := lamp(origin+Vector3(0,2.75,0),"80cdb0",8.5)
+	ceiling_light.shadow_enabled = ultra
 
 func service_deck():
 	const X := 17.0
@@ -205,7 +222,9 @@ func build_annexes():
 		tree(Vector3(84,0,z),1.5,false)
 
 func avenue(center: Vector3, size: Vector3):
-	block(center,size,"54635a",false)
+	var path := block(center,size,"54635a",false)
+	if ultra:
+		path.material_override = wet_floor
 
 func build_orchard():
 	signboard(Vector3(-43,2.4,16),"KEBUN PINUS")
