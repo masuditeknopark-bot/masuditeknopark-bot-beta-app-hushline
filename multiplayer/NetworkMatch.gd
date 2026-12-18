@@ -42,8 +42,13 @@ var hunter_brain
 var objectives := preload("res://gameplay/RelayObjectives.gd").new()
 var night := false
 var last_tick := -1
+const Terror := preload("res://audio/TerrorMusic.gd")
+var terror := Terror.new()
+var remote_threat := INF
+var remote_chase := false
 
 func _ready():
+	add_child(terror)
 	add_child(objectives)
 	var map: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(map)
@@ -162,7 +167,15 @@ func _unhandled_input(event: InputEvent):
 
 func _process(_delta: float):
 	if not view_active:
+		terror.update_music(INF,false,_delta)
 		return
+	if authoritative:
+		var listener = fighters.get(local_peer)
+		var killer = fighters.get(killer_peer)
+		var distance := Terror.threat_distance(listener,killer)
+		terror.update_music(distance,Terror.chase_started(listener,killer,distance),_delta)
+	else:
+		terror.update_music(remote_threat,remote_chase,_delta)
 	if authoritative:
 		if not fighters.has(local_peer):
 			return
@@ -329,17 +342,22 @@ func snapshot_for(id: int) -> Array:
 		cooldowns = own.display_cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
 	var slowed: bool = skill.windup_left>0 or own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
+	var killer = fighters[killer_peer]
+	var distance := Terror.threat_distance(own,killer)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
 		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
-		round_state.banner(fighters[killer_peer].profile.resource_name),night]
+		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(own,killer,distance)]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
 		return
 	last_tick = state[16]
+	if state.size()>23:
+		remote_threat = state[22]
+		remote_chase = state[23]
 	if state.size()>21:
 		stats.banner.text = state[20]
 		night = state[21]
