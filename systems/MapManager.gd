@@ -29,8 +29,11 @@ var hunter_profile_index := -1
 var survival_hud := SurvivalHud.new()
 var remaining_targets := 0
 var hud := preload("res://UI/Touch.gd").new()
+const Terror := preload("res://audio/TerrorMusic.gd")
+var terror := Terror.new()
 
 func _ready():
+	add_child(terror)
 	add_child(objectives)
 	var arena: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(arena)
@@ -69,6 +72,13 @@ func _physics_process(delta: float):
 		survival_hud.objective.text = objectives.caption()
 
 func _process(_delta: float):
+	var music_killer = hunter if is_instance_valid(hunter) else player
+	var survivors := get_tree().get_nodes_in_group("survivor_target")
+	var target = Terror.music_survivor(player,music_killer,survivors)
+	var distance := Terror.threat_distance(target,music_killer)
+	var lms := Terror.last_survivor_theme(round_state,music_killer,survivors)
+	var music_name := Terror.killer_name(music_killer) if round_state == null or not round_state.ended else ""
+	terror.update_music(distance,Terror.chase_started(target,music_killer,distance),_delta,music_name,lms)
 	if is_instance_valid(player):
 		View.show_local(player,survival_hud)
 		if round_state != null:

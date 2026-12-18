@@ -39,8 +39,11 @@ func pick_route():
 		var distance := global_position.distance_squared_to(survivor.global_position)
 		if distance >= best:
 			continue
-		var candidate: PackedVector3Array = routes.route(global_position,survivor.global_position)
-		if candidate.is_empty():
+		var end: Vector3 = survivor.global_position
+		var candidate: PackedVector3Array = routes.route(global_position,end)
+		if absf(end.y-global_position.y)<.35 and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,end+Vector3.UP*.4):
+			candidate = PackedVector3Array([end])
+		elif candidate.is_empty():
 			continue
 		target = survivor
 		path = candidate
@@ -56,7 +59,8 @@ func _physics_process(delta: float):
 		pick_route()
 		refresh = .28
 	if target and global_position.distance_to(target.global_position) <= 1.12:
-		if Combat.clear_path(get_world_3d(),global_position,target.global_position):
+		var capsule := Combat.target_capsule(target)
+		if capsule and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,capsule.global_position):
 			target.health.damage(profile.get_meta("courier_damage"))
 			target.health.ignite(profile.get_meta("burn_duration"),profile.get_meta("burn_damage"))
 			queue_free()

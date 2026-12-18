@@ -2,7 +2,7 @@ extends Node
 
 signal glitch(duration: float, coverage: float)
 
-const STUN_IMMUNITY_SECONDS := 2.0
+const STUN_IMMUNITY_SECONDS := 6.7
 
 var stun_immunity_left := 0.0
 var stun_immune := false

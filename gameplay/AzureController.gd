@@ -152,6 +152,9 @@ func _physics_process(delta):
 func swing_progress() -> float:
 	return minf(.5,(HOLD_SECONDS-grab_left)*2) if can_throw() else super.swing_progress()
 
+const ENSTRANGLE_RANGE := 25.5
+const UNEARTHING_RANGE := 18.0
+
 func perform_skill(slot: int, forward: Vector3) -> bool:
 	if golem:
 		match slot:
@@ -175,7 +178,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		1,2:
 			plant(slot == 2,forward)
 		3:
-			grabbed = Combat.melee_target(self,forward,INF,"survivor_target",INF)
+			grabbed = Combat.melee_target(self,forward,ENSTRANGLE_RANGE)
 			if grabbed:
 				grab_heading = forward
 				grab_left = HOLD_SECONDS
@@ -306,14 +309,17 @@ func bloom():
 
 func inside_line(target: Node3D, origin: Vector3, direction: Vector3, reach: float, width: float) -> bool:
 	var offset := target.global_position-origin
+	if absf(offset.y) > 2.5:
+		return false
+	offset.y = 0.0
 	var along := offset.dot(direction)
 	return along >= 0 and along <= reach and (offset-direction*along).length() <= width
 
 func unearth(forward: Vector3):
 	var origin := global_position
-	fissures.append(Effects.azure_trace(self,origin,origin+forward*18,&"azure_fissure",5.0))
+	fissures.append(Effects.azure_trace(self,origin,origin+forward*UNEARTHING_RANGE,&"azure_fissure",5.0))
 	for target in get_tree().get_nodes_in_group("survivor_target"):
-		if inside_line(target,origin,forward,18,1.15):
+		if target.health.current > 0 and inside_line(target,origin,forward,UNEARTHING_RANGE,1.15):
 			target.move_and_collide(forward*2.7)
 			target.reset_physics_interpolation()
 			if target.condition.stun(.85):
@@ -328,7 +334,7 @@ func choose_azure_skill(distance: float, visible_target: bool) -> int:
 			return 0
 		if visible_target and distance < 4.5 and timers[1] <= 0:
 			return 1
-		return 2 if distance < 18 and timers[2] <= 0 else -1
+		return 2 if distance <= UNEARTHING_RANGE and timers[2] <= 0 else -1
 	if visible_target and distance < 2.8 and timers[0] <= 0:
 		return 0
 	if swap_left <= 0 and timers[4] <= 0 and (oblation >= 15 or golem_time > 0):
@@ -339,4 +345,4 @@ func choose_azure_skill(distance: float, visible_target: bool) -> int:
 		return 1
 	if visible_target and distance < Plant.VINE_RADIUS and vines.size()<3 and timers[2]<=0:
 		return 2
-	return 3 if visible_target and timers[3]<=0 else -1
+	return 3 if visible_target and distance<=ENSTRANGLE_RANGE and timers[3]<=0 else -1

@@ -126,6 +126,20 @@ func walk_ramp(x: float, start_z: float, end_z: float, rise: float):
 	var length := Vector2(end_z-start_z,rise).length()
 	var slab := block(center-rotation.y*.15,Vector3(7,.3,length),"774d3c")
 	slab.rotation.x = angle
+	# Close the taper below the ramp so crouching cannot wedge a capsule underneath.
+	var fill := StaticBody3D.new()
+	fill.position.x = x
+	var collider := CollisionShape3D.new()
+	var wedge := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for side in [-3.5,3.5]:
+		points.append(Vector3(side,0,start_z))
+		points.append(Vector3(side,0,end_z))
+		points.append(Vector3(side,rise-.12,end_z))
+	wedge.points = points
+	collider.shape = wedge
+	fill.add_child(collider)
+	add_child(fill)
 	# Visible rails keep pathfinding and the capsule on the sloped surface.
 	# Without these, the bottom side can look like a climbable step.
 	for edge in [-1,1]:

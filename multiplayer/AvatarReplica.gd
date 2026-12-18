@@ -16,12 +16,15 @@ var golem := false
 var skin_index := 0
 var meshes: Array[Node]
 var outline := ShaderMaterial.new()
+var bars
 
 func _ready():
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	model = load(profile.get_meta("model")).new()
 	add_child(model)
 	model.dress(profile)
+	bars = preload("res://UI/FighterBars.gd").new()
+	add_child(bars)
 	meshes = model.find_children("*","MeshInstance3D",true,false)
 	outline.shader = OUTLINE
 
@@ -31,6 +34,9 @@ func apply_pose(pose: Array, tick: int):
 			return
 		if samples[-1][1].distance_to(pose[2]) > SNAP_DISTANCE or tick - samples[-1][0] > 15:
 			samples.clear()
+	if pose.size() > 15:
+		bars.set_values(pose[12],pose[13],pose[14],pose[15])
+		bars.visible = not pose[8]
 	if samples.is_empty():
 		position = pose[2]
 		model.rotation.y = pose[3]

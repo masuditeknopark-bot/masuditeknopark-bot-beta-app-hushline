@@ -42,8 +42,15 @@ var hunter_brain
 var objectives := preload("res://gameplay/RelayObjectives.gd").new()
 var night := false
 var last_tick := -1
+const Terror := preload("res://audio/TerrorMusic.gd")
+var terror := Terror.new()
+var remote_threat := INF
+var remote_chase := false
+var remote_music_killer := ""
+var remote_lms := ""
 
 func _ready():
+	add_child(terror)
 	add_child(objectives)
 	var map: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(map)
@@ -162,7 +169,18 @@ func _unhandled_input(event: InputEvent):
 
 func _process(_delta: float):
 	if not view_active:
+		terror.update_music(INF,false,_delta)
 		return
+	if authoritative:
+		var listener = fighters.get(local_peer)
+		var killer = fighters.get(killer_peer)
+		var target = Terror.music_survivor(listener,killer,fighters.values())
+		var distance := Terror.threat_distance(target,killer)
+		var music_name := Terror.killer_name(killer) if not round_state.ended else ""
+		var lms := Terror.last_survivor_theme(round_state,killer,fighters.values())
+		terror.update_music(distance,Terror.chase_started(target,killer,distance),_delta,music_name,lms)
+	else:
+		terror.update_music(remote_threat,remote_chase,_delta,remote_music_killer,remote_lms)
 	if authoritative:
 		if not fighters.has(local_peer):
 			return
@@ -301,6 +319,8 @@ func world_effects() -> Array:
 	for node in get_tree().get_nodes_in_group("network_effect"):
 		if is_ancestor_of(node) and not node.is_queued_for_deletion():
 			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else node.get_meta("profile_index",0)])
+			if node.get_meta("effect") == "decoy":
+				rows[-1].append([node.health.current,node.health.maximum,node.stamina.current,node.stamina.maximum])
 	return rows
 
 func snapshot_for(id: int) -> Array:
@@ -319,24 +339,36 @@ func snapshot_for(id: int) -> Array:
 			attack_pose = actor.ability.attack_pose()
 		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
-			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0)])
+			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0),
+			actor.health.current,actor.health.maximum,actor.stamina.current,actor.stamina.maximum])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	if own.has_method("display_cooldowns"):
 		cooldowns = own.display_cooldowns()
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
 	var slowed: bool = skill.windup_left>0 or own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
+	var killer = fighters[killer_peer]
+	var music_target = Terror.music_survivor(own,killer,fighters.values())
+	var distance := Terror.threat_distance(music_target,killer)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
 		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
-		round_state.banner(fighters[killer_peer].profile.resource_name),night]
+		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(music_target,killer,distance),
+		Terror.killer_name(killer) if not round_state.ended else "",
+		Terror.last_survivor_theme(round_state,killer,fighters.values())]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
 		return
 	last_tick = state[16]
+	if state.size()>23:
+		remote_threat = state[22]
+		remote_chase = state[23]
+	if state.size()>25:
+		remote_music_killer = state[24]
+		remote_lms = state[25]
 	if state.size()>21:
 		stats.banner.text = state[20]
 		night = state[21]
@@ -389,6 +421,9 @@ func apply_effects(rows: Array):
 				effect = load(profile.get_meta("model")).new()
 				add_child(effect)
 				effect.dress(profile)
+				var bars := preload("res://UI/FighterBars.gd").new()
+				bars.name = "FighterBars"
+				effect.add_child(bars)
 			elif row[1] in ["elixir","medicated","slice","shot"]:
 				effect = load("res://scripts/SurvivorEffects.gd").build(row[1])
 				add_child(effect)
@@ -400,6 +435,9 @@ func apply_effects(rows: Array):
 			effects[id].global_transform = row[2]
 		if row[1] == "zombie":
 			effects[id].set_hp(row[3])
+		if row[1] == "decoy" and row.size() > 4:
+			var values: Array = row[4]
+			effects[id].get_node("FighterBars").set_values(values[0],values[1],values[2],values[3])
 	for id in effects.keys():
 		if not active.has(id):
 			if is_instance_valid(effects[id]):

@@ -42,8 +42,8 @@ func effect_count(kind: String) -> int:
 	return get_nodes_in_group("network_effect").filter(func(node): return node.get_meta("effect")==kind).size()
 
 func caretaker_skills():
-	check(medic.health.current==90 and medic.health.maximum==90 and medic.stamina.current==145,
-		"Caretaker has 90 HP and 145 stamina")
+	check(medic.health.current==90 and medic.health.maximum==90 and medic.stamina.current==130,
+		"Caretaker has 90 HP and 130 stamina")
 	medic.stamina.current = 140
 	medic.health.damage(35)
 	ally.health.damage(40)
@@ -51,8 +51,8 @@ func caretaker_skills():
 	hunter.health.damage(20)
 	medic.controls.cast = true
 	await advance(120)
-	check(medic.stamina.current==145 and medic.ability.casting==0 and effect_count("elixir")==0,
-		"stamina recovers to 145 while Medicated winds up")
+	check(medic.stamina.current==130 and medic.ability.casting==0 and effect_count("elixir")==0,
+		"stamina recovers to 130 while Medicated winds up")
 	await advance(12)
 	check(medic.ability.casting==-1 and effect_count("elixir")==1
 		and medic.ability.timers[0]>15.25,"Medicated throws after 2.1 seconds and has 17.5 second cooldown")
@@ -103,6 +103,7 @@ func caretaker_skills():
 	check(not hunter.condition.is_stunned(),"4.1m is outside the reduced Slice radius")
 
 func soldier_skills():
+	await advance(ceili(hunter.condition.stun_immunity_left*60)+2)
 	soldier.position = Vector3(25,0,0)
 	hunter.position = Vector3(25,0,-2)
 	soldier.controls.cast = true
@@ -129,17 +130,17 @@ func soldier_skills():
 	check(hunter.condition.stun_left>3.9 and hunter.condition.blind_left>3.91
 		and soldier.ability.timers[1]>28.9,"Behead winds up 1 s then applies stun 4 s and blindness 4.01 s")
 	for pair in [[5,6],[10,4],[15,2],[83,2]]:
-		hunter.condition.stun_left = 0
+		await advance(ceili((hunter.condition.stun_left+6.7)*60)+2)
 		hunter.position = Vector3(25,0,-pair[0])
 		soldier.ability.timers[2] = 0
 		soldier.controls.colacast = true
-		await advance(238)
-		check(not hunter.condition.is_stunned() and soldier.ability.casting==2,"Shot! waits 4 s at %d m"%pair[0])
+		await advance(58)
+		check(not hunter.condition.is_stunned() and soldier.ability.casting==2,"Shot! waits 1 s at %d m"%pair[0])
 		await advance(5)
 		check(absf(hunter.condition.stun_left-pair[1])<.09 and soldier.ability.timers[2]>50.9,
 			"Shot! at %d m stuns %d s with 55 s cooldown"%pair)
 	arena.block(Vector3(25,2,-10),Vector3(4,5,1),"505050")
-	hunter.condition.stun_left = 0
+	await advance(ceili((hunter.condition.stun_left+6.7)*60)+2)
 	soldier.ability.timers[2] = 0
 	soldier.controls.colacast = true
 	await advance(304)

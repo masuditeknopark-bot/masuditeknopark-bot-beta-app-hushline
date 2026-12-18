@@ -6,6 +6,7 @@ metadata/model = "res://characters/FourDimensional.gd"
 metadata/controller = "res://gameplay/FourDimensionalController.gd"
 metadata/walk = 3.85
 metadata/run = 6.55
+metadata/stamina = 105.0
 metadata/skill_labels = PackedStringArray("SLASH", "MASS INFECTION", "ENTAGLEMENT", "PORTAL4", "ENTITY4", "UNSTABLE EYE")
 metadata/cooldowns = PackedFloat32Array(1.2, 18, 15, 3, 0, 22)
 metadata/windups = PackedFloat32Array(1, 1.999, 1, 0, 0, 0)

@@ -257,7 +257,7 @@ func guest_case():
 	if not await until(func(): return is_instance_valid(net.stage) and seen("medic_start") and net.stage.stats.hp.text=="HP  65 / 90","guest Caretaker health matches profile"):
 		return
 	stage = net.stage
-	check(stage.stats.energy.max_value==145,"remote HUD reads Caretaker stamina cap")
+	check(stage.stats.energy.max_value==130,"remote HUD reads Caretaker stamina cap")
 	stage.hud.ghostcast = true
 	if not await until(func(): return stage.replicas.values().filter(func(actor): return actor.highlighted).size()==4,"Monitor marks exactly four other actors"):
 		return

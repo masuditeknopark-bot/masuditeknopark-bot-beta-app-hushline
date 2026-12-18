@@ -48,6 +48,9 @@ func _ready():
 	avatar = load(profile.get_meta("model")).new()
 	add_child(avatar)
 	avatar.dress(profile)
+	var bars := preload("res://UI/FighterBars.gd").new()
+	bars.actor = self
+	add_child(bars)
 	avatar.rotation.y = PI
 	outline.shader = OUTLINE
 	meshes = avatar.find_children("*","MeshInstance3D",true,false)

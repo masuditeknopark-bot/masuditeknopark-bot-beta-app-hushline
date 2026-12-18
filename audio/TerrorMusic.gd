@@ -1,0 +1,92 @@
+extends AudioStreamPlayer
+const PHASE_1_RADIUS := 59.1
+const CHASE_RADIUS := 16.0
+
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure"}
+const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
+var current_track := ""
+var chase_left := 0.0
+
+static func killer_name(killer) -> String:
+	return killer.profile.resource_name if is_instance_valid(killer) else ""
+
+static func last_survivor_theme(round_state, killer, candidates: Array) -> String:
+	if not is_instance_valid(round_state) or round_state.ended or not round_state.last_survivor:
+		return ""
+	for candidate in candidates:
+		if is_instance_valid(candidate) and candidate != killer and candidate.health.current > 0:
+			return candidate.profile.resource_name
+	return "silent"
+
+static func music_survivor(listener, killer, candidates: Array):
+	if not is_instance_valid(killer) or listener != killer:
+		return listener
+	if not KILLER_TRACKS.has(killer_name(killer)) or killer.health.current <= 0:
+		return null
+	var nearest
+	var radius := PHASE_1_RADIUS * (2.0 if killer_name(killer) == "Azure" else 1.0)
+	var best := radius * radius
+	for candidate in candidates:
+		if not is_instance_valid(candidate) or candidate == killer or candidate.health.current <= 0:
+			continue
+		if candidate.condition.is_invisible() and candidate.reveal_left <= 0.0:
+			continue
+		var distance: float = killer.global_position.distance_squared_to(candidate.global_position)
+		if distance < best:
+			best = distance
+			nearest = candidate
+	return nearest
+
+static func threat_distance(listener, killer) -> float:
+	if not is_instance_valid(listener) or not is_instance_valid(killer) or listener == killer:
+		return INF
+	if not KILLER_TRACKS.has(killer_name(killer)) or killer.health.current <= 0 or listener.health.current <= 0:
+		return INF
+	return listener.global_position.distance_to(killer.global_position)
+
+static func chase_started(listener, killer, distance: float) -> bool:
+	var radius := CHASE_RADIUS * (2.0 if killer_name(killer) == "Azure" else 1.0)
+	if distance > radius or distance <= 0:
+		return false
+	var toward: Vector3 = killer.global_position.direction_to(listener.global_position)
+	var forward: Vector3 = -killer.pivot.global_basis.z
+	return forward.dot(toward) > .55 and (killer.casting == 0 or killer.swing_left > 0 or killer.dash_left > 0)
+
+func update_music(distance: float, chase: bool, delta: float, killer: String = "", lms: String = ""):
+	if not lms.is_empty():
+		chase_left = 0.0
+		volume_db = 0.0
+		var theme: String = LMS_TRACKS.get(lms,"")
+		set_track("res://audio/"+theme+".mp3" if not theme.is_empty() else "")
+		return
+	chase_left = 3.0 if chase else maxf(0.0,chase_left-delta)
+	var prefix: String = KILLER_TRACKS.get(killer,"")
+	var scale := 2.0 if killer == "Azure" else 1.0
+	var normalized := distance / scale
+	volume_db = 0.0
+	if prefix.is_empty() or normalized >= PHASE_1_RADIUS:
+		set_track("")
+		return
+	var layer := "phase1"
+	if normalized <= CHASE_RADIUS or chase_left > 0:
+		layer = "chase"
+	elif normalized <= 22.0 and killer != "Azure":
+		layer = "phase3"
+	elif normalized <= 40.9:
+		layer = "phase2"
+	else:
+		volume_db = linear_to_db(clampf((PHASE_1_RADIUS-normalized)/8.4,.001,1.0))
+	var extension := ".ogg" if killer == "c00lkidd" and layer == "chase" else ".mp3"
+	set_track("res://audio/"+prefix+"_"+layer+extension)
+
+func set_track(path: String):
+	if current_track == path:
+		return
+	stop()
+	current_track = path
+	if DisplayServer.get_name() == "headless" or path.is_empty() or not ResourceLoader.exists(path):
+		return
+	stream = load(path)
+	if stream is AudioStreamMP3 or stream is AudioStreamOggVorbis:
+		stream.loop = true
+		play()

@@ -6,6 +6,8 @@ var profile: Resource
 var heading: Vector3
 var avatar
 var health := preload("res://systems/HealthSystem.gd").new()
+var stamina := preload("res://systems/Stamina.gd").new()
+var bars := preload("res://UI/FighterBars.gd").new()
 var lifetime := 0.0
 var path := PackedVector3Array()
 var next_route := 0.0
@@ -26,6 +28,13 @@ func _ready():
 	collider.position.y = .95
 	add_child(collider)
 	add_child(health)
+	health.maximum = int(profile.get_meta("hp",100))
+	health.current = health.maximum
+	health.depleted.connect(queue_free)
+	stamina.maximum = float(profile.get_meta("stamina",100))
+	stamina.current = stamina.maximum
+	add_child(bars)
+	bars.set_values(health.current,health.maximum,stamina.current,stamina.maximum)
 	avatar = load(profile.get_meta("model")).new()
 	add_child(avatar)
 	avatar.dress(profile)
@@ -58,8 +67,11 @@ func _physics_process(delta: float):
 	var direction := Routes.heading(path,global_position)
 	if not direction.is_zero_approx():
 		heading = direction
-	velocity.x = heading.x * float(profile.get_meta("run"))
-	velocity.z = heading.z * float(profile.get_meta("run"))
+	var running := stamina.step(delta,true,false)
+	var speed := float(profile.get_meta("run" if running else "walk"))
+	bars.set_values(health.current,health.maximum,stamina.current,stamina.maximum)
+	velocity.x = heading.x * speed
+	velocity.z = heading.z * speed
 	velocity.y -= 22*delta
 	move_and_slide()
 	if is_on_wall() and next_route < .75:
