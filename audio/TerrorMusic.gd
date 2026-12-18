@@ -1,4 +1,6 @@
 extends AudioStreamPlayer
+const PHASE_1_RADIUS := 59.1
+const CHASE_RADIUS := 16.0
 
 const TRACKS := [
 	"res://audio/c00lkidd_phase1.mp3", "res://audio/c00lkidd_phase2.mp3",
@@ -13,7 +15,7 @@ static func music_survivor(listener, killer, candidates: Array):
 	if killer.profile.resource_name != "c00lkidd" or killer.health.current <= 0:
 		return null
 	var nearest
-	var best := 42.0 * 42.0
+	var best := PHASE_1_RADIUS * PHASE_1_RADIUS
 	for candidate in candidates:
 		if not is_instance_valid(candidate) or candidate == killer or candidate.health.current <= 0:
 			continue
@@ -33,7 +35,7 @@ static func threat_distance(listener, killer) -> float:
 	return listener.global_position.distance_to(killer.global_position)
 
 static func chase_started(listener, killer, distance: float) -> bool:
-	if distance > 11.2 or distance <= 0:
+	if distance > CHASE_RADIUS or distance <= 0:
 		return false
 	var toward: Vector3 = killer.global_position.direction_to(listener.global_position)
 	var forward: Vector3 = -killer.pivot.global_basis.z
@@ -42,8 +44,8 @@ static func chase_started(listener, killer, distance: float) -> bool:
 func update_music(distance: float, chase: bool, delta: float):
 	chase_left = 3.0 if chase else maxf(0.0,chase_left-delta)
 	var next := -1
-	if distance < 42.0:
-		next = 3 if distance <= 3.36 or chase_left > 0 else (2 if distance <= 11.2 else (1 if distance <= 22.4 else 0))
+	if distance < PHASE_1_RADIUS:
+		next = 3 if distance <= CHASE_RADIUS or chase_left > 0 else (2 if distance <= 22.0 else (1 if distance <= 40.9 else 0))
 	if next != phase:
 		stop()
 		phase = next
@@ -53,6 +55,6 @@ func update_music(distance: float, chase: bool, delta: float):
 				stream.loop = true
 				play()
 	if phase == 0:
-		volume_db = linear_to_db(clampf((42.0-distance)/(42.0-33.6),.001,1.0))
+		volume_db = linear_to_db(clampf((PHASE_1_RADIUS-distance)/(8.4),.001,1.0))
 	else:
 		volume_db = 0.0
