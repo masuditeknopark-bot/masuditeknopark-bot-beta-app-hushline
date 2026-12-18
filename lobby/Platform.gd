@@ -164,3 +164,5 @@ func _process(delta):
 	elapsed += delta
 	model.rotation.y = -.38+sin(elapsed*.8)*.31
 	model.scale.y = 1+sin(elapsed*2)*.008
+	if model.has_method("animate_idle_preview"):
+		model.animate_idle_preview(delta)

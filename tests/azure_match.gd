@@ -27,6 +27,14 @@ func run():
 	check(azure.avatar.textured_tentacles and azure.avatar.tentacles.size()==4
 		and azure.avatar.tentacles[0].rotation.y>0 and azure.avatar.tentacles[3].rotation.y<0
 		and not azure.avatar.imported_tentacles.visible,"Azure fans four separate textured tentacles out from the body at idle")
+	var idle_fan: float = absf(azure.avatar.tentacles[0].rotation.y)
+	azure.avatar.animate(6.6,.25)
+	check(azure.avatar.model_limbs.size()==4 and absf(azure.avatar.model_limbs[0].rotation.z)>.1
+		and absf(azure.avatar.tentacles[0].rotation.y)<idle_fan,"Azure moves the imported limbs and folds tentacles back while running")
+	azure.avatar.reaching = true
+	azure.avatar.animate(0.0,.3)
+	check(absf(azure.avatar.tentacles[0].rotation.y)>2.7 and azure.avatar.tentacles[0].scale.z>1.1,
+		"Enstrangle brings the textured tentacles forward and extends them")
 	var survivor = server.fighters[2]
 	for actor in server.fighters.values():
 		if "ai_enabled" in actor:

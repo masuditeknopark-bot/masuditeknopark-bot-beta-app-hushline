@@ -7,6 +7,10 @@ var reach_blend := 0.0
 var reaching := false
 var imported_tentacles: Node3D
 var textured_tentacles := false
+var visual_rig := Node3D.new()
+var model_limbs: Array[Node3D] = []
+var gait_phase := 0.0
+var gait_weight := 0.0
 
 # Original low-poly character model, with animated limbs compatible with the roster.
 func dress(_profile: Resource):
@@ -40,8 +44,9 @@ func dress(_profile: Resource):
 	for part in get_children():
 		if part is Node3D:
 			part.hide()
+	add_child(visual_rig)
 	var mount := Node3D.new()
-	add_child(mount)
+	visual_rig.add_child(mount)
 	var imported := MILESTONE.instantiate() as Node3D
 	mount.add_child(imported)
 	imported_tentacles = imported.find_child("Tentacles1",true,false) as Node3D
@@ -51,13 +56,14 @@ func dress(_profile: Resource):
 		mount.basis = Basis(Vector3.UP,PI*.5).scaled(Vector3.ONE*factor)
 		mount.position = -(mount.basis*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z))
 	textured_tentacles = build_textured_tentacles()
+	rig_model_limbs(imported)
 	for i in (0 if textured_tentacles else 4):
 		var root := Node3D.new()
 		var side := -1.0 if i < 2 else 1.0
 		root.position = Vector3(side*.26,1.02+.37*(i%2),-.26)
 		root.rotation.y = -side*PI*.5
 		root.visible = imported_tentacles == null
-		add_child(root)
+		visual_rig.add_child(root)
 		tentacles.append(root)
 		var joint := root
 		for segment in 3:
@@ -70,6 +76,27 @@ func dress(_profile: Resource):
 	set_golem(false)
 	animate(0.0,0.0)
 
+func rig_model_limbs(model: Node3D):
+	for spec in [
+		["LeftLeg1",Vector3(0,-1,.5),["LeftLeggings1"]],
+		["RightLeg1",Vector3(0,-1,-.5),["RightLeggings1"]],
+		["LeftArm1",Vector3(0,.72,1.15),["LeftPauldron1"]],
+		["RightArm1",Vector3(0,.72,-1.15),["RightPauldron1"]]
+	]:
+		var limb := model.find_child(spec[0],true,false) as Node3D
+		if limb == null:
+			return
+		var parent := limb.get_parent()
+		var pivot := Node3D.new()
+		parent.add_child(pivot)
+		pivot.position = spec[1]
+		for name in [spec[0]]+spec[2]:
+			var piece := parent.get_node_or_null(NodePath(name)) as Node3D
+			if piece:
+				piece.reparent(pivot,false)
+				piece.position -= pivot.position
+		model_limbs.append(pivot)
+
 func build_textured_tentacles() -> bool:
 	if imported_tentacles == null:
 		return false
@@ -81,7 +108,7 @@ func build_textured_tentacles() -> bool:
 		return false
 	var source_transform := Transform3D.IDENTITY
 	var part: Node3D = source
-	while part != self:
+	while part != visual_rig:
 		source_transform = part.transform * source_transform
 		part = part.get_parent_node_3d()
 	var data: Array = source.mesh.surface_get_arrays(0)
@@ -104,7 +131,7 @@ func build_textured_tentacles() -> bool:
 		var pivot := Vector3(.133,.015+(.60 if i%2 else -.60),.065-side*.72)
 		var anchor := Node3D.new()
 		anchor.position = source_transform * pivot
-		add_child(anchor)
+		visual_rig.add_child(anchor)
 		tentacles.append(anchor)
 		var arrays := data.duplicate()
 		arrays[Mesh.ARRAY_INDEX] = groups[i]
@@ -135,19 +162,32 @@ func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 
 func animate(speed: float, delta: float):
 	super.animate(speed,delta)
-	tentacle_time += delta * (2.4+speed*.28)
-	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*6.0)
+	tentacle_time = fposmod(tentacle_time+delta*(2.4+speed*.28),TAU)
+	gait_phase = fposmod(gait_phase+delta*speed*2.15,TAU)
+	gait_weight = move_toward(gait_weight,clampf(speed/6.6,0.0,1.0),delta*5.0)
+	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*(4.0 if reaching else 3.2))
+	var reach_pose := smoothstep(0.0,1.0,reach_blend)
+	var stride := sin(gait_phase)*gait_weight
+	var breath := sin(tentacle_time)*.018*(1.0-gait_weight)
+	visual_rig.position.y = breath+absf(stride)*.035
+	visual_rig.rotation.x = -.11*gait_weight-.16*reach_pose
+	visual_rig.rotation.z = stride*.035
+	for i in model_limbs.size():
+		var direction := 1.0 if i in [0,3] else -1.0
+		model_limbs[i].rotation.z = stride*direction*(.48 if i<2 else .37)*(1.0-reach_pose)
 	if imported_tentacles and not textured_tentacles:
 		imported_tentacles.visible = reach_blend < .12
 	for i in tentacles.size():
 		var joint := tentacles[i]
 		var side := -1.0 if i < 2 else 1.0
 		if textured_tentacles:
-			var fan := PI*.43-minf(speed*.055,.55)
-			joint.rotation.y = lerpf(-side*fan,-side*(PI-.24),reach_blend)
+			var wave := sin(tentacle_time*2.0+i*.88)
+			var fan := PI*.43-.56*gait_weight
+			joint.rotation.y = lerpf(-side*fan,-side*(PI-.24),reach_pose)+wave*lerpf(.13,.045,reach_pose)
 			var pitch := .17 if i%2 else -.19
-			joint.rotation.x = lerpf(pitch,-.06,reach_blend)
-			joint.rotation.z = sin(tentacle_time+i*.65)*.045
+			joint.rotation.x = lerpf(pitch+stride*side*.15,-.06,reach_pose)+wave*.095
+			joint.rotation.z = sin(tentacle_time+i*.65)*.09
+			joint.scale.z = 1.0+.17*reach_pose
 			continue
 		joint.visible = imported_tentacles == null or reach_blend >= .12
 		joint.rotation.y = lerpf(-side*(PI*.5-minf(speed*.045,.3)),-side*(PI+.25),reach_blend)
@@ -159,13 +199,18 @@ func animate(speed: float, delta: float):
 func pose_attack(progress: float):
 	var swing := sin(clampf(progress,0,1)*PI)
 	limbs[3].rotation.x -= swing*1.8
+	if model_limbs.size() == 4:
+		model_limbs[3].rotation.z -= swing*.78
+
+func animate_idle_preview(delta: float):
+	animate(0.0,delta)
 
 var golem_armor: Node3D
 
 func set_golem(active: bool):
 	if not is_instance_valid(golem_armor):
 		golem_armor = Node3D.new()
-		add_child(golem_armor)
+		visual_rig.add_child(golem_armor)
 		for data in [[Vector3(0,1.12,0),Vector3(.83,.72,.53)], [Vector3(0,1.64,0),Vector3(.49,.43,.51)], [Vector3(-.55,1.22,0),Vector3(.37,.57,.47)], [Vector3(.55,1.22,0),Vector3(.37,.57,.47)]]:
 			block(data[0],data[1],"4d385b",false).reparent(golem_armor,false)
 		block(Vector3(0,1.65,.27),Vector3(.31,.08,.04),"e46cff",false,true).reparent(golem_armor,false)
