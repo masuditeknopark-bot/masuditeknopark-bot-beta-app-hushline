@@ -5,6 +5,7 @@ var tentacles: Array[Node3D] = []
 var tentacle_time := 0.0
 var reach_blend := 0.0
 var reaching := false
+var imported_tentacles: Node3D
 
 # Original low-poly character model, with animated limbs compatible with the roster.
 func dress(_profile: Resource):
@@ -42,6 +43,7 @@ func dress(_profile: Resource):
 	add_child(mount)
 	var imported := MILESTONE.instantiate() as Node3D
 	mount.add_child(imported)
+	imported_tentacles = imported.find_child("Tentacles1",true,false) as Node3D
 	var bounds := mesh_bounds(imported,Transform3D.IDENTITY)
 	if bounds.size.y > .001:
 		var factor := 2.05 / bounds.size.y
@@ -49,7 +51,10 @@ func dress(_profile: Resource):
 		mount.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
 	for i in 4:
 		var root := Node3D.new()
-		root.position = Vector3((i-1.5)*.16,1.25,-.26)
+		var side := -1.0 if i < 2 else 1.0
+		root.position = Vector3(side*.26,1.02+.37*(i%2),-.26)
+		root.rotation.y = -side*PI*.5
+		root.visible = imported_tentacles == null
 		add_child(root)
 		tentacles.append(root)
 		var joint := root
@@ -63,6 +68,9 @@ func dress(_profile: Resource):
 	set_golem(false)
 
 func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
+	# Ground and center the body without including the long back appendages.
+	if node == imported_tentacles:
+		return AABB()
 	var transform := parent_transform
 	if node is Node3D:
 		transform *= node.transform
@@ -77,10 +85,14 @@ func animate(speed: float, delta: float):
 	super.animate(speed,delta)
 	tentacle_time += delta * (2.4+speed*.28)
 	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*6.0)
+	if imported_tentacles:
+		imported_tentacles.visible = reach_blend < .12
 	for i in tentacles.size():
 		var joint := tentacles[i]
-		joint.rotation.y = lerpf((i-1.5)*.32,PI+(i-1.5)*.28,reach_blend)
-		joint.rotation.x = lerpf(.54-minf(speed*.075,.45),-.13,reach_blend)
+		var side := -1.0 if i < 2 else 1.0
+		joint.visible = imported_tentacles == null or reach_blend >= .12
+		joint.rotation.y = lerpf(-side*(PI*.5-minf(speed*.045,.3)),-side*(PI+.25),reach_blend)
+		joint.rotation.x = lerpf(.15 if i%2 else -.15,-.13,reach_blend)
 		for segment in 3:
 			joint = joint.get_child(1)
 			joint.rotation.x = sin(tentacle_time+i*.7+segment*.9)*lerpf(.33,.12,reach_blend)
