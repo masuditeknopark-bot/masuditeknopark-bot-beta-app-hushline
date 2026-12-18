@@ -28,6 +28,9 @@ func run():
 		and azure.avatar.tentacles[0].rotation.y>0 and azure.avatar.tentacles[3].rotation.y<0
 		and not azure.avatar.imported_tentacles.visible,"Azure fans four separate textured tentacles out from the body at idle")
 	var idle_fan: float = absf(azure.avatar.tentacles[0].rotation.y)
+	azure.avatar.animate(azure.avatar.walk_speed,.25)
+	check(azure.avatar.run_blend==0.0 and absf(azure.avatar.model_limbs[0].rotation.z)>.2
+		and absf(azure.avatar.tentacles[0].rotation.y)>1.05,"Azure walks with alternating steps and tentacles spread")
 	azure.avatar.animate(6.6,.25)
 	check(azure.avatar.model_limbs.size()==4 and absf(azure.avatar.model_limbs[0].rotation.z)>.1
 		and absf(azure.avatar.tentacles[0].rotation.y)<idle_fan,"Azure moves the imported limbs and folds tentacles back while running")
