@@ -6,6 +6,7 @@ var tentacle_time := 0.0
 var reach_blend := 0.0
 var reaching := false
 var imported_tentacles: Node3D
+var textured_tentacles := false
 
 # Original low-poly character model, with animated limbs compatible with the roster.
 func dress(_profile: Resource):
@@ -47,9 +48,10 @@ func dress(_profile: Resource):
 	var bounds := mesh_bounds(imported,Transform3D.IDENTITY)
 	if bounds.size.y > .001:
 		var factor := 2.05 / bounds.size.y
-		mount.scale = Vector3.ONE * factor
-		mount.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
-	for i in 4:
+		mount.basis = Basis(Vector3.UP,PI*.5).scaled(Vector3.ONE*factor)
+		mount.position = -(mount.basis*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z))
+	textured_tentacles = build_textured_tentacles()
+	for i in (0 if textured_tentacles else 4):
 		var root := Node3D.new()
 		var side := -1.0 if i < 2 else 1.0
 		root.position = Vector3(side*.26,1.02+.37*(i%2),-.26)
@@ -66,6 +68,56 @@ func dress(_profile: Resource):
 			joint.add_child(next)
 			joint = next
 	set_golem(false)
+	animate(0.0,0.0)
+
+func build_textured_tentacles() -> bool:
+	if imported_tentacles == null:
+		return false
+	var meshes := imported_tentacles.find_children("*","MeshInstance3D",true,false)
+	if meshes.size() != 1:
+		return false
+	var source := meshes[0] as MeshInstance3D
+	if source.mesh.get_surface_count() != 1:
+		return false
+	var source_transform := Transform3D.IDENTITY
+	var part: Node3D = source
+	while part != self:
+		source_transform = part.transform * source_transform
+		part = part.get_parent_node_3d()
+	var data: Array = source.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		return false
+	# The authored mesh packs four parallel tentacles along +X.
+	# Split their indexed faces by the two rows and columns around the roots.
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(),PackedInt32Array(),PackedInt32Array(),PackedInt32Array()]
+	for i in range(0,indices.size(),3):
+		var center := (vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.0
+		var slot := (2 if center.z < .065 else 0) + (1 if center.y > .015 else 0)
+		groups[slot].append_array([indices[i],indices[i+1],indices[i+2]])
+	for group in groups:
+		if group.is_empty():
+			return false
+	for i in 4:
+		var side := -1.0 if i < 2 else 1.0
+		var pivot := Vector3(.133,.015+(.60 if i%2 else -.60),.065-side*.72)
+		var anchor := Node3D.new()
+		anchor.position = source_transform * pivot
+		add_child(anchor)
+		tentacles.append(anchor)
+		var arrays := data.duplicate()
+		arrays[Mesh.ARRAY_INDEX] = groups[i]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.surface_set_material(0,source.get_active_material(0))
+		var blade := MeshInstance3D.new()
+		blade.mesh = mesh
+		var basis := source_transform.basis.scaled_local(Vector3(.72,1,1))
+		blade.transform = Transform3D(basis,-(basis*pivot))
+		anchor.add_child(blade)
+	imported_tentacles.hide()
+	return true
 
 func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 	# Ground and center the body without including the long back appendages.
@@ -85,11 +137,18 @@ func animate(speed: float, delta: float):
 	super.animate(speed,delta)
 	tentacle_time += delta * (2.4+speed*.28)
 	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*6.0)
-	if imported_tentacles:
+	if imported_tentacles and not textured_tentacles:
 		imported_tentacles.visible = reach_blend < .12
 	for i in tentacles.size():
 		var joint := tentacles[i]
 		var side := -1.0 if i < 2 else 1.0
+		if textured_tentacles:
+			var fan := PI*.43-minf(speed*.055,.55)
+			joint.rotation.y = lerpf(-side*fan,-side*(PI-.24),reach_blend)
+			var pitch := .17 if i%2 else -.19
+			joint.rotation.x = lerpf(pitch,-.06,reach_blend)
+			joint.rotation.z = sin(tentacle_time+i*.65)*.045
+			continue
 		joint.visible = imported_tentacles == null or reach_blend >= .12
 		joint.rotation.y = lerpf(-side*(PI*.5-minf(speed*.045,.3)),-side*(PI+.25),reach_blend)
 		joint.rotation.x = lerpf(.15 if i%2 else -.15,-.13,reach_blend)

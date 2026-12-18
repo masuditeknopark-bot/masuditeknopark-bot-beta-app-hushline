@@ -24,6 +24,9 @@ func run():
 	server.local_peer = 0
 	root.add_child(server)
 	var azure = server.fighters[1]
+	check(azure.avatar.textured_tentacles and azure.avatar.tentacles.size()==4
+		and azure.avatar.tentacles[0].rotation.y>0 and azure.avatar.tentacles[3].rotation.y<0
+		and not azure.avatar.imported_tentacles.visible,"Azure fans four separate textured tentacles out from the body at idle")
 	var survivor = server.fighters[2]
 	for actor in server.fighters.values():
 		if "ai_enabled" in actor:
