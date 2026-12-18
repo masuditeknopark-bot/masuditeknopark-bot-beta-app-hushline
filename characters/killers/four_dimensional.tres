@@ -2,7 +2,7 @@
 
 [resource]
 resource_name = "1x1x1x1"
-metadata/model = "res://characters/FourDimensional.gd"
+metadata/model = "res://characters/Dragonfruit.gd"
 metadata/controller = "res://gameplay/FourDimensionalController.gd"
 metadata/walk = 3.85
 metadata/run = 6.55

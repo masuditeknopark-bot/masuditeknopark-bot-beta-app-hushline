@@ -100,3 +100,5 @@ Saat ronde dimulai, banner menyebut nama killer. Last Man Standing menampilkan b
 ### Kredit model Azure
 
 ["milestone 4 azure"](https://skfb.ly/pLUAQ) oleh amogusstrikesback2, berlisensi [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptasi Hushline mencakup penyesuaian skala dan animasi tentakel.
+
+["1x4 milestone 4"](https://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67) oleh amogusstrikesback2, berlisensi [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptasi Hushline mencakup pemasangan pedang pada tangan dan animasi.
