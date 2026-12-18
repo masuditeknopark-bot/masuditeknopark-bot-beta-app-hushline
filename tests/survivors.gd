@@ -109,21 +109,23 @@ func soldier_skills():
 	soldier.controls.cast = true
 	await advance(58)
 	check(soldier.ability.casting==0 and not hunter.condition.is_stunned(),"Stab winds up 0.9999 seconds")
-	await advance(4)
+	await advance(7)
 	check(hunter.condition.stun_left>2.9 and hunter.condition.stun_left<=2.99
 		and soldier.ability.timers[0]>28.9,"Stab has 30 s cooldown and 2.99 s stun")
 	await advance(182)
-	check(not hunter.condition.is_stunned() and hunter.condition.slow_left>2.9
+	check(not hunter.condition.is_stunned() and hunter.condition.slow_left>2.8
 		and is_equal_approx(hunter.condition.speed_factor(),.1),"Stab applies 1/10 speed for three seconds after stun")
 	await advance(181)
 	check(hunter.condition.speed_factor()==1.0,"Stab slow expires")
 	soldier.ability.timers[0] = 0
+	soldier.position = Vector3(25,0,0)
 	soldier.controls.cast = true
 	hunter.position = Vector3(25,0,2)
-	await advance(63)
-	check(soldier.condition.slow_left>1.9 and soldier.condition.speed_factor()==.5,
-		"missed Stab reduces soldier speed by half for two seconds")
+	await advance(69)
+	check(is_equal_approx(soldier.position.z,-5.0) and soldier.condition.slow_left>1.9 and soldier.condition.speed_factor()==.5,
+		"missed Stab dashes exactly 5 m then halves speed for two seconds")
 	await advance(121)
+	soldier.position = Vector3(25,0,0)
 	hunter.position = Vector3(25,0,-2)
 	soldier.controls.ghostcast = true
 	await advance(63)
@@ -181,7 +183,7 @@ func pray():
 	powers.apply_prayer(soldier,"Ice Strike")
 	hunter.position = Vector3(25,0,-2)
 	soldier.controls.cast = true
-	await advance(63)
+	await advance(65)
 	check(hunter.condition.stun_left>3.9,"Ice Strike extends stun by one second")
 	check(soldier.health.current==38,"Bleeding drains 2 HP per second")
 	powers.apply_prayer(soldier,"Death")

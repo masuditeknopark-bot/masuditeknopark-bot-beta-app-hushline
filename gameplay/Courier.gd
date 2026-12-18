@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const Combat := preload("res://systems/CombatSystem.gd")
 var profile: Resource
+var summoner: Node
 var routes
 var time_left: float
 var pace: float
@@ -61,8 +62,9 @@ func _physics_process(delta: float):
 	if target and global_position.distance_to(target.global_position) <= 1.12:
 		var capsule := Combat.target_capsule(target)
 		if capsule and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,capsule.global_position):
-			target.health.damage(profile.get_meta("courier_damage"))
-			target.health.ignite(profile.get_meta("burn_duration"),profile.get_meta("burn_damage"))
+			var multiplier: int = summoner.damage_multiplier() if is_instance_valid(summoner) else 1
+			target.health.damage(int(profile.get_meta("courier_damage"))*multiplier)
+			target.health.ignite(profile.get_meta("burn_duration"),int(profile.get_meta("burn_damage"))*multiplier)
 			queue_free()
 			return
 	var direction := recovery.steer(self,ArenaRoutes.heading(path,global_position),path,delta)

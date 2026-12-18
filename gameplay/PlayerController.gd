@@ -125,6 +125,8 @@ func _physics_process(delta):
 	if ability and ability.hearing:
 		speed *= .2
 	var motion := resolve_motion(dir,speed,delta)*condition.speed_factor()
+	if ability and ability.get("stab_moved") == true:
+		motion = Vector3.ZERO
 	var skill = ability if ability else self
 	if (ability or has_method("cast_skill")) and skill.windup_left > 0:
 		motion /= 1.5

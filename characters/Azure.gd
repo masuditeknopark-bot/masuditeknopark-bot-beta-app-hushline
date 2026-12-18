@@ -1,5 +1,11 @@
 extends "res://characters/Traveler.gd"
 
+const MILESTONE := preload("res://assets/milestone_4_azure.glb")
+var tentacles: Array[Node3D] = []
+var tentacle_time := 0.0
+var reach_blend := 0.0
+var reaching := false
+
 # Original low-poly character model, with animated limbs compatible with the roster.
 func dress(_profile: Resource):
 	var cloth := "171226"
@@ -29,7 +35,55 @@ func dress(_profile: Resource):
 	for i in 4:
 		var hat := block(Vector3(.055*i,1.92+.105*i,0),Vector3(.42-.08*i,.15,.36-.07*i),cloth,false)
 		hat.rotation.z = -.12*i
+	for part in get_children():
+		if part is Node3D:
+			part.hide()
+	var mount := Node3D.new()
+	add_child(mount)
+	var imported := MILESTONE.instantiate() as Node3D
+	mount.add_child(imported)
+	var bounds := mesh_bounds(imported,Transform3D.IDENTITY)
+	if bounds.size.y > .001:
+		var factor := 2.05 / bounds.size.y
+		mount.scale = Vector3.ONE * factor
+		mount.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
+	for i in 4:
+		var root := Node3D.new()
+		root.position = Vector3((i-1.5)*.16,1.25,-.26)
+		add_child(root)
+		tentacles.append(root)
+		var joint := root
+		for segment in 3:
+			var width := .12-.025*segment
+			block(Vector3(0,0,-.17),Vector3(width,width,.36),"542878",false).reparent(joint,false)
+			var next := Node3D.new()
+			next.position.z = -.33
+			joint.add_child(next)
+			joint = next
 	set_golem(false)
+
+func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
+	var transform := parent_transform
+	if node is Node3D:
+		transform *= node.transform
+	var bounds: AABB = transform * (node as MeshInstance3D).get_aabb() if node is MeshInstance3D else AABB()
+	for child in node.get_children():
+		var child_bounds := mesh_bounds(child,transform)
+		if child_bounds.has_surface():
+			bounds = bounds.merge(child_bounds) if bounds.has_surface() else child_bounds
+	return bounds
+
+func animate(speed: float, delta: float):
+	super.animate(speed,delta)
+	tentacle_time += delta * (2.4+speed*.28)
+	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*6.0)
+	for i in tentacles.size():
+		var joint := tentacles[i]
+		joint.rotation.y = lerpf((i-1.5)*.32,PI+(i-1.5)*.28,reach_blend)
+		joint.rotation.x = lerpf(.54-minf(speed*.075,.45),-.13,reach_blend)
+		for segment in 3:
+			joint = joint.get_child(1)
+			joint.rotation.x = sin(tentacle_time+i*.7+segment*.9)*lerpf(.33,.12,reach_blend)
 
 func pose_attack(progress: float):
 	var swing := sin(clampf(progress,0,1)*PI)

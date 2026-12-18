@@ -7,10 +7,34 @@ const PRAY_ROLLS := 1_000_000
 var ice_left := 0.0
 var swing_slot := -1
 var rng := RandomNumberGenerator.new()
+var stab_distance_left := 0.0
+var stab_direction := Vector3.ZERO
+var stab_moved := false
+var stab_bonus := 0.0
 
 func step(actor, delta: float):
+	stab_moved = false
 	ice_left = maxf(0.0,ice_left-delta)
 	super.step(actor,delta)
+	if stab_distance_left <= 0.0:
+		return
+	if actor.condition.is_stunned() or actor.health.current <= 0:
+		stab_distance_left = 0.0
+		return
+	var distance := minf(stab_distance_left,float(actor.profile.get_meta("run"))*6.0*delta)
+	var origin: Vector3 = actor.global_position
+	var collision = actor.move_and_collide(stab_direction*distance)
+	stab_moved = true
+	stab_distance_left -= distance
+	var hits := Combat.line_targets(actor,origin,actor.global_position+stab_direction*.15,.35,"killer_target")
+	if not hits.is_empty():
+		var killer = hits[0]
+		if killer.condition.stun(float(actor.profile.get_meta("stab_stun"))+stab_bonus):
+			killer.condition.slow_after_stun(actor.profile.get_meta("stab_slow"),.1)
+		stab_distance_left = 0.0
+	elif collision or stab_distance_left <= .00001:
+		stab_distance_left = 0.0
+		actor.condition.slow_for(actor.profile.get_meta("miss_slow"),.5)
 
 func attack_pose() -> float:
 	# Soldier has separate animation bands for aiming and praying.
@@ -27,15 +51,13 @@ func perform(actor, slot: int, forward: Vector3):
 	var data: Resource = actor.profile
 	var bonus := 1.0 if ice_left > .00001 else 0.0
 	match slot:
-		0,1:
+		0:
+			stab_direction = forward
+			stab_distance_left = 5.0
+			stab_bonus = bonus
+		1:
 			var killer = Combat.melee_target(actor,forward,data.get_meta("melee_range"),"killer_target")
-			if slot == 0:
-				if killer:
-					if killer.condition.stun(float(data.get_meta("stab_stun"))+bonus):
-						killer.condition.slow_after_stun(data.get_meta("stab_slow"),.1)
-				else:
-					actor.condition.slow_for(data.get_meta("miss_slow"),.5)
-			elif killer and killer.condition.stun(float(data.get_meta("behead_stun"))+bonus):
+			if killer and killer.condition.stun(float(data.get_meta("behead_stun"))+bonus):
 				killer.condition.blind(data.get_meta("behead_blind"))
 		2:
 			shot(actor,forward,bonus)

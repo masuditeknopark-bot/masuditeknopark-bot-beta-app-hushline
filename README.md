@@ -1,4 +1,4 @@
-# Hushline · SOMEONE ARIVE! · 0.1.19 beta
+# Hushline · SOMEONE ARIVE! · 0.2.0 beta
 
 Beta ini membawa perbaikan ramp dan AI, indikator HP dan stamina (termasuk dummy Trick), serta pengaturan stamina dan stun immunity dari snapshot. Musik c00lkidd dan 1x1x1x1 memakai ambang 59,1 / 40,9 / 22 / 16 m. Azure memakai 118,2 / 81,8 / 32 m. Saat LMS dimulai, musik pengejaran berhenti dan tema Noob, Soldier, atau Caretaker dipilih berdasarkan survivor terakhir.
 
@@ -7,7 +7,7 @@ Jalur keliling menghubungkan rumah kaca utara dan gudang peralatan dengan area l
 
 ## Mainkan
 
-Unduh APK dari [APK Beta](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/raw/refs/heads/beta-0.1.19/build/Hushline-0.1.19-beta.apk) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [APK Beta](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/raw/refs/heads/beta-0.2.0/build/Hushline-0.2.0-beta.apk) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde tim dimulai pada **03:25**. Saat tinggal satu survivor melawan killer, timer langsung menjadi **01:29**, termasuk bila survivor lain terputus. Mode solo survivor dimulai dengan tiga survivor bot dan satu killer bot. Di semua mode, eliminasi menambah **35 detik** bila masih ada minimal dua survivor. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
@@ -87,7 +87,7 @@ adb install -r build/Hushline.apk
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 26 agar build Beta dan snapshot terdahulu dengan sertifikat yang sama bisa diperbarui. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 27 agar build Beta dan snapshot terdahulu dengan sertifikat yang sama bisa diperbarui. Simpan kunci penandatanganan di luar Git.
 
 Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 6,75 m lewat pandangan dan 3,375 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor hingga sekitar 25,5 m dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
 
@@ -96,3 +96,7 @@ Pilih Glass House, Dark Forest, atau Abandoned Facility di lobi. Host memakai pi
 Setelah stun berakhir, karakter kebal terhadap stun baru selama dua detik. Serangan selama stun aktif tidak memperpanjang durasinya. Pose sempoyongan tampil di arena dan ikut disinkronkan ke klien.
 
 Saat ronde dimulai, banner menyebut nama killer. Last Man Standing menampilkan banner dan memberi sorotan timbal balik selama 6,7 detik. Dark Forest beralih ke malam setelah 90 detik permainan. Pilih skin Asli, Es, atau Senja di lobi dan coba emote Lambaian pada karakter yang dipilih. Golem kebal stun selama bentuknya aktif.
+
+### Kredit model Azure
+
+["milestone 4 azure"](https://skfb.ly/pLUAQ) oleh amogusstrikesback2, berlisensi [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptasi Hushline mencakup penyesuaian skala dan animasi tentakel.

@@ -98,12 +98,14 @@ func show_stamina(points: float, boosted: bool, maximum := 100.0):
 	energy.value = maximum if boosted else points
 	energy.modulate = Color("baff99") if boosted else Color.WHITE
 
-func show_effects(blind_left: float, casting_label: String, windup_left: float, status_text: String):
-	blindness.visible = blind_left > .00001
-	blindness.modulate.a = clampf(blind_left*5.0,0.0,1.0)
+func show_effects(blind_left: float, casting_label: String, windup_left: float, status_text: String, darkness_left := 0.0):
+	blindness.visible = blind_left > .00001 or darkness_left > .00001
+	blindness.modulate.a = maxf(clampf(blind_left*5.0,0.0,1.0),.42*clampf(darkness_left*5.0,0.0,1.0))
 	var marks := PackedStringArray()
-	if blindness.visible:
+	if blind_left > .00001:
 		marks.append("BUTA")
+	if darkness_left > .00001:
+		marks.append("DARKNESS I")
 	if not casting_label.is_empty() and windup_left>0:
 		marks.append("%s  %.1f dtk" % [casting_label,windup_left])
 	if not status_text.is_empty():

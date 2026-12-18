@@ -23,7 +23,7 @@ func run():
 	var player = stage.player
 	var hud = stage.hud
 	var targets := get_nodes_in_group("survivor_target")
-	check(targets.size()==4 and hud.killer_labels.size()==3,"four targets and three controls")
+	check(targets.size()==4 and hud.killer_labels.size()==4,"four targets and four controls")
 	for target in targets:
 		target.ai_enabled = false
 		target.health.maximum = 100
@@ -167,4 +167,23 @@ func run():
 	await process_frame
 	check(game.status.text=="The Killer wins" and not game.play.disabled,"practice ends immediately once every target is caught")
 	check(game.stage.profile.resource_name=="c00lkidd" and get_nodes_in_group("survivor_target").is_empty(),"return keeps role selection and cleans encounter")
+	game.play.pressed.emit()
+	var killer = game.stage.player
+	var survivor = get_nodes_in_group("survivor_target")[0]
+	for target in get_nodes_in_group("survivor_target"):
+		target.ai_enabled = false
+	killer.position = Vector3(0,.05,12)
+	survivor.position = Vector3(0,.05,10)
+	killer.cast_skill(3)
+	await advance(170)
+	check(killer.demonic_left==0 and survivor.condition.darkness_left==0,"Demonic has no effect during its three-second windup")
+	await advance(13)
+	check(killer.timers[3]>51 and killer.stamina.maximum==120 and killer.condition.darkness_left==0
+		and survivor.condition.darkness_left>9.8,"Demonic raises stamina and applies survivor-only Darkness I")
+	killer.cast_skill(0)
+	await advance(8)
+	check(survivor.health.current==60,"Demonic doubles Tag damage")
+	await advance(600)
+	check(killer.stamina.maximum==115 and killer.damage_multiplier()==1 and survivor.condition.darkness_left==0,
+		"Demonic restores normal damage, stamina cap and visibility")
 	quit(failures)

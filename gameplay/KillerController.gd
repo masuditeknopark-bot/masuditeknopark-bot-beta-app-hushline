@@ -12,6 +12,10 @@ var dash_left := 0.0
 var dash_heading := Vector3.ZERO
 var dash_moved := false
 var dash_victims: Dictionary = {}
+var demonic_left := 0.0
+
+func damage_multiplier() -> int:
+	return 2 if demonic_left > 0.0 else 1
 var swing_left := 0.0
 var swing_heading := Vector3.ZERO
 var routes
@@ -52,9 +56,16 @@ func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 		dash_left = maxf(0,dash_left-delta)
 		dash_moved = true
 		return dash_heading*float(profile.get_meta("run"))*float(profile.get_meta("dash_multiplier"))
+	if demonic_left > 0.0 and is_equal_approx(speed,float(profile.get_meta("walk"))):
+		speed *= .999999999999
 	return direction*speed
 
 func _physics_process(delta):
+	if demonic_left > 0.0:
+		demonic_left = maxf(0.0,demonic_left-delta)
+		if demonic_left <= 0.0:
+			stamina.maximum = float(profile.get_meta("stamina",115.0))
+			stamina.current = minf(stamina.current,stamina.maximum)
 	var dash_start := global_position
 	dash_moved = false
 	super._physics_process(delta)
@@ -86,8 +97,8 @@ func damage_dash_contacts(start: Vector3):
 		if offset.dot(dash_heading) < -.15 or dash_victims.has(id):
 			continue
 		dash_victims[id] = true
-		target.health.damage(profile.get_meta("dash_damage"))
-		target.health.ignite(profile.get_meta("burn_duration"),profile.get_meta("dash_burn_damage"))
+		target.health.damage(int(profile.get_meta("dash_damage"))*damage_multiplier())
+		target.health.ignite(profile.get_meta("burn_duration"),int(profile.get_meta("dash_burn_damage"))*damage_multiplier())
 	for decoy in Combat.line_targets(self,start,end,float(profile.get_meta("dash_radius",.50)),"survivor_decoy"):
 		decoy.queue_free()
 
@@ -101,7 +112,7 @@ func resolve_swing():
 	elif target:
 		if glitch_seconds > 0.0:
 			target.condition.glitch.emit(glitch_seconds,.5)
-		target.health.damage(profile.get_meta("tag_damage"))
+		target.health.damage(int(profile.get_meta("tag_damage"))*damage_multiplier())
 
 func cast_skill(slot: int):
 	if condition.is_stunned() or casting >= 0 or dash_left > .00001:
@@ -135,6 +146,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 			for side in [-1,1]:
 				var courier := Courier.new()
 				courier.profile = profile
+				courier.summoner = self
 				var offset: Vector3 = forward.cross(Vector3.UP)*(1.1*side)
 				var wall := KinematicCollision3D.new()
 				if test_move(global_transform,offset,wall):
@@ -142,4 +154,12 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 				courier.position = position+offset
 				courier.routes = routes
 				get_parent().add_child(courier)
+		3:
+			if not profile.has_meta("demonic_duration"):
+				return false
+			demonic_left = float(profile.get_meta("demonic_duration"))
+			stamina.maximum = 120.0
+			for survivor in get_tree().get_nodes_in_group("survivor_target"):
+				if survivor.health.current > 0:
+					survivor.condition.darkness_left = demonic_left
 	return true

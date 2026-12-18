@@ -5,6 +5,7 @@ signal glitch(duration: float, coverage: float)
 const STUN_IMMUNITY_SECONDS := 6.7
 
 var stun_immunity_left := 0.0
+var darkness_left := 0.0
 var stun_immune := false
 var grabbed := false
 var control_immunity_left := 0.0
@@ -19,6 +20,7 @@ var pending_slow := 0.0
 var pending_factor := 1.0
 
 func _physics_process(delta: float):
+	darkness_left = maxf(0.0,darkness_left-delta)
 	control_immunity_left = maxf(0.0,control_immunity_left-delta)
 	for i in range(atropa.size()-1,-1,-1):
 		atropa[i] -= delta

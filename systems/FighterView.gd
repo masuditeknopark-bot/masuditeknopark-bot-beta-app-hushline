@@ -16,7 +16,7 @@ static func marked(viewer, actors: Array, mutual_reveal := false) -> Dictionary:
 	for other in actors:
 		if other == viewer or not other.alive:
 			continue
-		if mutual_reveal or monitor or (killer and other.reveal_left > 0):
+		if mutual_reveal or monitor or (killer and (other.reveal_left > 0 or (viewer.has_method("damage_multiplier") and viewer.damage_multiplier() > 1))):
 			result[other] = true
 		if listen:
 			var d: float = viewer.position.distance_squared_to(other.position)
@@ -34,6 +34,8 @@ static func local_marks(viewer, actors: Array, mutual_reveal := false):
 			other.set_highlight(visible.has(other))
 
 static func status(actor) -> String:
+	if actor.has_method("damage_multiplier") and actor.damage_multiplier() > 1:
+		return "DEMONIC  %.1f dtk" % actor.demonic_left
 	if actor.has_method("entity_status"):
 		return actor.entity_status()
 	if not actor.condition.atropa.is_empty():
@@ -56,7 +58,7 @@ static func show_local(actor, stats):
 	var slow: bool = skill.windup_left>0 or actor.condition.slow_left > 0 or (actor.ability != null and actor.ability.hearing)
 	stats.show_status(slow,actor.condition.is_invisible(),actor.health.burn_ticks>0,actor.condition.is_stunned())
 	stats.show_stamina(actor.stamina.current,actor.ability!=null and actor.ability.boost_left>0,actor.stamina.maximum)
-	stats.show_effects(actor.condition.blind_left,label,skill.windup_left,status(actor))
+	stats.show_effects(actor.condition.blind_left,label,skill.windup_left,status(actor),actor.condition.darkness_left)
 
 # Compatibility rendering ignores GeometryInstance3D.transparency. Change
 # the actor's own materials once per transition, retaining the shared colors.

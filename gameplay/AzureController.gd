@@ -122,6 +122,7 @@ func _physics_process(delta):
 		golem_time = maxf(0,golem_time-delta)
 		if golem_time <= 0:
 			set_golem(false)
+	avatar.reaching = not golem and (casting == 3 or grab_left > 0.0)
 	super._physics_process(delta)
 	if grab_left > 0:
 		avatar.rotation.y = atan2(grab_heading.x,grab_heading.z)

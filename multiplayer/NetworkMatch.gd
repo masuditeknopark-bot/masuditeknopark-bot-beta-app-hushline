@@ -340,7 +340,8 @@ func snapshot_for(id: int) -> Array:
 		rows.append([fighter_id,roles[fighter_id],actor.global_position,
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
 			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0),
-			actor.health.current,actor.health.maximum,actor.stamina.current,actor.stamina.maximum])
+			actor.health.current,actor.health.maximum,actor.stamina.current,actor.stamina.maximum,
+			actor.get("grab_left") != null and actor.avatar.reaching])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	if own.has_method("display_cooldowns"):
@@ -357,7 +358,7 @@ func snapshot_for(id: int) -> Array:
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
 		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(music_target,killer,distance),
 		Terror.killer_name(killer) if not round_state.ended else "",
-		Terror.last_survivor_theme(round_state,killer,fighters.values())]
+		Terror.last_survivor_theme(round_state,killer,fighters.values()),own.condition.darkness_left]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
@@ -396,7 +397,7 @@ func apply_snapshot(state: Array, effect_rows: Array):
 		hud.configure_killer(state[18])
 	var labels: PackedStringArray = hud.killer_labels if local_peer == killer_peer else hud.survivor_labels
 	var slot: int = state[13]
-	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15])
+	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15],state[26] if state.size()>26 else 0.0)
 	if local_peer == killer_peer:
 		stats.show_remaining_targets(survivors_left)
 		hud.show_cooldowns(state[4])

@@ -125,6 +125,14 @@ void fragment() {
 	wave_button.text = "Emote Lambaian"
 	cosmetics.add_child(wave_button)
 	wave_button.pressed.connect(func(): stage.model.preview_wave())
+	var credits := AcceptDialog.new()
+	credits.title = "Kredit"
+	credits.dialog_text = "\"milestone 4 azure\" (https://skfb.ly/pLUAQ)\noleh amogusstrikesback2\nCreative Commons Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/\nAdaptasi Hushline: skala dan animasi tentakel."
+	add_child(credits)
+	var credits_button := Button.new()
+	credits_button.text = "Kredit"
+	cosmetics.add_child(credits_button)
+	credits_button.pressed.connect(func(): credits.popup_centered(Vector2i(620,255)))
 	map_picker.custom_minimum_size.y = 44
 	var carousel := VBoxContainer.new()
 	menu.add_child(carousel)

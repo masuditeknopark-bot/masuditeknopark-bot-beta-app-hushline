@@ -97,6 +97,9 @@ func _physics_process(delta: float):
 		return
 	if skills_enabled and actor.has_method("record_death") and not actor.remains.is_empty():
 		actor.controls.killer_requests.append(4)
+	if skills_enabled and visible_target and distance >= 5.0 and distance <= 12.0 and actor.profile.has_meta("demonic_duration") and actor.timers[3] <= 0:
+		actor.controls.killer_requests.append(3)
+		return
 	if visible_target and distance<2.35:
 		if actor.timers[0] <= .00001:
 			actor.controls.killer_requests.append(0)
