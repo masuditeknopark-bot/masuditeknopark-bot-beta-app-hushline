@@ -72,8 +72,10 @@ func _physics_process(delta: float):
 		survival_hud.objective.text = objectives.caption()
 
 func _process(_delta: float):
-	var distance := Terror.threat_distance(player,hunter)
-	terror.update_music(distance,Terror.chase_started(player,hunter,distance),_delta)
+	var music_killer = hunter if is_instance_valid(hunter) else player
+	var target = Terror.music_survivor(player,music_killer,get_tree().get_nodes_in_group("survivor_target"))
+	var distance := Terror.threat_distance(target,music_killer)
+	terror.update_music(distance,Terror.chase_started(target,music_killer,distance),_delta)
 	if is_instance_valid(player):
 		View.show_local(player,survival_hud)
 		if round_state != null:

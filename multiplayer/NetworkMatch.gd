@@ -172,8 +172,9 @@ func _process(_delta: float):
 	if authoritative:
 		var listener = fighters.get(local_peer)
 		var killer = fighters.get(killer_peer)
-		var distance := Terror.threat_distance(listener,killer)
-		terror.update_music(distance,Terror.chase_started(listener,killer,distance),_delta)
+		var target = Terror.music_survivor(listener,killer,fighters.values())
+		var distance := Terror.threat_distance(target,killer)
+		terror.update_music(distance,Terror.chase_started(target,killer,distance),_delta)
 	else:
 		terror.update_music(remote_threat,remote_chase,_delta)
 	if authoritative:
@@ -343,13 +344,14 @@ func snapshot_for(id: int) -> Array:
 	var portal_count: int = own.live_portal_count() if own.has_method("live_portal_count") else -1
 	var slowed: bool = skill.windup_left>0 or own.condition.slow_left>0 or (own.ability!=null and own.ability.hearing)
 	var killer = fighters[killer_peer]
-	var distance := Terror.threat_distance(own,killer)
+	var music_target = Terror.music_survivor(own,killer,fighters.values())
+	var distance := Terror.threat_distance(music_target,killer)
 	return [rows,ceili(round_state.time_left),survivors_left,own.health.current,cooldowns,
 		slowed,own.condition.is_invisible(),own.health.burn_ticks>0,portal_count,
 		own.stamina.current,own.ability!=null and own.ability.boost_left>0,own.condition.is_stunned(),
 		own.condition.blind_left,skill.casting,skill.windup_left,View.status(own),Engine.get_physics_frames(),
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
-		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(own,killer,distance)]
+		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(music_target,killer,distance)]
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:

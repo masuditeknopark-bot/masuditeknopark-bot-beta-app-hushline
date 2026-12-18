@@ -7,6 +7,24 @@ const TRACKS := [
 var phase := -1
 var chase_left := 0.0
 
+static func music_survivor(listener, killer, candidates: Array):
+	if not is_instance_valid(killer) or listener != killer:
+		return listener
+	if killer.profile.resource_name != "c00lkidd" or killer.health.current <= 0:
+		return null
+	var nearest
+	var best := 42.0 * 42.0
+	for candidate in candidates:
+		if not is_instance_valid(candidate) or candidate == killer or candidate.health.current <= 0:
+			continue
+		if candidate.condition.is_invisible() and candidate.reveal_left <= 0.0:
+			continue
+		var distance: float = killer.global_position.distance_squared_to(candidate.global_position)
+		if distance < best:
+			best = distance
+			nearest = candidate
+	return nearest
+
 static func threat_distance(listener, killer) -> float:
 	if not is_instance_valid(listener) or not is_instance_valid(killer) or listener == killer:
 		return INF
