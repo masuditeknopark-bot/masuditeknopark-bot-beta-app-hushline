@@ -23,6 +23,11 @@ func run():
 	touch(hud,1,hud.skill_center(),true)
 	await advance(2)
 	var copies := get_nodes_in_group("survivor_decoy")
+	if not copies.is_empty():
+		var copy = copies[0]
+		check(copy.health.current==100 and copy.stamina.maximum==100
+			and copy.stamina.current<100 and copy.bars.stamina_bar.scale.x<1,
+			"Trick clone shows HP and spends stamina while running")
 	check(copies.size()==2 and p.ability.casting == -1 and p.ability.timers[0]>15.4,
 		"Trick immediately spawns two clones and starts 15.5 s cooldown")
 	if copies.size()!=2:
