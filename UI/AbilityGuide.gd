@@ -6,7 +6,8 @@ const NOTES := [
 	["Tebasan jarak dekat yang membuat layar target glitch.","Kirim gelombang yang menembus dinding.","Tarik survivor ke arahmu.","Letakkan portal untuk berpindah.","Bangkitkan survivor yang gugur sebagai zombie.","Sorot semua survivor selama sembilan detik."],
 	["Dash ke depan hingga 5 m dan tusuk killer. Jika meleset, gerakmu melambat.","Buat killer stun dan buta sementara.","Tembakan jarak jauh membuat killer stun.","Berdoa untuk mendapatkan efek acak."],
 	["Lempar ramuan pemulih HP untuk survivor di area.","Lihat sorotan pemain lain secara pribadi.","Buat killer di sekitarmu stun dan buta."],
-	["M1 memberi 0,5 Oblation per survivor yang terkena.","Tanam Bulb. Setiap hit memberi 0,2 Oblation.","Tanam jerat. Setiap hit memberi 1 Oblation.","Tarik survivor hingga 5 detik. Tekan M1 untuk lempar dan memberi 20 damage.","Panggil Golem dengan 15 Oblation. Golem punya pukulan, hantaman area, gelombang perlambatan, dan Burrowing."]
+	["M1 memberi 0,5 Oblation per survivor yang terkena.","Tanam Bulb. Setiap hit memberi 0,2 Oblation.","Tanam jerat. Setiap hit memberi 1 Oblation.","Tarik survivor hingga 5 detik. Tekan M1 untuk lempar dan memberi 20 damage.","Panggil Golem dengan 15 Oblation. Golem punya pukulan, hantaman area, gelombang perlambatan, dan Burrowing."],
+	["Serang untuk 30 damage dan Darkness I.","Arahkan 255 duri dengan kamera. Jarak total 60 m dan damage dasar 15 per duri.","Tanam maksimal tiga pohon. Tiap pohon dalam jarak 55 m menambah kecepatan dan damage.","Bidik pohon kedua yang terhubung. Masuk 1 detik dan keluar 1 detik.","Ubah area diameter 15 m menjadi kayu selama 10 detik. Damage dasar 20 saat muncul dan 10 tiap kali masuk.","Sekali pakai saat LMS. Kecepatan III selama 10 detik. Langit merah dan Darkness I sampai ronde berakhir."]
 ]
 
 func open_for(index: int, profile: Resource):

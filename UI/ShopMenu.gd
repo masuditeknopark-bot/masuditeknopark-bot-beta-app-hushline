@@ -22,7 +22,7 @@ func _ready():
 		row.name = category
 		row.add_theme_constant_override("separation",12)
 		tabs.add_child(row)
-		for id in ([2,5] if category=="Killer" else [4,3]):
+		for id in ([2,5,6] if category=="Killer" else [4,3]):
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var style := StyleBoxFlat.new()
@@ -38,7 +38,7 @@ func _ready():
 			var heading := Label.new()
 			heading.text = Roster.PROFILES[id].resource_name
 			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			heading.add_theme_font_size_override("font_size",27)
+			heading.add_theme_font_size_override("font_size",23)
 			content.add_child(heading)
 			var button := Button.new()
 			button.custom_minimum_size.y = 54

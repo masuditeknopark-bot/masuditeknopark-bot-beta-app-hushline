@@ -156,6 +156,7 @@ void fragment() {
 	credits.title = "Kredit"
 	credits.dialog_text = "\"milestone 4 azure\" (https://skfb.ly/pLUAQ)\noleh amogusstrikesback2\nCreative Commons Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/\nAdaptasi Hushline: skala dan animasi tentakel."
 	credits.dialog_text += "\n\n\"1x4 milestone 4\" oleh amogusstrikesback2, CC BY 4.0\nhttps://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67\nAdaptasi Hushline: posisi pedang dan animasi."
+	credits.dialog_text += "\n\nRochas313 (parasite) dan nosoi tree oleh amogusstrikesback2, CC BY 4.0.\nTautan model dan detail adaptasi ada di README."
 	add_child(credits)
 	var credits_button := Button.new()
 	credits_button.text = "Kredit"
@@ -358,5 +359,8 @@ func _process(delta: float):
 			fps_refresh = .25
 	var arena = network.stage if is_instance_valid(network.stage) else stage
 	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
+	var red: bool = is_instance_valid(arena) and arena.has_method("has_red_sky") and arena.has_red_sky()
+	environment.background_color = environment.background_color.lerp(Color("74202f") if red else Color("142232"),minf(delta*5.0,1.0))
+	environment.fog_light_color = environment.fog_light_color.lerp(Color("662334") if red else Color("253c49"),minf(delta*5.0,1.0))
 	sun.light_energy = move_toward(sun.light_energy,.16 if is_night else .72,delta*.2)
 	environment.ambient_light_energy = move_toward(environment.ambient_light_energy,.30 if is_night else .64,delta*.12)

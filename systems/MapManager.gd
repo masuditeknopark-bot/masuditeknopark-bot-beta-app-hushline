@@ -20,6 +20,10 @@ var objectives := preload("res://gameplay/RelayObjectives.gd").new()
 var round_state
 var night := false
 
+func has_red_sky() -> bool:
+	var killer = hunter if is_instance_valid(hunter) else player
+	return is_instance_valid(killer) and killer.has_method("finale_active") and killer.finale_active()
+
 var profile := preload("res://characters/survivors/dummy.tres")
 var player
 var hunter

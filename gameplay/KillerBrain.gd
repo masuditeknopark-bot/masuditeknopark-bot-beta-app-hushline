@@ -90,6 +90,11 @@ func _physics_process(delta: float):
 	actor.controls.fast = distance>3.1 and distance<19
 	if actor.casting >= 0 or actor.dash_left > 0:
 		return
+	if skills_enabled and actor.has_method("choose_rochas_skill"):
+		var rochas_slot: int = actor.choose_rochas_skill(distance,clear_target)
+		if rochas_slot>=0:
+			actor.controls.killer_requests.append(rochas_slot)
+		return
 	if skills_enabled and azure_skill:
 		var slot: int = actor.choose_azure_skill(distance,visible_target)
 		if slot >= 0:

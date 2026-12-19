@@ -37,6 +37,9 @@ func apply_pose(pose: Array, tick: int):
 	if pose.size() > 15:
 		bars.set_values(pose[12],pose[13],pose[14],pose[15])
 		bars.visible = not pose[8]
+	if profile.resource_name=="Rochas313" and pose.size()>17:
+		model.scale.x = pose[17]
+		model.scale.z = pose[17]
 	if samples.is_empty():
 		position = pose[2]
 		model.rotation.y = pose[3]

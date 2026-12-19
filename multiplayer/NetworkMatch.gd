@@ -28,6 +28,7 @@ var killer_peer := 1
 var hud := preload("res://UI/Touch.gd").new()
 var stats := preload("res://UI/SurvivalHud.gd").new()
 var round_state: Node
+var rochas_red_sky := false
 var routes: RefCounted
 var layer := CanvasLayer.new()
 var fighters: Dictionary = {}
@@ -327,6 +328,8 @@ func world_effects() -> Array:
 			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else node.get_meta("profile_index",0)])
 			if node.get_meta("effect") == "decoy":
 				rows[-1].append([node.health.current,node.health.maximum,node.stamina.current,node.stamina.maximum])
+			elif node.get_meta("effect") == "rochas_spikes":
+				rows[-1].append(node.positions)
 	return rows
 
 func snapshot_for(id: int) -> Array:
@@ -347,7 +350,7 @@ func snapshot_for(id: int) -> Array:
 			actor.avatar.rotation.y,speed,actor.avatar.scale.y,attack_pose,
 			marks.has(actor),actor.condition.is_invisible(),actor.get("golem") == true,actor.condition.stun_left > 0,skins.get(fighter_id,0),
 			actor.health.current,actor.health.maximum,actor.stamina.current,actor.stamina.maximum,
-			actor.get("grab_left") != null and actor.avatar.reaching])
+			actor.get("grab_left") != null and actor.avatar.reaching,actor.avatar.scale.x])
 	var skill = own if id == killer_peer else own.ability
 	var cooldowns: PackedFloat32Array = own.timers if id == killer_peer else skill.cooldowns()
 	if own.has_method("display_cooldowns"):
@@ -364,12 +367,20 @@ func snapshot_for(id: int) -> Array:
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
 		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(music_target,killer,distance),
 		Terror.killer_name(killer) if not round_state.ended else "",
-		Terror.last_survivor_theme(round_state,killer,fighters.values()),own.condition.darkness_left]
+		Terror.last_survivor_theme(round_state,killer,fighters.values()),own.condition.darkness_left,has_red_sky()]
+
+func has_red_sky() -> bool:
+	if not authoritative:
+		return rochas_red_sky
+	var killer = fighters.get(killer_peer)
+	return is_instance_valid(killer) and killer.has_method("finale_active") and killer.finale_active()
 
 func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
 		return
 	last_tick = state[16]
+	if state.size()>27:
+		rochas_red_sky = state[27]
 	if state.size()>23:
 		remote_threat = state[22]
 		remote_chase = state[23]
@@ -434,6 +445,9 @@ func apply_effects(rows: Array):
 			elif row[1] in ["elixir","medicated","slice","shot"]:
 				effect = load("res://scripts/SurvivorEffects.gd").build(row[1])
 				add_child(effect)
+			elif String(row[1]).begins_with("rochas_"):
+				effect = preload("res://scripts/RochasVisual.gd").build(row[1])
+				add_child(effect)
 			else:
 				effect = Visuals.build(row[1])
 				add_child(effect)
@@ -445,6 +459,8 @@ func apply_effects(rows: Array):
 		if row[1] == "decoy" and row.size() > 4:
 			var values: Array = row[4]
 			effects[id].get_node("FighterBars").set_values(values[0],values[1],values[2],values[3])
+		elif row[1] == "rochas_spikes" and row.size()>4:
+			effects[id].show_positions(row[4])
 	for id in effects.keys():
 		if not active.has(id):
 			if is_instance_valid(effects[id]):

@@ -102,3 +102,9 @@ Saat ronde dimulai, banner menyebut nama killer. Last Man Standing menampilkan b
 ["milestone 4 azure"](https://skfb.ly/pLUAQ) oleh amogusstrikesback2, berlisensi [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptasi Hushline mencakup penyesuaian skala dan animasi tentakel.
 
 ["1x4 milestone 4"](https://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67) oleh amogusstrikesback2, berlisensi [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptasi Hushline mencakup pemasangan pedang pada tangan dan animasi.
+
+### Rochas313
+
+Rochas313 tersedia di Shop seharga 2.200 Player Point. Darkness I dari M1 berlangsung 3 detik dan zona kayu bertahan 10 detik. Setiap pohon dalam 55 m menambah 25% kecepatan dan damage dasar. Speed III menambah 75% kecepatan dasar. Untuk transit, dekati jaringan dua pohon lalu bidik pohon tujuan.
+
+Kredit: [Rochas313 (parasite)](https://sketchfab.com/3d-models/rochas313-parasite-44af02c18d6443fa8639145aff3f7f97) dan [Rochas313 Nosoi Tree](https://sketchfab.com/3d-models/rochas313-nosoi-tree-1ab8356193b1465998780b8d68e95528) oleh amogusstrikesback2, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Model disesuaikan skalanya dan diberi animasi dalam Hushline.
