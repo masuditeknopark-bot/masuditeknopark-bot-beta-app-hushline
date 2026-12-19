@@ -28,7 +28,7 @@ func _physics_process(delta: float):
 			continue
 		victims[id] = true
 		target.condition.glitch.emit(profile.get_meta("infection_glitch_duration"),.75)
-		target.health.damage(profile.get_meta("infection_damage"))
+		target.health.damage(profile.get_meta("infection_damage"),true)
 	global_position += heading*travel
 	# Retire only once the entire front has left the playable rectangle.
 	if absf(position.x)>House.SIZE.x*.5+radius or absf(position.z)>House.SIZE.y*.5+radius:

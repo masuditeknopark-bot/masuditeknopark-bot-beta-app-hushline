@@ -11,12 +11,19 @@ func step(delta: float, survivors: Array, round_state):
 	for i in POINTS.size():
 		if progress[i] >= HOLD:
 			continue
-		var nearby := survivors.any(func(actor): return actor.alive and actor.global_position.distance_to(POINTS[i])<1.65)
-		if nearby:
+		var worker
+		var nearest := 1.65
+		for actor in survivors:
+			var distance: float = actor.global_position.distance_to(POINTS[i])
+			if actor.alive and distance<nearest:
+				worker = actor
+				nearest = distance
+		if worker:
 			progress[i] = minf(HOLD,progress[i]+delta)
 			if progress[i] >= HOLD:
 				repaired += 1
 				round_state.time_left = maxf(1.0,round_state.time_left-12.0)
+				worker.points_earned.emit(25)
 
 func caption() -> String:
 	if repaired == POINTS.size():

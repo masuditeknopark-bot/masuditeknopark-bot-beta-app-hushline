@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+signal points_earned(amount: int)
+
 const OUTLINE := preload("res://assets/reveal.gdshader")
 const View := preload("res://systems/FighterView.gd")
 var highlighted := false

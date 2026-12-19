@@ -57,7 +57,7 @@ func _physics_process(delta: float):
 		var gap := global_position.distance_to(target.global_position)
 		if gap < 1.45 and Combat.clear_path(get_world_3d(),global_position,target.global_position):
 			if attack_left <= .00001:
-				target.health.damage(profile.get_meta("zombie_damage"))
+				target.health.damage(profile.get_meta("zombie_damage"),true)
 				attack_left = 1.0
 		elif gap <= float(profile.get_meta("zombie_radius")):
 			dir = recovery.steer(self,Routes.heading(path,global_position),path,delta)

@@ -14,8 +14,9 @@ var protection_left := 0.0
 var weakness_left := 0.0
 var bleed_ticks := 0
 var next_bleed := 0.0
+var killed_by_killer := false
 
-func damage(amount: int):
+func damage(amount: int, from_killer := false):
 	if amount <= 0 or current == 0 or invulnerable_left > 0:
 		return
 	if protection_left > .00001:
@@ -24,6 +25,7 @@ func damage(amount: int):
 		amount = ceili(amount*1.5)
 	damaged.emit(mini(amount,current))
 	if amount >= current:
+		killed_by_killer = from_killer
 		kill()
 	else:
 		current -= amount
@@ -67,7 +69,7 @@ func _physics_process(delta: float):
 		while burn_ticks > 0 and until_tick <= .00001:
 			until_tick += 1.0
 			burn_ticks -= 1
-			damage(burn_amount)
+			damage(burn_amount,true)
 
 func heal(amount: int):
 	if current > 0 and amount > 0:

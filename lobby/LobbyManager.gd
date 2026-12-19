@@ -2,6 +2,7 @@ extends Node3D
 
 const SurvivalRound := preload("res://systems/SurvivalRound.gd")
 const Prefs := preload("res://systems/GameSettings.gd")
+const Wallet := preload("res://systems/PlayerPoints.gd")
 
 var round_state: SurvivalRound
 var status := Label.new()
@@ -16,6 +17,8 @@ var ability_info := Button.new()
 var guide := preload("res://UI/AbilityGuide.gd").new()
 var quality := Button.new()
 var settings_button := Button.new()
+var shop_button := Button.new()
+var shop := preload("res://UI/ShopMenu.gd").new()
 var settings := preload("res://UI/SettingsMenu.gd").new()
 var fps_readout := Label.new()
 var fps_refresh := 0.0
@@ -59,6 +62,10 @@ func _ready():
 	add_child(sun)
 	add_child(menu)
 	build_menu()
+	Wallet.load_wallet()
+	add_child(shop)
+	shop_button.pressed.connect(shop.open)
+	shop.purchased.connect(update_play_button)
 	add_child(settings)
 	settings_button.pressed.connect(func(): settings.popup_centered())
 	settings.changed.connect(apply_settings)
@@ -126,7 +133,7 @@ void fragment() {
 	status.custom_minimum_size.y = 26
 	status.add_theme_font_size_override("font_size",19)
 	status.modulate = Color("ffa68b")
-	for button in [play,multiplayer_button,quality,settings_button,ability_info]:
+	for button in [play,multiplayer_button,quality,settings_button,shop_button,ability_info]:
 		box.add_child(button)
 		stylize(button)
 		button.custom_minimum_size = Vector2(448,62 if button==play else 44)
@@ -233,6 +240,7 @@ func apply_settings():
 	var rate := "%d FPS" % Engine.max_fps if Engine.max_fps>0 else "∞ FPS"
 	quality.text = "%s   /   %s   •   %s" % [Prefs.phrase("Graphics","Grafis","グラフィック"),names[quality_level],rate]
 	settings_button.text = Prefs.phrase("Settings","Pengaturan","設定")
+	shop_button.text = Prefs.phrase("Shop","Toko","ショップ")
 	multiplayer_button.text = Prefs.phrase("Multiplayer","Multiplayer","マルチプレイ")
 	ability_info.text = Prefs.phrase("Ability Info","Info Ability","アビリティ情報")
 	wave_button.text = Prefs.phrase("Wave Emote","Emote Lambaian","手を振る")
@@ -256,9 +264,13 @@ func update_role_label():
 	update_play_button()
 
 func update_play_button():
-	play.disabled = round_state != null and not round_state.ended
-	multiplayer_button.disabled = play.disabled
+	var locked := not Wallet.owns(selection)
+	var busy := round_state != null and not round_state.ended
+	play.disabled = busy or locked
+	multiplayer_button.disabled = busy
 	play.text = Prefs.phrase("Start Survival","Mulai Bertahan Hidup","サバイバル開始") if not profiles[selection].has_meta("controller") else Prefs.phrase("Killer Practice","Latihan Killer","キラー練習")
+	if locked:
+		play.text = "%s   /   %d PP" % [Prefs.phrase("Locked","Terkunci","未購入"),Wallet.PRICES[selection]]
 
 func open_network():
 	if active or (round_state != null and not round_state.ended):
@@ -269,7 +281,7 @@ func open_network():
 	network.open(selection)
 
 func enter_arena():
-	if active or network.room_layer.visible or network.in_room or (round_state != null and not round_state.ended):
+	if active or not Wallet.owns(selection) or network.room_layer.visible or network.in_room or (round_state != null and not round_state.ended):
 		return
 	active = true
 	status.text = ""
@@ -287,6 +299,8 @@ func enter_arena():
 	arena.hunter_profile_index = practice_killer_override
 	stage = arena
 	add_child(arena)
+	Wallet.set_active(true)
+	arena.player.points_earned.connect(Wallet.add)
 	round_state.clock_changed.connect(arena.survival_hud.show_clock)
 	round_state.update_survivors(arena.remaining_targets)
 	arena.survival_hud.show_clock(ceili(round_state.time_left))
@@ -303,6 +317,12 @@ func on_survivor_eliminated(is_local: bool):
 
 func on_round_finished():
 	if active:
+		Wallet.set_active(false)
+		var playing_killer: bool = profiles[selection].has_meta("controller")
+		if playing_killer and stage.remaining_targets == 0:
+			Wallet.add(155)
+		elif not playing_killer and stage.player.health.current > 0:
+			Wallet.add(125)
 		if not profiles[selection].has_meta("controller"):
 			status.text = round_state.winner(stage.player.health.current == 0)
 		elif stage.remaining_targets == 0:

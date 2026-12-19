@@ -133,6 +133,8 @@ func on_target_eliminated(survivor):
 		survivor.eliminate()
 		death.red_screen(get_viewport())
 	var killer = hunter if is_instance_valid(hunter) else player
+	if killer == player and survivor.health.killed_by_killer:
+		player.points_earned.emit(25)
 	if killer.has_method("record_death"):
 		killer.record_death(survivor.position)
 	remaining_targets -= 1

@@ -63,7 +63,7 @@ func _physics_process(delta: float):
 		var capsule := Combat.target_capsule(target)
 		if capsule and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,capsule.global_position):
 			var multiplier: int = summoner.damage_multiplier() if is_instance_valid(summoner) else 1
-			target.health.damage(int(profile.get_meta("courier_damage"))*multiplier)
+			target.health.damage(int(profile.get_meta("courier_damage"))*multiplier,true)
 			target.health.ignite(profile.get_meta("burn_duration"),int(profile.get_meta("burn_damage"))*multiplier)
 			queue_free()
 			return

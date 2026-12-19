@@ -29,7 +29,7 @@ func resolve_swing():
 			break
 	var zombie = Combat.melee_target(self,swing_heading,reach,"entity_minion")
 	if zombie and zombie.health.current>0:
-		zombie.health.damage(profile.get_meta("tag_damage"))
+		zombie.health.damage(profile.get_meta("tag_damage"),true)
 		if zombie.health.current == 0:
 			condition.haste_left += float(profile.get_meta("zombie_haste"))
 
@@ -104,7 +104,7 @@ func cast_tether(forward: Vector3):
 		end = victim.global_position
 		pull_to_clear_point(victim,start)
 		victim.condition.slow_for(profile.get_meta("pull_survivor_slow"))
-		victim.health.damage(profile.get_meta("pull_damage"))
+		victim.health.damage(profile.get_meta("pull_damage"),true)
 	condition.slow_for(profile.get_meta("pull_killer_slow"))
 	show_tether(start+Vector3.UP,end+Vector3.UP)
 

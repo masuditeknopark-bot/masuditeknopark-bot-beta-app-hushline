@@ -56,7 +56,10 @@ func release(actor):
 	casting = -1
 	windup_left = 0
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,actor.pivot.rotation.y)
+	var turning_off := slot==3 and hearing
 	perform(actor,slot,forward)
+	if not turning_off:
+		actor.points_earned.emit(5)
 
 func perform(_actor, _slot: int, _forward: Vector3):
 	pass

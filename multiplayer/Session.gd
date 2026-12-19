@@ -9,6 +9,7 @@ const Menu := preload("res://multiplayer/RoomMenu.gd")
 const PublicRooms := preload("res://multiplayer/PublicRooms.gd")
 const Discovery := preload("res://multiplayer/LanDiscovery.gd")
 const Roster := preload("res://characters/Roster.gd")
+const Wallet := preload("res://systems/PlayerPoints.gd")
 const CONNECT_TIMEOUT_MS := 9000
 const SERVER := 1
 const MAX_GUESTS := 4
@@ -22,6 +23,7 @@ var connecting := false
 var members: Dictionary = {}
 var survivor_choices: Dictionary = {}
 var killer_choices: Dictionary = {}
+var guest_unlocks: Dictionary = {}
 var preferences: Dictionary = {}
 var local_preference := PublicRooms.Preference.RANDOM
 var local_survivor := 0
@@ -78,8 +80,8 @@ func _ready():
 		start_host(PublicRooms.BASE_PORT+public_index)
 
 func open(default_character: int):
-	killer_profile = default_character if default_character in Roster.KILLERS else 1
-	local_survivor = default_character if default_character in Roster.SURVIVORS else 0
+	killer_profile = default_character if default_character in Roster.KILLERS and Wallet.owns(default_character) else 1
+	local_survivor = default_character if default_character in Roster.SURVIVORS and Wallet.owns(default_character) else 0
 	local_preference = PublicRooms.Preference.RANDOM
 	room_layer.show()
 	panel.internet = true
@@ -233,6 +235,7 @@ func on_peer_leave(id: int):
 	members.erase(id)
 	survivor_choices.erase(id)
 	killer_choices.erase(id)
+	guest_unlocks.erase(id)
 	preferences.erase(id)
 	skins.erase(id)
 	if is_instance_valid(stage):
@@ -278,12 +281,15 @@ func reset_connection():
 	members.clear()
 	survivor_choices.clear()
 	killer_choices.clear()
+	guest_unlocks.clear()
 	preferences.clear()
 	skins.clear()
 	killer_id = SERVER
 
 func discard_stage():
 	if is_instance_valid(stage):
+		if not dedicated:
+			Wallet.set_active(false)
 		stage.conceal_view()
 		remove_child(stage)
 		stage.queue_free()
@@ -315,13 +321,13 @@ func next_killer():
 func next_survivor():
 	if not in_room or is_instance_valid(stage):
 		return
-	local_survivor = Roster.SURVIVORS[(Roster.SURVIVORS.find(local_survivor)+1)%Roster.SURVIVORS.size()]
+	local_survivor = Wallet.next_owned(local_survivor,Roster.SURVIVORS)
 	change_loadout()
 
 func next_character():
 	if not in_room or is_instance_valid(stage) or (public_index < 0 and not host):
 		return
-	killer_profile = Roster.KILLERS[(Roster.KILLERS.find(killer_profile)+1)%Roster.KILLERS.size()]
+	killer_profile = Wallet.next_owned(killer_profile,Roster.KILLERS)
 	change_loadout()
 
 func change_loadout():
@@ -331,8 +337,12 @@ func change_loadout():
 	else:
 		if public_index >= 0:
 			members[multiplayer.get_unique_id()] = false
-		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin)
+		send_loadout()
 		update_room()
+
+func send_loadout():
+	Wallet.load_wallet()
+	choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin,Wallet.purchased)
 
 func store_loadout(id: int, survivor: int, killer: int, preference: int):
 	survivor_choices[id] = survivor
@@ -342,13 +352,18 @@ func store_loadout(id: int, survivor: int, killer: int, preference: int):
 		members[id] = false
 
 @rpc("any_peer","call_remote","reliable")
-func choose_loadout(survivor: int, killer: int, preference: int, skin: int):
+func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlocks: Array):
 	var sender := multiplayer.get_remote_sender_id()
 	if not host or is_instance_valid(stage) or not members.has(sender):
 		return
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
 	skins[sender] = clampi(skin,0,2)
+	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
+	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
+		survivor = 0
+	if Wallet.PRICES.has(killer) and killer not in guest_unlocks[sender]:
+		killer = 1
 	store_loadout(sender,survivor,killer,preference)
 	if public_index >= 0:
 		broadcast_room()
@@ -390,7 +405,11 @@ func start_match():
 		roles = assignment.roles
 	else:
 		for id in members:
-			roles[id] = killer_profile if id==killer_id else survivor_choices.get(id,0)
+			var selected := killer_profile
+			if id == killer_id and Wallet.PRICES.has(selected):
+				if (id==SERVER and not Wallet.owns(selected)) or (id!=SERVER and selected not in guest_unlocks.get(id,[])):
+					selected = 1
+			roles[id] = selected if id==killer_id else survivor_choices.get(id,0)
 	epoch += 1
 	open_match(roles,killer_id)
 	for id in members:
@@ -411,10 +430,13 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
 	add_child(match_stage)
+	if not dedicated:
+		Wallet.set_active(true)
 	if host:
 		stage.resolved.connect(on_round_resolved)
 		stage.eliminated.connect(on_eliminated)
 		stage.glitch_for.connect(on_glitch)
+		stage.points_for.connect(on_points)
 	room_layer.hide()
 	arena_visible.emit(true)
 
@@ -427,6 +449,7 @@ func on_eliminated(id: int):
 		notify_elimination.rpc_id(id,epoch)
 
 func local_elimination():
+	Wallet.set_active(false)
 	preload("res://gameplay/SurvivorRagdoll.gd").red_screen(get_viewport())
 	local_eliminated = true
 	stage.conceal_view()
@@ -438,6 +461,17 @@ func on_glitch(id: int, duration: float, coverage: float):
 	if members.has(id) and guest_connected(id):
 		notify_glitch.rpc_id(id,epoch,duration,coverage)
 
+func on_points(amount: int, id: int):
+	if id == SERVER and not dedicated:
+		Wallet.add(amount)
+	elif members.has(id) and guest_connected(id):
+		receive_points.rpc_id(id,epoch,amount)
+
+@rpc("authority","call_remote","reliable")
+func receive_points(id: int, amount: int):
+	if id==epoch and is_instance_valid(stage):
+		Wallet.add(amount)
+
 func on_round_resolved(killer_won: bool):
 	end_host_round.call_deferred(killer_won)
 
@@ -446,6 +480,8 @@ func end_host_round(killer_won: bool):
 		return
 	var message: String = stage.round_state.winner(killer_won)
 	for id in members:
+		if stage.roles.has(id) and (id==killer_id)==killer_won:
+			on_points(155 if killer_won else 125,id)
 		if guest_connected(id):
 			finish_round.rpc_id(id,epoch,message)
 	discard_stage()
@@ -530,7 +566,7 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 		in_room = true
 		if internet_attempt and public_address.is_empty():
 			PublicRooms.remember_host(attempted_host)
-		choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin)
+		send_loadout()
 	update_room(message)
 
 @rpc("authority","call_remote","reliable")

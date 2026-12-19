@@ -3,6 +3,7 @@ extends Node3D
 signal eliminated(peer_id: int)
 signal resolved(killer_won: bool)
 signal glitch_for(peer_id: int, duration: float, coverage: float)
+signal points_for(amount: int, peer_id: int)
 
 const View := preload("res://systems/FighterView.gd")
 const Hunter := preload("res://gameplay/KillerBrain.gd")
@@ -122,6 +123,8 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	actor.collision_mask = 3
 	add_child(actor)
 	fighters[id] = actor
+	if id>0:
+		actor.points_earned.connect(func(amount): points_for.emit(amount,id))
 	skins[id] = local_skin if actor.local_input else int(skins.get(id,0))
 	actor.avatar.apply_skin(skins[id])
 	if actor.local_input:
@@ -271,6 +274,8 @@ func on_depleted(id: int):
 	doll.set_meta("effect","ragdoll")
 	doll.set_meta("profile_index",roles[id])
 	var killer = fighters[killer_peer]
+	if killer_peer>0 and victim.health.killed_by_killer:
+		points_for.emit(25,killer_peer)
 	if killer.has_method("record_death"):
 		killer.record_death(fighters[id].position)
 	if id > 0:

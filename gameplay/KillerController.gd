@@ -47,7 +47,8 @@ func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 			var slot := casting
 			casting = -1
 			windup_left = 0
-			perform_skill(slot,Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y))
+			if perform_skill(slot,Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y)) and slot>0:
+				points_earned.emit(10)
 	for slot in requests:
 		cast_skill(slot)
 	if not requests.is_empty():
@@ -97,7 +98,7 @@ func damage_dash_contacts(start: Vector3):
 		if offset.dot(dash_heading) < -.15 or dash_victims.has(id):
 			continue
 		dash_victims[id] = true
-		target.health.damage(int(profile.get_meta("dash_damage"))*damage_multiplier())
+		target.health.damage(int(profile.get_meta("dash_damage"))*damage_multiplier(),true)
 		target.health.ignite(profile.get_meta("burn_duration"),int(profile.get_meta("dash_burn_damage"))*damage_multiplier())
 	for decoy in Combat.line_targets(self,start,end,float(profile.get_meta("dash_radius",.50)),"survivor_decoy"):
 		decoy.queue_free()
@@ -112,7 +113,7 @@ func resolve_swing():
 	elif target:
 		if glitch_seconds > 0.0:
 			target.condition.glitch.emit(glitch_seconds,.5)
-		target.health.damage(int(profile.get_meta("tag_damage"))*damage_multiplier())
+		target.health.damage(int(profile.get_meta("tag_damage"))*damage_multiplier(),true)
 
 func cast_skill(slot: int):
 	if condition.is_stunned() or casting >= 0 or dash_left > .00001:
@@ -126,6 +127,8 @@ func cast_skill(slot: int):
 		windup_left = windups[slot]
 	elif not perform_skill(slot,Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y)):
 		return
+	elif slot>0:
+		points_earned.emit(10)
 	timers[slot] = profile.get_meta("cooldowns")[slot]
 
 func perform_skill(slot: int, forward: Vector3) -> bool:

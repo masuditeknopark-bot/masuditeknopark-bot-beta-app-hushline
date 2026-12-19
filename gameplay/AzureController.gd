@@ -54,7 +54,7 @@ func add_oblation(amount: float):
 
 func damage_survivor(target, amount: int) -> bool:
 	var before: int = target.health.current
-	target.health.damage(amount)
+	target.health.damage(amount,true)
 	if before > 0 and target.health.current == 0:
 		add_oblation(5.0)
 	return target.health.current < before
@@ -91,6 +91,7 @@ func cast_skill(slot: int):
 	var cooldowns: PackedFloat32Array = golem_cooldowns if golem else profile.get_meta("cooldowns")
 	if not golem and slot == 4 and golem_time > 0:
 		set_golem(true)
+		points_earned.emit(10)
 		return
 	if windups[slot] > 0:
 		timers[slot] = cooldowns[slot]
@@ -98,8 +99,11 @@ func cast_skill(slot: int):
 		windup_left = windups[slot]
 		if not golem and slot == 3:
 			grab_preview = Effects.azure_effect(self,&"azure_cone",global_position,1.0)
-	elif perform_skill(slot,forward) and slot != 3:
-		timers[slot] = cooldowns[slot]
+	elif perform_skill(slot,forward):
+		if slot != 3:
+			timers[slot] = cooldowns[slot]
+		if slot>0:
+			points_earned.emit(10)
 
 func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 	if golem:

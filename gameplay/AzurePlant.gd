@@ -92,7 +92,7 @@ func step_vine(delta: float):
 
 func damage_target(amount: int):
 	var before: int = victim.health.current
-	victim.health.damage(amount)
+	victim.health.damage(amount,true)
 	if victim.health.current < before:
 		hit.emit(victim.health.current == 0)
 
