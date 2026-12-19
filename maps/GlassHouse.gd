@@ -35,7 +35,11 @@ func _ready():
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing.albedo_color = Color(.37,.78,.79,.30)
 	glazing.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	block(Vector3(0,-.15,0),Vector3(SIZE.x,.3,SIZE.y),"345247")
+	var ground := block(Vector3(0,-.15,0),Vector3(SIZE.x,.3,SIZE.y),"345247")
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://assets/ground_studs.gdshader")
+	surface.set_shader_parameter("ground_tint",(ground.material_override as StandardMaterial3D).albedo_color)
+	ground.material_override = surface
 	for side in [-1,1]:
 		block(Vector3(side*SIZE.x*.5,1.2,0),Vector3(.5,2.4,SIZE.y),FRAME)
 		block(Vector3(0,1.2,side*SIZE.y*.5),Vector3(SIZE.x,2.4,.5),FRAME)
