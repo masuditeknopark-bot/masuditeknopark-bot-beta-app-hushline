@@ -105,6 +105,6 @@ Saat ronde dimulai, banner menyebut nama killer. Last Man Standing menampilkan b
 
 ### Rochas313
 
-Rochas313 tersedia di Shop seharga 2.200 Player Point. Darkness I dari M1 berlangsung 3 detik dan zona kayu bertahan 10 detik. Setiap pohon dalam 55 m menambah 25% kecepatan dan damage dasar. Speed III menambah 75% kecepatan dasar. Untuk transit, dekati jaringan dua pohon lalu bidik pohon tujuan.
+Rochas313 tersedia di Shop seharga 2.200 Player Point. Darkness I dari M1 berlangsung 3 detik dan zona kayu bertahan 10 detik. Setiap pohon dalam 55 m menambah 25% kecepatan dan damage dasar. Speed III menambah 75% kecepatan dasar. Untuk transit, bidik pohon dalam jarak 55 m.
 
 Kredit: [Rochas313 (parasite)](https://sketchfab.com/3d-models/rochas313-parasite-44af02c18d6443fa8639145aff3f7f97) dan [Rochas313 Nosoi Tree](https://sketchfab.com/3d-models/rochas313-nosoi-tree-1ab8356193b1465998780b8d68e95528) oleh amogusstrikesback2, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Model disesuaikan skalanya dan diberi animasi dalam Hushline.

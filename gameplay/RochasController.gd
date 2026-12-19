@@ -168,7 +168,7 @@ func linked_destination() -> Node3D:
 	var best := -INF
 	var destination: Node3D
 	for tree in trees:
-		if tree==nearest or global_position.distance_to(tree.global_position)>TREE_LINK:
+		if (trees.size()>1 and tree==nearest) or global_position.distance_to(tree.global_position)>TREE_LINK:
 			continue
 		var offset := global_position.direction_to(tree.global_position)
 		var score := offset.dot(forward)
@@ -178,7 +178,7 @@ func linked_destination() -> Node3D:
 	return destination
 
 func safe_exit(origin: Vector3) -> Vector3:
-	var start_direction := global_position-origin
+	var start_direction := origin-global_position
 	start_direction.y = 0.0
 	start_direction = start_direction.normalized() if start_direction.length_squared()>.01 else Vector3.FORWARD
 	for i in 16:
