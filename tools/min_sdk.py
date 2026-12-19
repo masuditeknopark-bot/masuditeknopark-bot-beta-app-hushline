@@ -1,10 +1,10 @@
-"""Set Android 10 on Godot standard debug template before APK export."""
+"""Raise the minimum SDK on a Godot debug template before APK export."""
 import struct
 import sys
 from zipfile import ZipFile
 
 
-def android10(data):
+def set_min_sdk(data, minimum):
     data = bytearray(data)
     offset = 8
     resources = ()
@@ -22,9 +22,9 @@ def android10(data):
                 attr = element + start + index*stride
                 name, = struct.unpack_from("<I", data, attr+4)
                 if name < len(resources) and resources[name] == 0x0101020C:
-                    if data[attr+15] != 0x10 or struct.unpack_from("<I",data,attr+16)[0] > 29:
+                    if data[attr+15] != 0x10 or struct.unpack_from("<I",data,attr+16)[0] > minimum:
                         raise ValueError("Unsupported minSdkVersion")
-                    struct.pack_into("<I", data, attr+16, 29)
+                    struct.pack_into("<I", data, attr+16, minimum)
                     changes += 1
         offset += size
     if changes != 1:
@@ -33,9 +33,10 @@ def android10(data):
 
 
 if __name__ == "__main__":
+    minimum = int(sys.argv[3]) if len(sys.argv) > 3 else 29
     with ZipFile(sys.argv[1]) as source, ZipFile(sys.argv[2], "w") as target:
         for entry in source.infolist():
             payload = source.read(entry)
             if entry.filename == "AndroidManifest.xml":
-                payload = android10(payload)
+                payload = set_min_sdk(payload, minimum)
             target.writestr(entry, payload)

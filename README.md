@@ -1,13 +1,19 @@
-# Hushline · SOMEONE ARIVE! · 0.2.0 beta
+# Hushline · Android 8 · 0.0.1 Preview
+
+Preview berbasis Hushline 0.2.15-beta dan memakai renderer Compatibility.
+Gunakan APK ARM64 untuk sistem Android 64 bit atau APK ARMv7 untuk sistem 32 bit.
+Keduanya menargetkan minimum Android 8.0 (API 26) dan memakai paket
+`id.teknopark.hushline.preview` dengan data terpisah dari Beta.
+Untuk membangun APK preview, jalankan `bash tools/android8-preview.sh`.
 
 Beta ini membawa perbaikan ramp dan AI, indikator HP dan stamina (termasuk dummy Trick), serta pengaturan stamina dan stun immunity dari snapshot. Musik c00lkidd dan 1x1x1x1 memakai ambang 59,1 / 40,9 / 22 / 16 m. Azure memakai 118,2 / 81,8 / 32 m. Saat LMS dimulai, musik pengejaran berhenti dan tema Noob, Soldier, atau Caretaker dipilih berdasarkan survivor terakhir.
 
-Game survival asimetris untuk Godot 4.7.2 dan Android 10+ ARM64. Satu killer memburu survivor di Glass House, arena 160 × 132 m (10× luas prototipe 48 × 44 m) dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
+Game survival asimetris untuk Godot 4.7.2 dan Android 8.0+ ARM64 dan ARMv7. Satu killer memburu survivor di Glass House, arena 160 × 132 m (10× luas prototipe 48 × 44 m) dengan paviliun kaca, Kebun Pinus, Rumah Bibit, Pelataran Muat, Konservatorium dan Taman Selatan. Rampa kini memiliki pagar untuk memandu bot menuju dek.
 Jalur keliling menghubungkan rumah kaca utara dan gudang peralatan dengan area lama. Dinding berbentuk L, peti, bak tanaman, dan pohon memberi perlindungan dan beberapa jalur memutar.
 
 ## Mainkan
 
-Unduh APK dari [APK Beta](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/raw/refs/heads/beta-0.2.0/build/Hushline-0.2.0-beta.apk) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
+Unduh APK dari [APK Preview ARM64](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/raw/refs/heads/preview-0.0.1-android8/build/Hushline-0.0.1-preview-ARM64.apk) atau [APK Preview ARMv7](https://github.com/masuditeknopark-bot/masuditeknopark-bot-beta-app-hushline/raw/refs/heads/preview-0.0.1-android8/build/Hushline-0.0.1-preview-ARMv7.apk) dan buka langsung di Android. Untuk mengedit proyek, ekstrak ZIP sumber dan impor `project.godot` di Godot Android Editor atau Godot desktop. Tekan Play untuk memulai.
 
 - Pilih karakter dengan panah kiri dan kanan di lobi. Pilih **Mulai Bertahan Hidup** untuk menghadapi killer acak, atau **Latihan Killer** untuk mengejar empat bot survivor.
 - Ronde tim dimulai pada **03:25**. Saat tinggal satu survivor melawan killer, timer langsung menjadi **01:29**, termasuk bila survivor lain terputus. Mode solo survivor dimulai dengan tiga survivor bot dan satu killer bot. Di semua mode, eliminasi menambah **35 detik** bila masih ada minimal dua survivor. Killer menang jika semua survivor gugur. Survivor menang bila waktu habis. Jika survivor solo mati, ronde langsung selesai dan kamu bisa langsung main lagi dari lobi. Hanya pemain multiplayer yang harus menunggu ronde selesai.
@@ -81,13 +87,13 @@ Di mesin cloud proyek ini, jalankan dari `/workspace/beta-app-hushline`.
 source /workspace/android/activate
 godot --headless --editor --import
 bash tests/all.sh
-bash tools/apk.sh
+bash tools/android8-preview.sh
 adb install -r build/Hushline.apk
 ```
 
 Langkah ADB memerlukan perangkat dengan USB debugging yang sudah disetujui. Uji otomatis memakai Godot headless termasuk proses ENet terpisah. Uji interpolasi menyimulasikan paket dengan jeda bervariasi pada 30, 60, 90 dan 120 Hz. Performa nyata perlu diukur di perangkat Android.
 
-Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip menghasilkan template lokal API 29 di `build/android10.apk`, mengekspor APK debug ARM64 dengan renderer Compatibility dan memeriksa tanda tangan, zipalign, versi minimum serta izin internet. Tidak diperlukan build Gradle khusus. Nomor versi internal naik menjadi 27 agar build Beta dan snapshot terdahulu dengan sertifikat yang sama bisa diperbarui. Simpan kunci penandatanganan di luar Git.
+Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates versi sama, Python 3, JDK 17, SDK Android dan Build Tools 35.0.0. Atur lokasi JDK dan SDK di editor dan tambahkan Build Tools dan Platform Tools ke PATH. Skrip memverifikasi tanda tangan, zipalign, API minimum 26, dan arsitektur tiap APK. Simpan kunci penandatanganan di luar Git.
 
 Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 6,75 m lewat pandangan dan 3,375 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor hingga sekitar 25,5 m dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
 
