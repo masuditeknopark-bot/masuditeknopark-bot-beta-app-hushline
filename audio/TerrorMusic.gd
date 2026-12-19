@@ -84,6 +84,9 @@ func set_track(path: String):
 		return
 	stop()
 	current_track = path
+	var channel := "LMS" if path.begins_with("res://audio/lms_") else "Chase"
+	if AudioServer.get_bus_index(channel) >= 0:
+		bus = channel
 	if DisplayServer.get_name() == "headless" or path.is_empty() or not ResourceLoader.exists(path):
 		return
 	stream = load(path)

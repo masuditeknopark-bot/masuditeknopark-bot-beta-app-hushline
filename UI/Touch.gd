@@ -2,6 +2,7 @@ extends Control
 
 signal turned(delta: Vector2)
 
+const Prefs := preload("res://systems/GameSettings.gd")
 const HOTKEYS := [KEY_Q,KEY_G,KEY_E,KEY_R]
 const INK := Color("f4efe9")
 const ACCENT := Color("ff777d")
@@ -16,6 +17,8 @@ var colacast := false
 var fourthcast := false
 var shiftlock := false
 var can_crouch := true
+var mirrored := false
+var button_scale := 1.0
 var fingers := {}
 var glitch_samples: Array[Vector2] = []
 var glitch_phase := 0.0
@@ -48,6 +51,9 @@ var fourth_cooldown := 0:
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shiftlock = bool(Prefs.value("shiftlock"))
+	mirrored = int(Prefs.value("layout")) == 1
+	button_scale = clampf(float(Prefs.value("button_size")),.8,1.1)
 
 func configure_survivor(labels: PackedStringArray):
 	survivor_labels = labels
@@ -77,15 +83,21 @@ func show_portals(count: int):
 		queue_redraw()
 
 func center() -> Vector2:
-	return Vector2(155,size.y-155)
+	return control_point(Vector2(155,size.y-155))
+
+func control_point(point: Vector2) -> Vector2:
+	return Vector2(size.x-point.x,point.y) if mirrored else point
+
+func movement_button(index: int) -> Vector2:
+	return control_point(size-Vector2(118+index*163,123))
 
 func lock_area() -> Rect2:
 	return Rect2(30,28,187,58)
 
 func killer_center(index: int) -> Vector2:
 	if index >= 4:
-		return size-Vector2(281+(index-4)*163,123)
-	return size-Vector2(118+(index%2)*163,290+(index >> 1)*157)
+		return control_point(size-Vector2(281+(index-4)*163,123))
+	return control_point(size-Vector2(118+(index%2)*163,290+(index >> 1)*157))
 
 func skill_center() -> Vector2:
 	return killer_center(0)
@@ -149,16 +161,16 @@ func _skill(index: int, caption: String, key: String, seconds: int):
 	if seconds>0:
 		ink = Color("b4b9c6")
 		fill = Color("0b0f19df")
-	draw_circle(point,70,fill)
-	draw_arc(point,70,0,TAU,48,Color(ink,.55),2,true)
-	draw_arc(point,66,-PI*.68,-PI*.32,16,ink,3,true)
+	draw_circle(point,70*button_scale,fill)
+	draw_arc(point,70*button_scale,0,TAU,48,Color(ink,.55),2,true)
+	draw_arc(point,66*button_scale,-PI*.68,-PI*.32,16,ink,3,true)
 	var words := caption.split(" ")
 	if words.size()==2:
 		_caption(point-Vector2(0,17),words[0],18,INK)
 		_caption(point+Vector2(0,4),words[1],18,INK)
 	else:
 		_caption(point-Vector2(0,3),caption,19,INK)
-	var hint := "%d dtk" % seconds if seconds>0 else key
+	var hint := Prefs.phrase("%d s","%d dtk","%d 秒") % seconds if seconds>0 else key
 	if index==3 and portal_count>=0:
 		hint = "%d/4  •  %s" % [portal_count,hint]
 	_caption(point+Vector2(0,32),hint,20,ink)
@@ -186,11 +198,12 @@ func _draw():
 			continue
 		_skill(i,killer_labels[i],str(i+1),killer_cd[i])
 	for i in (2 if can_crouch else 1):
-		var p := size-Vector2(118+i*163,123)
+		var p := movement_button(i)
 		var selected := fast if i==0 else low
-		draw_circle(p,70,Color("ac3545e0") if selected else Color("101521aa"))
-		draw_arc(p,70,0,TAU,48,INK if selected else Color(INK,.66),2,true)
-		_caption(p+Vector2(0,7),"LARI" if i==0 else "JONGKOK",21,INK)
+		draw_circle(p,70*button_scale,Color("ac3545e0") if selected else Color("101521aa"))
+		draw_arc(p,70*button_scale,0,TAU,48,INK if selected else Color(INK,.66),2,true)
+		var label := Prefs.phrase("RUN","LARI","ダッシュ") if i==0 else Prefs.phrase("CROUCH","JONGKOK","しゃがむ")
+		_caption(p+Vector2(0,7),label,21,INK)
 
 func request_survivor(index: int):
 	if index < 0 or index >= survivor_labels.size():
@@ -219,10 +232,10 @@ func _input(e):
 			shiftlock = not shiftlock
 		elif press_skill(e.position):
 			return
-		elif e.position.distance_to(size-Vector2(118,123)) < 73:
+		elif e.position.distance_to(movement_button(0)) < 73*button_scale:
 			fast = not fast
 			low = false
-		elif can_crouch and e.position.distance_to(size-Vector2(281,123)) < 73:
+		elif can_crouch and e.position.distance_to(movement_button(1)) < 73*button_scale:
 			low = not low
 			fast = false
 		elif e.position.distance_to(center()) < 125 and not fingers.values().has("move"):
@@ -240,7 +253,7 @@ func _input(e):
 
 func press_skill(location: Vector2) -> bool:
 	for i in maxi(killer_labels.size(),survivor_labels.size()):
-		if location.distance_to(killer_center(i)) < 73:
+		if location.distance_to(killer_center(i)) < 73*button_scale:
 			if can_crouch:
 				request_survivor(i)
 			else:

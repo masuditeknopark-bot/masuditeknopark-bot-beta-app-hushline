@@ -160,6 +160,7 @@ func configure_client_view():
 	hud.turned.connect(look)
 
 func look(relative: Vector2):
+	relative *= float(preload("res://systems/GameSettings.gd").value("sensitivity"))
 	pivot.rotation.y = wrapf(pivot.rotation.y-relative.x*.005,-PI,PI)
 	pivot.rotation.x = clampf(pivot.rotation.x-relative.y*.005,-1.1,.32)
 

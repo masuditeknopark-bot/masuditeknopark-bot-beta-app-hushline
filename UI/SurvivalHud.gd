@@ -1,5 +1,7 @@
 extends Control
 
+const Prefs := preload("res://systems/GameSettings.gd")
+
 var banner := Label.new()
 var objective := Label.new()
 var timer := Label.new()
@@ -68,7 +70,7 @@ void fragment() {
 	header.move_child(energy,3)
 
 func show_remaining_targets(count: int):
-	hp.text = "%d target tersisa" % count
+	hp.text = Prefs.phrase("%d targets left","%d target tersisa","残り %d 人") % count
 	meter.hide()
 
 func show_clock(seconds: int):
@@ -87,9 +89,9 @@ func show_status(slowed: bool, hidden: bool, burning: bool, stunned := false):
 	if hidden:
 		marks.append("SAMAR 75%")
 	if slowed:
-		marks.append("MELAMBAT")
+		marks.append(Prefs.phrase("SLOWED","MELAMBAT","減速"))
 	if burning:
-		marks.append("TERBAKAR")
+		marks.append(Prefs.phrase("BURNING","TERBAKAR","炎上"))
 	condition_label.visible = not marks.is_empty()
 	condition_label.text = "  •  ".join(marks)
 
@@ -103,7 +105,7 @@ func show_effects(blind_left: float, casting_label: String, windup_left: float, 
 	blindness.modulate.a = maxf(clampf(blind_left*5.0,0.0,1.0),.42*clampf(darkness_left*5.0,0.0,1.0))
 	var marks := PackedStringArray()
 	if blind_left > .00001:
-		marks.append("BUTA")
+		marks.append(Prefs.phrase("BLIND","BUTA","目くらまし"))
 	if darkness_left > .00001:
 		marks.append("DARKNESS I")
 	if not casting_label.is_empty() and windup_left>0:

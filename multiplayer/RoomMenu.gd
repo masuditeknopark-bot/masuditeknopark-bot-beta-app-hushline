@@ -1,5 +1,7 @@
 extends Control
 
+const Prefs := preload("res://systems/GameSettings.gd")
+
 signal host_pressed(port: int)
 signal join_pressed(address: String, port: int)
 signal public_pressed(index: int)
@@ -161,11 +163,19 @@ func switch_page(next: Page, title: String, message: String, waiting := false):
 		button.visible = page == Page.PUBLIC and not pending
 	for control in [killer_button,character_button,ready_button,survivor_button,start_button]:
 		control.hide()
-	leave_button.text = "Batal" if pending else "Kembali"
+	leave_button.text = Prefs.phrase("Cancel","Batal","キャンセル") if pending else Prefs.phrase("Back","Kembali","戻る")
 	leave_button.visible = page != Page.WAIT
 
 func show_modes():
-	switch_page(Page.MODES,"Multiplayer","Pilih cara bermain bersama.")
+	address.placeholder_text = Prefs.phrase("Host IP address","Alamat IP host","ホストのIPアドレス")
+	public_endpoint.placeholder_text = Prefs.phrase("Server domain or IP","Domain atau IP server internet","サーバーのドメインまたはIP")
+	public_transport.set_item_text(1,Prefs.phrase("Local Wi-Fi","Wi-Fi Lokal","ローカルWi-Fi"))
+	private_button.text = Prefs.phrase("Private Server / Custom IP and port","Private Server    /    IP dan port sendiri","プライベートサーバー / IPとポート指定")
+	public_button.text = Prefs.phrase("Public Server / Alpha, Beta, Ultra","Public Server    /    Alpha, Beta, Ultra","公開サーバー / Alpha、Beta、Ultra")
+	host_button.text = Prefs.phrase("Create Room","Buat Room","部屋を作る")
+	join_button.text = Prefs.phrase("Join Room","Gabung Room","部屋に入る")
+	start_button.text = Prefs.phrase("Start Round","Mulai Ronde","ラウンド開始")
+	switch_page(Page.MODES,Prefs.phrase("Multiplayer","Multiplayer","マルチプレイ"),Prefs.phrase("Choose how to play together.","Pilih cara bermain bersama.","プレイ方法を選んでください。"))
 
 func show_connection(message: String, waiting := false):
 	switch_page(Page.PRIVATE,"Private Server",message,waiting)
@@ -222,9 +232,9 @@ func show_room(is_host: bool, members: Dictionary, own_id: int, killer: int, cha
 	else:
 		killer_button.text = "Killer  /  "+player_name(killer,own_id)+"    ›"
 	character_button.text = "Karakter killer  /  "+Roster.PROFILES[character].resource_name+"    ›"
-	ready_button.text = "Batalkan Siap" if members.get(own_id,false) else "Siap"
+	ready_button.text = Prefs.phrase("Unready","Batalkan Siap","準備を解除") if members.get(own_id,false) else Prefs.phrase("Ready","Siap","準備完了")
 	ready_button.disabled = not members.has(own_id)
-	leave_button.text = "Keluar Room"
+	leave_button.text = Prefs.phrase("Leave Room","Keluar Room","部屋を出る")
 
 func show_wait(seconds: int):
 	switch_page(Page.WAIT,"Ronde berlangsung","Kamu tereliminasi")

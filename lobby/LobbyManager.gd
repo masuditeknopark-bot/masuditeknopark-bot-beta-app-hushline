@@ -1,6 +1,7 @@
 extends Node3D
 
 const SurvivalRound := preload("res://systems/SurvivalRound.gd")
+const Prefs := preload("res://systems/GameSettings.gd")
 
 var round_state: SurvivalRound
 var status := Label.new()
@@ -14,6 +15,10 @@ var map_picker := OptionButton.new()
 var ability_info := Button.new()
 var guide := preload("res://UI/AbilityGuide.gd").new()
 var quality := Button.new()
+var settings_button := Button.new()
+var settings := preload("res://UI/SettingsMenu.gd").new()
+var fps_readout := Label.new()
+var fps_refresh := 0.0
 var quality_level := -1
 var environment := Environment.new()
 var play := Button.new()
@@ -54,6 +59,21 @@ func _ready():
 	add_child(sun)
 	add_child(menu)
 	build_menu()
+	add_child(settings)
+	settings_button.pressed.connect(func(): settings.popup_centered())
+	settings.changed.connect(apply_settings)
+	var hud_layer := CanvasLayer.new()
+	hud_layer.layer = 12
+	add_child(hud_layer)
+	hud_layer.add_child(fps_readout)
+	fps_readout.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fps_readout.offset_left = -130
+	fps_readout.offset_right = -20
+	fps_readout.offset_top = 16
+	fps_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_readout.add_theme_constant_override("outline_size",6)
+	Prefs.apply_audio()
 	add_child(guide)
 	ability_info.pressed.connect(func(): guide.open_for(selection,profiles[selection]))
 	play.pressed.connect(enter_arena)
@@ -97,19 +117,19 @@ void fragment() {
 	box.anchor_right = .078
 	box.anchor_top = .5
 	box.anchor_bottom = .5
-	box.offset_top = -243
+	box.offset_top = -322
 	box.offset_right = 448
 	box.offset_bottom = 243
-	box.add_theme_constant_override("separation",14)
+	box.add_theme_constant_override("separation",9)
 	box.add_child(preload("res://lobby/Wordmark.gd").new())
 	box.add_child(status)
 	status.custom_minimum_size.y = 26
 	status.add_theme_font_size_override("font_size",19)
 	status.modulate = Color("ffa68b")
-	for button in [play,multiplayer_button,quality,ability_info]:
+	for button in [play,multiplayer_button,quality,settings_button,ability_info]:
 		box.add_child(button)
 		stylize(button)
-		button.custom_minimum_size = Vector2(448,77 if button==play else 52)
+		button.custom_minimum_size = Vector2(448,62 if button==play else 44)
 		button.add_theme_font_size_override("font_size",23 if button==quality else 25)
 	ability_info.text = "Info Ability"
 	for title in Arenas.NAMES:
@@ -185,21 +205,42 @@ func stylize(button: Button):
 
 func toggle_quality():
 	quality_level = posmod(quality_level+1,3)
+	apply_settings()
+
+func apply_settings():
+	TranslationServer.set_locale(["en","id","ja"][clampi(int(Prefs.value("language")),0,2)])
 	var lite := quality_level == 0
 	var ultra := quality_level == 2
-	Engine.max_fps = 30 if lite else 60
-	sun.shadow_enabled = not lite
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if ultra else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 85.0 if ultra else 50.0
+	var limit := int(Prefs.value("fps_limit"))
+	Engine.max_fps = (30 if lite else 60) if limit==0 else maxi(limit,0)
+	var high_render := int(Prefs.value("high_render"))
+	var shadows := int(Prefs.value("higher_shadows"))
+	var high_shadows := ultra if shadows < 0 else shadows == 1
+	var processing := int(Prefs.value("processing"))
+	var cpu_lite := processing == 2
+	sun.shadow_enabled = (not lite if shadows<0 else shadows==1)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high_shadows and not cpu_lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 38.0 if cpu_lite else (85.0 if high_shadows else 50.0)
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = .75 if lite else 1.0
-	viewport.positional_shadow_atlas_size = 2048 if ultra else 0
-	viewport.set_meta("ultra_graphics",ultra)
+	viewport.scaling_3d_scale = (1.0 if not lite or processing==1 else .75) if high_render<0 else (1.0 if high_render==1 else .75)
+	viewport.mesh_lod_threshold = 3.0 if cpu_lite else 1.0
+	viewport.positional_shadow_atlas_size = 2048 if high_shadows and not cpu_lite else 0
+	viewport.set_meta("ultra_graphics",high_shadows and not cpu_lite)
 	environment.glow_enabled = ultra
 	environment.glow_intensity = .85
 	environment.glow_bloom = .12
-	var names := ["Hemat   •   30 FPS","Tinggi   •   60 FPS","Ultra   •   60 FPS"]
-	quality.text = "Grafis   /   "+names[quality_level]
+	var names := [Prefs.phrase("Low","Hemat","低"),Prefs.phrase("High","Tinggi","高"),"Ultra"]
+	var rate := "%d FPS" % Engine.max_fps if Engine.max_fps>0 else "∞ FPS"
+	quality.text = "%s   /   %s   •   %s" % [Prefs.phrase("Graphics","Grafis","グラフィック"),names[quality_level],rate]
+	settings_button.text = Prefs.phrase("Settings","Pengaturan","設定")
+	multiplayer_button.text = Prefs.phrase("Multiplayer","Multiplayer","マルチプレイ")
+	ability_info.text = Prefs.phrase("Ability Info","Info Ability","アビリティ情報")
+	wave_button.text = Prefs.phrase("Wave Emote","Emote Lambaian","手を振る")
+	skin_picker.set_item_text(0,Prefs.phrase("Default Skin","Skin Asli","標準スキン"))
+	skin_picker.set_item_text(1,Prefs.phrase("Ice Skin","Skin Es","氷のスキン"))
+	skin_picker.set_item_text(2,Prefs.phrase("Dusk Skin","Skin Senja","夕暮れのスキン"))
+	fps_readout.visible = bool(Prefs.value("fps_show"))
+	update_play_button()
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())
@@ -217,7 +258,7 @@ func update_role_label():
 func update_play_button():
 	play.disabled = round_state != null and not round_state.ended
 	multiplayer_button.disabled = play.disabled
-	play.text = "Mulai Bertahan Hidup" if not profiles[selection].has_meta("controller") else "Latihan Killer"
+	play.text = Prefs.phrase("Start Survival","Mulai Bertahan Hidup","サバイバル開始") if not profiles[selection].has_meta("controller") else Prefs.phrase("Killer Practice","Latihan Killer","キラー練習")
 
 func open_network():
 	if active or (round_state != null and not round_state.ended):
@@ -290,6 +331,11 @@ func show_lobby():
 	menu.show()
 
 func _process(delta: float):
+	if fps_readout.visible:
+		fps_refresh -= delta
+		if fps_refresh <= 0.0:
+			fps_readout.text = "%d FPS" % Engine.get_frames_per_second()
+			fps_refresh = .25
 	var arena = network.stage if is_instance_valid(network.stage) else stage
 	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
 	sun.light_energy = move_toward(sun.light_energy,.16 if is_night else .72,delta*.2)
