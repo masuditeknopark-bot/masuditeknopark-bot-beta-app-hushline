@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 const PHASE_1_RADIUS := 59.1
 const CHASE_RADIUS := 16.0
 
-const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure"}
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure", "Rochas313":"rochas"}
 const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
 var current_track := ""
 var chase_left := 0.0
@@ -24,7 +24,7 @@ static func music_survivor(listener, killer, candidates: Array):
 	if not KILLER_TRACKS.has(killer_name(killer)) or killer.health.current <= 0:
 		return null
 	var nearest
-	var radius := PHASE_1_RADIUS * (2.0 if killer_name(killer) == "Azure" else 1.0)
+	var radius := PHASE_1_RADIUS * (2.0 if killer_name(killer) in ["Azure","Rochas313"] else 1.0)
 	var best := radius * radius
 	for candidate in candidates:
 		if not is_instance_valid(candidate) or candidate == killer or candidate.health.current <= 0:
@@ -45,7 +45,7 @@ static func threat_distance(listener, killer) -> float:
 	return listener.global_position.distance_to(killer.global_position)
 
 static func chase_started(listener, killer, distance: float) -> bool:
-	var radius := CHASE_RADIUS * (2.0 if killer_name(killer) == "Azure" else 1.0)
+	var radius := CHASE_RADIUS * (2.0 if killer_name(killer) in ["Azure","Rochas313"] else 1.0)
 	if distance > radius or distance <= 0:
 		return false
 	var toward: Vector3 = killer.global_position.direction_to(listener.global_position)
@@ -61,7 +61,7 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 		return
 	chase_left = 3.0 if chase else maxf(0.0,chase_left-delta)
 	var prefix: String = KILLER_TRACKS.get(killer,"")
-	var scale := 2.0 if killer == "Azure" else 1.0
+	var scale := 2.0 if killer in ["Azure","Rochas313"] else 1.0
 	var normalized := distance / scale
 	volume_db = 0.0
 	if prefix.is_empty() or normalized >= PHASE_1_RADIUS:
