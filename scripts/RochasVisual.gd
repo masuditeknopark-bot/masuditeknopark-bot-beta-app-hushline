@@ -32,7 +32,17 @@ static func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 static func build(kind: String) -> Node3D:
 	match kind:
 		"rochas_tree":
-			return fit_model(preload("res://assets/rochas313_nosoi_tree.glb"),Vector3(20,10,55))
+			var tree := fit_model(preload("res://assets/rochas313_nosoi_tree.glb"),Vector3(15,60,15))
+			var body := StaticBody3D.new()
+			var collider := CollisionShape3D.new()
+			var trunk := CylinderShape3D.new()
+			trunk.radius = 7.5
+			trunk.height = 60.0
+			collider.shape = trunk
+			collider.position.y = 30.0
+			body.add_child(collider)
+			tree.add_child(body)
+			return tree
 		"rochas_spikes":
 			return preload("res://gameplay/RochasSpikes.gd").new()
 		"rochas_wave":

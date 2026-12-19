@@ -2,6 +2,7 @@ extends "res://gameplay/KillerController.gd"
 
 const Visual := preload("res://scripts/RochasVisual.gd")
 const TREE_LINK := 55.0
+const TREE_DIAMETER := 15.0
 const WAVE_RADIUS := 7.5
 var trees: Array[Node3D] = []
 var waves: Array[Dictionary] = []
@@ -103,12 +104,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		2:
 			if trees.size()>=3:
 				return false
-			var ground := floor_at(global_position+forward*5.0)
-			if ground.is_empty():
-				return false
-			if trees.any(func(tree): return tree.global_position.distance_to(ground.position)<3.0):
-				return false
-			trees.append(attach_effect(Visual.build("rochas_tree"),"rochas_tree",ground.position))
+			return plant_tree(forward)
 		3:
 			return transit()
 		4:
@@ -139,6 +135,25 @@ func floor_at(point: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(point+Vector3.UP*1.0,point-Vector3.UP*4.0,1))
 
+func plant_tree(forward: Vector3) -> bool:
+	for angle in [0.0,.65,-.65,1.2,-1.2,PI]:
+		var point := global_position+forward.rotated(Vector3.UP,angle)*11.0
+		var ground := floor_at(point)
+		if ground.is_empty() or ground.normal.y<.6:
+			continue
+		var origin: Vector3 = ground.position
+		if trees.any(func(tree): return tree.global_position.distance_to(origin)<TREE_DIAMETER):
+			continue
+		if get_tree().get_nodes_in_group("survivor_target").any(func(target):
+			var delta: Vector3 = target.global_position-origin
+			return target.alive and Vector2(delta.x,delta.z).length()<8.0):
+			continue
+		if safe_exit(origin) == Vector3.INF:
+			continue
+		trees.append(attach_effect(Visual.build("rochas_tree"),"rochas_tree",origin))
+		return true
+	return false
+
 func linked_destination() -> Node3D:
 	var nearest: Node3D
 	var nearest_distance := INF
@@ -157,36 +172,44 @@ func linked_destination() -> Node3D:
 			continue
 		var offset := global_position.direction_to(tree.global_position)
 		var score := offset.dot(forward)
-		if score>best:
+		if score>best and safe_exit(tree.global_position)!=Vector3.INF:
 			best = score
 			destination = tree
 	return destination
+
+func safe_exit(origin: Vector3) -> Vector3:
+	var start_direction := global_position-origin
+	start_direction.y = 0.0
+	start_direction = start_direction.normalized() if start_direction.length_squared()>.01 else Vector3.FORWARD
+	for i in 16:
+		var offset := start_direction.rotated(Vector3.UP,TAU*i/16.0)*8.5
+		var hit := floor_at(origin+offset+Vector3.UP*.05)
+		if hit.is_empty() or hit.normal.y<.6:
+			continue
+		var arrival: Vector3 = hit.position+Vector3.UP*.08
+		if not test_move(Transform3D(global_basis,arrival),Vector3.UP*.025,null,.025,true):
+			return arrival
+	return Vector3.INF
 
 func transit() -> bool:
 	var tree := linked_destination()
 	if tree==null:
 		return false
-	for offset in [Vector3.ZERO,Vector3.FORWARD,Vector3.BACK,Vector3.LEFT,Vector3.RIGHT]:
-		var hit := floor_at(tree.global_position+offset*1.5+Vector3.UP*.05)
-		if hit.is_empty() or hit.normal.y<.6:
-			continue
-		var arrival: Vector3 = hit.position+Vector3.UP*.08
-		var pose := Transform3D(global_basis,arrival)
-		if test_move(pose,Vector3.UP*.025,null,.025,true):
-			continue
-		global_position = arrival
-		velocity = Vector3.ZERO
-		reset_physics_interpolation()
-		exit_left = 1.0
-		var pulse := attach_effect(Visual.build("rochas_exit"),"rochas_exit",arrival)
-		get_tree().create_timer(1.0).timeout.connect(pulse.queue_free)
-		var rise := create_tween()
-		avatar.scale.x = .58
-		avatar.scale.z = .58
-		rise.tween_property(avatar,"scale:x",1.0,1.0).set_trans(Tween.TRANS_BACK)
-		rise.parallel().tween_property(avatar,"scale:z",1.0,1.0).set_trans(Tween.TRANS_BACK)
-		return true
-	return false
+	var arrival := safe_exit(tree.global_position)
+	if arrival==Vector3.INF:
+		return false
+	global_position = arrival
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	exit_left = 1.0
+	var pulse := attach_effect(Visual.build("rochas_exit"),"rochas_exit",arrival)
+	get_tree().create_timer(1.0).timeout.connect(pulse.queue_free)
+	var rise := create_tween()
+	avatar.scale.x = .58
+	avatar.scale.z = .58
+	rise.tween_property(avatar,"scale:x",1.0,1.0).set_trans(Tween.TRANS_BACK)
+	rise.parallel().tween_property(avatar,"scale:z",1.0,1.0).set_trans(Tween.TRANS_BACK)
+	return true
 
 func in_wave(target, patch: Node3D) -> bool:
 	var offset: Vector3 = target.global_position-patch.global_position

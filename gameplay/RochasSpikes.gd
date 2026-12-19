@@ -2,6 +2,8 @@ extends MultiMeshInstance3D
 
 const COUNT := 255
 const STEP := 60.0/COUNT
+const SPIKE_RADIUS := 5.0
+const SPIKE_HEIGHT := 255.0
 var owner_fighter: Node3D
 var positions := PackedVector3Array()
 var cursor := Vector3.ZERO
@@ -10,9 +12,9 @@ var hold := 1.15
 
 func _ready():
 	var spike := CylinderMesh.new()
-	spike.bottom_radius = .15
+	spike.bottom_radius = SPIKE_RADIUS
 	spike.top_radius = 0.0
-	spike.height = 1.25
+	spike.height = SPIKE_HEIGHT
 	spike.radial_segments = 5
 	var bark := StandardMaterial3D.new()
 	bark.albedo_color = Color("885438")
@@ -26,8 +28,7 @@ func _ready():
 func show_positions(points: PackedVector3Array):
 	var count := mini(points.size(),COUNT)
 	for i in range(multimesh.visible_instance_count,count):
-		var height := .58+float(i%5)*.12
-		multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(1,height,1)),points[i]+Vector3.UP*.625*height))
+		multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]+Vector3.UP*SPIKE_HEIGHT*.5))
 	multimesh.visible_instance_count = count
 
 func _physics_process(delta: float):
@@ -49,6 +50,8 @@ func _physics_process(delta: float):
 		cursor += forward*STEP
 		positions.append(cursor)
 		for survivor in survivors:
-			if survivor.health.current>0 and survivor.global_position.distance_squared_to(cursor)<.48*.48:
+			var offset: Vector3 = survivor.global_position-cursor
+			var width := SPIKE_RADIUS*(1.0-clampf(offset.y/SPIKE_HEIGHT,0.0,1.0))
+			if survivor.health.current>0 and offset.y>=-.3 and offset.y<SPIKE_HEIGHT and Vector2(offset.x,offset.z).length_squared()<width*width:
 				survivor.health.damage(owner_fighter.strength_damage(15),true)
 	show_positions(positions)
