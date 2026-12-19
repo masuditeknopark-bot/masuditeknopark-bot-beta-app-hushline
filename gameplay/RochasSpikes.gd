@@ -7,6 +7,7 @@ const KNOCKBACK := 3.0
 const SPIKE_HEIGHT := 255.0
 var owner_fighter: Node3D
 var positions := PackedVector3Array()
+var hit_survivors: Dictionary = {}
 var cursor := Vector3.ZERO
 var carry := 0.0
 var hold := 1.15
@@ -51,12 +52,17 @@ func _physics_process(delta: float):
 		cursor += forward*STEP
 		positions.append(cursor)
 		for survivor in survivors:
+			var id := survivor.get_instance_id()
+			if hit_survivors.has(id):
+				continue
 			var offset: Vector3 = survivor.global_position-cursor
 			var width := SPIKE_RADIUS*(1.0-clampf(offset.y/SPIKE_HEIGHT,0.0,1.0))
 			if survivor.health.current>0 and offset.y>=-.3 and offset.y<SPIKE_HEIGHT and Vector2(offset.x,offset.z).length_squared()<width*width:
 				var before: int = survivor.health.current
-				survivor.health.damage(owner_fighter.strength_damage(15),true)
-				if survivor.health.current > 0 and survivor.health.current < before:
-					survivor.move_and_collide(forward*KNOCKBACK)
-					survivor.reset_physics_interpolation()
+				survivor.health.damage(25,true)
+				if survivor.health.current < before:
+					hit_survivors[id] = true
+					if survivor.health.current > 0:
+						survivor.move_and_collide(forward*KNOCKBACK)
+						survivor.reset_physics_interpolation()
 	show_positions(positions)

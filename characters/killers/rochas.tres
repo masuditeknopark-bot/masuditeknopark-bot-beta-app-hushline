@@ -9,6 +9,6 @@ metadata/run = 7.475
 metadata/stamina = 80.0
 metadata/skill_labels = PackedStringArray("1nffecttti0onnn","Pp@rasit3","h3artTr33","paresiteingggg","9aresiteWav33","F1nalle infeccti0n")
 metadata/cooldowns = PackedFloat32Array(2.5,11,0,3.5,15,0)
-metadata/windups = PackedFloat32Array(2.45,2.55,0,1,1,0)
+metadata/windups = PackedFloat32Array(1,2.55,0,1,1,0)
 metadata/tag_range = 2.55
 metadata/tag_damage = 30
