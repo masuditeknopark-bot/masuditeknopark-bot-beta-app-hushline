@@ -169,15 +169,16 @@ func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 func animate(speed: float, delta: float):
 	super.animate(speed,delta)
 	tentacle_time = fposmod(tentacle_time+delta*(2.4+speed*.28),TAU)
-	gait_phase = fposmod(gait_phase+delta*speed*2.15,TAU)
+	gait_phase = fposmod(gait_phase+delta*minf(speed,8.2)*2.15,TAU)
 	gait_weight = move_toward(gait_weight,clampf(speed/walk_speed,0.0,1.0),delta*5.0)
 	run_blend = move_toward(run_blend,smoothstep(walk_speed,run_speed,speed),delta*5.0)
 	reach_blend = move_toward(reach_blend,1.0 if reaching else 0.0,delta*(4.0 if reaching else 3.2))
 	var reach_pose := smoothstep(0.0,1.0,reach_blend)
 	var stride := sin(gait_phase)*gait_weight
 	var breath := sin(tentacle_time)*.018*(1.0-gait_weight)
-	visual_rig.position.y = breath+absf(stride)*lerpf(.026,.043,run_blend)
+	visual_rig.position.y = breath+stride*stride*lerpf(.026,.043,run_blend)
 	visual_rig.rotation.x = -(.025*gait_weight+.085*run_blend)-.16*reach_pose
+	visual_rig.rotation.y = (.095*stride+.038*sin(tentacle_time))*(1.0-reach_pose)
 	visual_rig.rotation.z = stride*lerpf(.05,.035,run_blend)
 	for i in model_limbs.size():
 		var direction := 1.0 if i in [0,3] else -1.0
@@ -193,7 +194,7 @@ func animate(speed: float, delta: float):
 			var fan := PI*.43-.12*gait_weight-.44*run_blend
 			joint.rotation.y = lerpf(-side*fan,-side*(PI-.24),reach_pose)+wave*lerpf(.13,.045,reach_pose)
 			var pitch := .17 if i%2 else -.19
-			joint.rotation.x = lerpf(pitch+stride*side*.15,-.06,reach_pose)+wave*.095
+			joint.rotation.x = lerpf(pitch+stride*side*.15,-.06,reach_pose)+wave*.095+.07*run_blend*sin(gait_phase-.6+i*.45)
 			joint.rotation.z = sin(tentacle_time+i*.65)*.09
 			joint.scale.z = 1.0+.17*reach_pose
 			continue
@@ -206,12 +207,15 @@ func animate(speed: float, delta: float):
 
 func pose_attack(progress: float):
 	var swing := sin(clampf(progress,0,1)*PI)
+	visual_rig.rotation.y -= swing*.25
 	limbs[3].rotation.x -= swing*1.8
 	if model_limbs.size() == 4:
 		model_limbs[3].rotation.z -= swing*.78
 
 func animate_idle_preview(delta: float):
-	animate(0.0,delta)
+	super.animate_idle_preview(delta)
+	if wave_time>0 and model_limbs.size()==4:
+		model_limbs[3].rotation.z -= 2.2*sin(PI*wave_time/1.2)
 
 var golem_armor: Node3D
 

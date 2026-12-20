@@ -95,7 +95,7 @@ func animate(speed: float, delta: float):
 	shell.position.y = -.055*swing*swing
 	chest.position.y = .77+.014*breath
 	chest.rotation = Vector3(.24*moving+.035*breath,.19*swing,.055*lift)
-	head.rotation = Vector3(-.16*moving-.05*sin(phase-.4),.12*sin(phase*.5)-.12*swing,.055*breath)
+	head.rotation = Vector3(-.16*moving-.05*sin(phase-.4),.12*sin(phase)-.12*swing,.055*breath)
 	for side in [0,2]:
 		var sign_side := 1.0 if side==0 else -1.0
 		limbs[side].rotation.x = sign_side*.71*swing
@@ -115,6 +115,3 @@ func pose_attack(progress: float):
 	chest.rotation = rest_pose[0]+Vector3(-.18*wind+.34*strike,-.56*wind+.6*strike,.16*wind)*recover
 	limbs[1].rotation = rest_pose[1]+Vector3(.8*wind-1.36*strike,.36*strike,-.93*wind)*recover
 	limbs[3].rotation = rest_pose[2]+Vector3(-.54*wind+.67*strike,0,.32*draw)*recover
-
-func animate_idle_preview(delta: float):
-	animate(0.0,delta)

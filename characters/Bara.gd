@@ -52,10 +52,10 @@ func _process(delta: float):
 	elapsed += delta
 	face.rotation.z = -.09+.05*sin(elapsed*2.1)
 	face.rotation.y = .11*sin(elapsed*1.6)
-	cape.rotation.x = .08+.055*sin(elapsed*2.5)
+	cape.rotation.x = .08+.055*sin(elapsed*2.5)+.36*gait_mix
 	for i in wings.size():
 		wings[i].position.y = 1.52+.047*sin(elapsed*2.7+1.7*i)
-		wings[i].rotation.z = sin(elapsed*1.9+i)*.08
+		wings[i].rotation.z = sin(elapsed*1.9+i)*(.08+.12*gait_mix)
 		wings[i].rotation.y = cos(elapsed*1.6+i)*.1
 
 func animate(speed: float, delta: float):
@@ -63,6 +63,8 @@ func animate(speed: float, delta: float):
 	limbs[1].rotation.z = -.07
 	limbs[3].rotation.z = .09
 	limbs[3].rotation.x -= .13
+	face.rotation.x = .14*gait_mix+.045*sin(breathing)
+	cape.rotation.z = .105*sin(phase-.6)*gait_mix
 
 func pose_attack(progress: float):
 	var strike := smoothstep(.25,.375,progress)*(1.0-smoothstep(.375,1.0,progress))

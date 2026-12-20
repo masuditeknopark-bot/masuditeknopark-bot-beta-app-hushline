@@ -6,7 +6,7 @@ var focus := Node3D.new()
 var shot_prop := Node3D.new()
 
 func dress(profile: Resource):
-	super.dress(profile)
+	build_body(profile)
 	var strap := "252630"
 	var steel := "323c42"
 	var armor := "505c4e"
@@ -62,6 +62,8 @@ func dress(profile: Resource):
 	core.rotation.z = PI*.25
 	core.reparent(focus,false)
 
+	rig_survivor()
+
 func pose_attack(progress: float):
 	var channeling := progress>=2
 	blade.visible = not channeling
@@ -70,7 +72,8 @@ func pose_attack(progress: float):
 	shot_prop.visible = focus.visible
 	limbs[1].rotation.z = 0
 	if not channeling:
-		limbs[3].rotation.x -= sin(progress*PI)*1.7
+		limbs[3].rotation.x = -.55+.55*limbs[3].rotation.x - sin(progress*PI)*1.7
+		torso_pivot.rotation.y += .38*sin(progress*TAU)
 		limbs[3].rotation.z = sin(progress*PI)*.55
 		return
 	var t := progress-2 if focus.visible else progress-4

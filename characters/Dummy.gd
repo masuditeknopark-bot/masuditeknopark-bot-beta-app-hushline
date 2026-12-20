@@ -1,6 +1,10 @@
 extends "res://characters/Traveler.gd"
 
 func dress(profile: Resource):
+	build_body(profile)
+	rig_survivor()
+
+func build_body(profile: Resource):
 	var tint: String = profile.get_meta("coat")
 	block(Vector3(0,1.115,0),Vector3(.74,.73,.37),tint,false)
 	var head := block(Vector3(0,1.695,0),Vector3(.42,.42,.42),tint,false)

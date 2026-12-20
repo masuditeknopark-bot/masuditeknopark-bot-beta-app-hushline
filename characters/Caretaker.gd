@@ -40,11 +40,15 @@ func dress(profile: Resource):
 			var tip := block(Vector3(0,-.651,.036),Vector3(.245 if arm else .309,.216,.37),leather,false)
 			tip.reparent(joint,false)
 
+	rig_survivor()
+
 func _cross(at: Vector3, extent: float, tint: String):
 	block(at,Vector3(extent,extent*.33,.014),tint,false)
 	block(at,Vector3(extent*.33,extent,.016),tint,false)
 
 func pose_attack(progress: float):
 	var swing := sin(clampf(progress,0,1)*PI)
+	torso_pivot.rotation.y += .32*swing
+	limbs[1].rotation.x += .43*swing
 	limbs[3].rotation.x -= swing*2.0
 	limbs[3].rotation.z = swing*.48

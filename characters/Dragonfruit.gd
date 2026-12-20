@@ -1,5 +1,6 @@
 extends "res://characters/Traveler.gd"
 
+var wave_left := 0.0
 const MODEL := preload("res://assets/1x4_milestone_4.glb")
 var rig := Node3D.new()
 var cape: Node3D
@@ -8,7 +9,6 @@ var breath := 0.0
 var moving := 0.0
 var sprint := 0.0
 var arm_pitch := 0.0
-var wave_left := 0.0
 
 func dress(_profile: Resource):
 	add_child(rig)
@@ -53,13 +53,14 @@ func fit_sword(model: Node3D, name: String, arm: Node3D, wrist: Vector3, directi
 func animate(speed: float, delta: float):
 	moving = move_toward(moving,clampf(speed/3.85,0.0,1.0),delta*5.0)
 	sprint = move_toward(sprint,smoothstep(3.85,6.55,speed),delta*5.0)
-	gait = fposmod(gait+speed*2.0*delta,TAU)
+	gait = fposmod(gait+(4.0+moving*4.0+sprint*5.1)*delta,TAU)
 	breath = fposmod(breath+delta*2.5,TAU)
 	var step := sin(gait)*moving
 	var idle := sin(breath)*(1.0-moving)
-	rig.position.y = .014*idle+absf(step)*lerpf(.025,.048,sprint)
+	rig.position.y = .014*idle+step*step*lerpf(.025,.048,sprint)
 	rig.rotation.x = -.11*sprint
 	rig.rotation.z = .03*step
+	rig.rotation.y = .12*step+.035*sin(breath)
 	limbs[0].rotation.x = step*lerpf(.37,.65,sprint)
 	limbs[1].rotation.x = -limbs[0].rotation.x
 	limbs[2].rotation.x = -.10-step*.22+.035*idle
@@ -67,11 +68,12 @@ func animate(speed: float, delta: float):
 	limbs[3].rotation.x = arm_pitch
 	limbs[3].rotation.y = 0.0
 	limbs[3].rotation.z = 0.0
-	cape.rotation.x = .11*sprint+.045*sin(breath+gait)
+	cape.rotation.x = .11*sprint+.045*sin(breath)+.095*step
 
 func pose_attack(progress: float):
 	var time := clampf(progress,0.0,1.0)
 	var swing := sin(time*PI)
+	rig.rotation.y += .42*sin(time*TAU)
 	var sweep := smoothstep(.18,.64,time)
 	limbs[3].rotation.x = arm_pitch+swing*1.45
 	limbs[3].rotation.y = lerpf(-.66,.85,sweep)*swing

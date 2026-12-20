@@ -180,9 +180,10 @@ func run():
 	await advance(13)
 	check(killer.timers[3]>51 and killer.stamina.maximum==120 and killer.condition.darkness_left==0
 		and survivor.condition.darkness_left>9.8,"Demonic raises stamina and applies survivor-only Darkness I")
+	var before_tag: int = survivor.health.current
 	killer.cast_skill(0)
 	await advance(8)
-	check(survivor.health.current==60,"Demonic doubles Tag damage")
+	check(survivor.health.current==before_tag-40,"Demonic doubles Tag damage")
 	await advance(600)
 	check(killer.stamina.maximum==115 and killer.damage_multiplier()==1 and survivor.condition.darkness_left==0,
 		"Demonic restores normal damage, stamina cap and visibility")
