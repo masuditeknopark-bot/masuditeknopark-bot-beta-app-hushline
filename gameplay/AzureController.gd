@@ -106,8 +106,8 @@ func cast_skill(slot: int):
 			points_earned.emit(10)
 
 func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
-	if golem:
-		speed = 9.0 if is_equal_approx(speed,float(profile.get_meta("run"))) else 2.7
+	if golem and not is_equal_approx(speed,float(profile.get_meta("run"))):
+		speed = 2.7
 	var motion := super.resolve_motion(direction,speed,delta)
 	if can_throw():
 		controls.show_cooldowns(display_cooldowns())
