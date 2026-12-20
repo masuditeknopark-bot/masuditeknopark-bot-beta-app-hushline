@@ -1,9 +1,9 @@
 extends MultiMeshInstance3D
 
 const COUNT := 255
-const STEP := 60.0/COUNT
-const SPIKE_RADIUS := 2.5
-const KNOCKBACK := 3.0
+const STEP := 1.0
+const SPIKE_RADIUS := 5.0/sqrt(3.0)
+const KNOCKBACK := 10.0
 const SPIKE_HEIGHT := 255.0
 var owner_fighter: Node3D
 var positions := PackedVector3Array()
@@ -11,26 +11,42 @@ var hit_survivors: Dictionary = {}
 var cursor := Vector3.ZERO
 var carry := 0.0
 var hold := 1.15
+var barrier := StaticBody3D.new()
+var spike_shape: ConvexPolygonShape3D
 
 func _ready():
-	var spike := CylinderMesh.new()
-	spike.bottom_radius = SPIKE_RADIUS
-	spike.top_radius = 0.0
-	spike.height = SPIKE_HEIGHT
-	spike.radial_segments = 5
+	var points := PackedVector3Array()
+	for i in 3:
+		points.append(Vector3(SPIKE_RADIUS,0,0).rotated(Vector3.UP,TAU*i/3.0)-Vector3.UP*SPIKE_HEIGHT*.5)
+	points.append(Vector3.UP*SPIKE_HEIGHT*.5)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in [0,2,1,0,1,3,1,2,3,2,0,3]:
+		surface.add_vertex(points[index])
+	surface.generate_normals()
 	var bark := StandardMaterial3D.new()
 	bark.albedo_color = Color("885438")
-	spike.material = bark
+	bark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	surface.set_material(bark)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = spike
+	multimesh.mesh = surface.commit()
 	multimesh.instance_count = COUNT
 	multimesh.visible_instance_count = 0
+	spike_shape = ConvexPolygonShape3D.new()
+	spike_shape.points = points
+	barrier.collision_mask = 0
+	add_child(barrier)
 
 func show_positions(points: PackedVector3Array):
 	var count := mini(points.size(),COUNT)
 	for i in range(multimesh.visible_instance_count,count):
-		multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]+Vector3.UP*SPIKE_HEIGHT*.5))
+		var center := points[i]+Vector3.UP*SPIKE_HEIGHT*.5
+		multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,center))
+		var collider := CollisionShape3D.new()
+		collider.shape = spike_shape
+		collider.position = center
+		barrier.add_child(collider)
 	multimesh.visible_instance_count = count
 
 func _physics_process(delta: float):
@@ -46,23 +62,31 @@ func _physics_process(delta: float):
 		return
 	carry += 35.0*delta
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,owner_fighter.pivot.rotation.y)
-	var survivors := get_tree().get_nodes_in_group("survivor_target")
 	while carry >= STEP and positions.size()<COUNT:
 		carry -= STEP
 		cursor += forward*STEP
 		positions.append(cursor)
-		for survivor in survivors:
-			var id := survivor.get_instance_id()
-			if hit_survivors.has(id):
-				continue
-			var offset: Vector3 = survivor.global_position-cursor
-			var width := SPIKE_RADIUS*(1.0-clampf(offset.y/SPIKE_HEIGHT,0.0,1.0))
-			if survivor.health.current>0 and offset.y>=-.3 and offset.y<SPIKE_HEIGHT and Vector2(offset.x,offset.z).length_squared()<width*width:
-				var before: int = survivor.health.current
-				survivor.health.damage(25,true)
-				if survivor.health.current < before:
-					hit_survivors[id] = true
-					if survivor.health.current > 0:
-						survivor.move_and_collide(forward*KNOCKBACK)
-						survivor.reset_physics_interpolation()
+		hit_at(cursor,forward)
 	show_positions(positions)
+
+func hit_at(point: Vector3, forward: Vector3):
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = spike_shape
+	query.transform = Transform3D(Basis.IDENTITY,point+Vector3.UP*SPIKE_HEIGHT*.5)
+	query.collision_mask = 2
+	for hit in get_world_3d().direct_space_state.intersect_shape(query,32):
+		var survivor = hit.collider
+		var id: int = hit.collider_id
+		if not is_instance_valid(survivor) or not survivor.is_in_group("survivor_target") or hit_survivors.has(id):
+			continue
+		var before: int = survivor.health.current
+		survivor.health.damage(25,true)
+		if survivor.health.current >= before:
+			continue
+		hit_survivors[id] = true
+		if survivor.health.current>0:
+			var side := forward.cross(Vector3.UP)
+			if side.dot(survivor.global_position-point)<0.0:
+				side = -side
+			survivor.move_and_collide(side*KNOCKBACK)
+			survivor.reset_physics_interpolation()

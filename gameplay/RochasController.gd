@@ -1,6 +1,7 @@
 extends "res://gameplay/KillerController.gd"
 
 const Visual := preload("res://scripts/RochasVisual.gd")
+const Spikes := preload("res://gameplay/RochasSpikes.gd")
 const TREE_LINK := 55.0
 const TREE_DIAMETER := 15.0
 const WAVE_RADIUS := 7.5
@@ -75,7 +76,7 @@ func choose_rochas_skill(distance: float, visible_target: bool) -> int:
 		return 0
 	if visible_target and distance<=7.5 and timers[4]<=0.0:
 		return 4
-	if visible_target and distance<60.0 and timers[1]<=0.0:
+	if visible_target and distance<=Spikes.COUNT*Spikes.STEP and timers[1]<=0.0:
 		return 1
 	if trees.size()<3 and (trees.is_empty() or global_position.distance_to(trees[-1].global_position)>15.0):
 		return 2
@@ -97,9 +98,9 @@ func resolve_swing():
 func perform_skill(slot: int, forward: Vector3) -> bool:
 	match slot:
 		1:
-			var spikes := preload("res://gameplay/RochasSpikes.gd").new()
+			var spikes := Spikes.new()
 			spikes.owner_fighter = self
-			spikes.cursor = global_position
+			spikes.cursor = global_position+forward*3.0
 			attach_effect(spikes,"rochas_spikes",Vector3.ZERO)
 		2:
 			if trees.size()>=3:
