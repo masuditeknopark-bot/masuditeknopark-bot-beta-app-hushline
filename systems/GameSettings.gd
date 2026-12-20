@@ -5,6 +5,7 @@ const DEFAULTS := {
 	"language":1, "sensitivity":1.0, "shiftlock":false,
 	"main_audio":100, "chase_audio":100, "lms_audio":100,
 	"high_render":-1, "processing":0, "higher_shadows":-1,
+	"render_distance":0, "resolution_percent":0, "potato":false,
 	"fps_show":false, "fps_limit":0, "layout":0, "button_size":1.0
 }
 static var data := {}

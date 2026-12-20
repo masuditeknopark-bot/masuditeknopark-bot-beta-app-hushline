@@ -23,6 +23,7 @@ var settings := preload("res://UI/SettingsMenu.gd").new()
 var fps_readout := Label.new()
 var fps_refresh := 0.0
 var quality_level := -1
+var render_far := 60.0
 var environment := Environment.new()
 var play := Button.new()
 var active := false
@@ -219,27 +220,34 @@ func apply_settings():
 	TranslationServer.set_locale(["en","id","ja"][clampi(int(Prefs.value("language")),0,2)])
 	var lite := quality_level == 0
 	var ultra := quality_level == 2
+	var potato := bool(Prefs.value("potato"))
 	var limit := int(Prefs.value("fps_limit"))
-	Engine.max_fps = (30 if lite else 60) if limit==0 else maxi(limit,0)
+	Engine.max_fps = 30 if potato else ((30 if lite else 60) if limit==0 else maxi(limit,0))
 	var high_render := int(Prefs.value("high_render"))
 	var shadows := int(Prefs.value("higher_shadows"))
 	var high_shadows := ultra if shadows < 0 else shadows == 1
 	var processing := int(Prefs.value("processing"))
-	var cpu_lite := processing == 2
-	sun.shadow_enabled = (not lite if shadows<0 else shadows==1)
+	var cpu_lite := potato or processing == 2
+	sun.shadow_enabled = not potato and (not lite if shadows<0 else shadows==1)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high_shadows and not cpu_lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 38.0 if cpu_lite else (85.0 if high_shadows else 50.0)
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = (1.0 if not lite or processing==1 else .75) if high_render<0 else (1.0 if high_render==1 else .75)
-	viewport.mesh_lod_threshold = 3.0 if cpu_lite else 1.0
+	var base_scale := (1.0 if not lite or processing==1 else .75) if high_render<0 else (1.0 if high_render==1 else .75)
+	var resolution := int(Prefs.value("resolution_percent"))
+	viewport.scaling_3d_scale = .1 if potato else (clampf(resolution*.01,.1,1.0) if resolution>0 else base_scale)
+	viewport.mesh_lod_threshold = 5.0 if potato else (3.0 if cpu_lite else 1.0)
 	viewport.positional_shadow_atlas_size = 2048 if high_shadows and not cpu_lite else 0
 	viewport.set_meta("ultra_graphics",high_shadows and not cpu_lite)
-	environment.glow_enabled = ultra
+	environment.glow_enabled = ultra and not potato
+	environment.fog_enabled = not potato
 	environment.glow_intensity = .85
 	environment.glow_bloom = .12
 	var names := [Prefs.phrase("Low","Hemat","低"),Prefs.phrase("High","Tinggi","高"),"Ultra"]
 	var rate := "%d FPS" % Engine.max_fps if Engine.max_fps>0 else "∞ FPS"
-	quality.text = "%s   /   %s   •   %s" % [Prefs.phrase("Graphics","Grafis","グラフィック"),names[quality_level],rate]
+	quality.text = "%s   /   %s   •   %s" % [Prefs.phrase("Graphics","Grafis","グラフィック"),Prefs.phrase("Potato","Kentang","軽量") if potato else names[quality_level],rate]
+	var distance := int(Prefs.value("render_distance"))
+	render_far = 60.0 if potato else (10000.0 if distance<0 else (float([60,100,140][quality_level]) if distance==0 else float(distance)))
+	apply_camera_distance()
 	settings_button.text = Prefs.phrase("Settings","Pengaturan","設定")
 	shop_button.text = Prefs.phrase("Shop","Toko","ショップ")
 	multiplayer_button.text = Prefs.phrase("Multiplayer","Multiplayer","マルチプレイ")
@@ -248,8 +256,13 @@ func apply_settings():
 	skin_picker.set_item_text(0,Prefs.phrase("Default Skin","Skin Asli","標準スキン"))
 	skin_picker.set_item_text(1,Prefs.phrase("Ice Skin","Skin Es","氷のスキン"))
 	skin_picker.set_item_text(2,Prefs.phrase("Dusk Skin","Skin Senja","夕暮れのスキン"))
-	fps_readout.visible = bool(Prefs.value("fps_show"))
+	fps_readout.visible = not potato and bool(Prefs.value("fps_show"))
 	update_play_button()
+
+func apply_camera_distance():
+	var camera := get_viewport().get_camera_3d()
+	if camera and not is_equal_approx(camera.far,render_far):
+		camera.far = render_far
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())
@@ -352,6 +365,7 @@ func show_lobby():
 	menu.show()
 
 func _process(delta: float):
+	apply_camera_distance()
 	if fps_readout.visible:
 		fps_refresh -= delta
 		if fps_refresh <= 0.0:
