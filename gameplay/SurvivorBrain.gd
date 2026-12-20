@@ -25,6 +25,7 @@ var juke_delay := 0.0
 var juke := Vector3.ZERO
 var listen_delay := 0.0
 var healing_target
+var fooled := false
 
 func steer(actor, delta: float) -> Vector3:
 	if not is_instance_valid(threat) or actor.condition.is_stunned():
@@ -32,6 +33,18 @@ func steer(actor, delta: float) -> Vector3:
 		return Vector3.ZERO
 	var start: Vector3 = actor.global_position
 	var kit := Roster.PROFILES.find(actor.profile)
+	var hidden: bool = threat.get("disguised") == true
+	if hidden != fooled:
+		fooled = hidden
+		think_left = 0
+		if hidden:
+			visible = false
+			alert_left = 0
+			juke_left = 0
+			path.clear()
+			replan_left = 0
+			if (kit == SOLDIER and actor.ability.casting in [0,1,2]) or (kit == CARETAKER and actor.ability.casting == 2):
+				actor.ability.cancel()
 	think_left -= delta
 	reaction_left -= delta
 	alert_left = maxf(0,alert_left-delta)
@@ -39,7 +52,8 @@ func steer(actor, delta: float) -> Vector3:
 	juke_delay -= delta
 	listen_delay -= delta
 	if think_left <= 0:
-		sense(actor,start,kit)
+		if not fooled:
+			sense(actor,start,kit)
 		think_left = rng.randf_range(.12,.22)
 
 	var distance := start.distance_to(danger)

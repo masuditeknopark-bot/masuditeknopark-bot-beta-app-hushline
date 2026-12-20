@@ -1,5 +1,8 @@
 extends "res://characters/Traveler.gd"
 
+const BASE_HEIGHT := 2.05
+var rig_scale := 1.0
+var blast_radius := 18.0
 var shell: Node3D
 var bones: Skeleton3D
 var copied
@@ -10,10 +13,12 @@ var crawl := 0.0
 var attack := 0.0
 var bursts := 0
 
-func dress(_profile: Resource):
+func dress(profile: Resource):
+	rig_scale = .166 * float(profile.get_meta("visual_height")) / BASE_HEIGHT
+	blast_radius = profile.get_meta("explode_radius")
 	shell = preload("res://assets/flower.glb").instantiate()
 	add_child(shell)
-	shell.scale = Vector3.ONE*.166
+	shell.scale = Vector3.ONE*rig_scale
 	bones = shell.find_children("*","Skeleton3D",true,false)[0]
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color("09050a")
@@ -69,7 +74,7 @@ func animate(speed: float, delta: float):
 	var step := sin(phase)*minf(1,speed/4)
 	var twitch := pow(maxf(0,cos(clock*2.7)),22)*sin(clock*41)
 	shell.position.y = -.14*crawl+.025*sin(clock*3)+.07*step*step
-	shell.scale.y = .166*(1-.65*morph+.08*morph*sin(clock*42))
+	shell.scale.y = rig_scale*(1-.65*morph+.08*morph*sin(clock*42))
 	turn("spine.001_02",Vector3.RIGHT,.32+1.03*crawl+.04*sin(clock*3))
 	turn("spine.006_05",Vector3.RIGHT,-.18-.86*crawl)
 	turn("spine.003_04",Vector3.UP,.1+.19*twitch)
@@ -112,5 +117,5 @@ func burst():
 	get_parent().get_parent().add_child(ring)
 	ring.global_position = global_position+Vector3.UP*.25
 	var tween := ring.create_tween()
-	tween.tween_property(ring,"scale",Vector3(9,.6,9),.3)
+	tween.tween_property(ring,"scale",Vector3(blast_radius,.6,blast_radius),.3)
 	tween.tween_callback(ring.queue_free)

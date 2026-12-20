@@ -40,6 +40,7 @@ func apply_pose(pose: Array, tick: int):
 		bars.visible = not pose[8]
 	if model.has_method("show_body") and pose.size()>20:
 		model.show_body(pose[18],pose[19])
+		bars.position.y = 2.35 if pose[18]>=0 else float(profile.get_meta("visual_height"))+.45
 		if pose[20]>model.bursts and not samples.is_empty():
 			model.burst()
 		model.bursts = pose[20]

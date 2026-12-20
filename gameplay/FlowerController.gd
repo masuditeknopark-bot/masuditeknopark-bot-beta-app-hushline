@@ -85,16 +85,16 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 	if disguised:
 		revert()
 		if slot==0:
-			strike(Combat.melee_target(self,forward,2.55),randi_range(10,25))
+			strike(Combat.melee_target(self,forward,profile.get_meta("tag_range"),"survivor_target",2.2),randi_range(10,25))
 		else:
 			for target in get_tree().get_nodes_in_group("survivor_target"):
-				if global_position.distance_to(target.global_position)<=9.0:
+				if global_position.distance_to(target.global_position)<=profile.get_meta("explode_radius"):
 					strike(target,30)
 			avatar.burst()
 	elif slot==0:
 		swing_heading = forward
 		swing_left = SWING_RECOVERY
-		strike(Combat.melee_target(self,forward,2.55),randi_range(20,28))
+		strike(Combat.melee_target(self,forward,profile.get_meta("tag_range"),"survivor_target",2.2),randi_range(20,28))
 	else:
 		for target in get_tree().get_nodes_in_group("survivor_target"):
 			target.reveal(5.0)
@@ -113,6 +113,8 @@ func _physics_process(delta):
 		if condition.is_stunned() or skin_left<=0:
 			revert(not condition.is_stunned())
 	super._physics_process(delta)
+	if avatar.current != mimic:
+		fighter_bars.position.y = 2.35 if disguised else float(profile.get_meta("visual_height"))+.45
 	avatar.show_body(mimic,return_left)
 	controls.show_cooldowns(displayed_times())
 
@@ -123,10 +125,10 @@ func entity_status() -> String:
 
 func flower_bot(distance: float) -> int:
 	if disguised:
-		return 1 if distance<=8 else -1
+		return 1 if distance<=profile.get_meta("explode_radius") else -1
 	if choosing:
 		return 3+randi()%victims.size()
-	if distance<2.5 and timers[0]<=0:
+	if distance<profile.get_meta("tag_range") and timers[0]<=0:
 		return 0
 	if not victims.is_empty() and timers[2]<=0 and distance<24:
 		return 2

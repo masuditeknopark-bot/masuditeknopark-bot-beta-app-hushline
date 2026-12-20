@@ -23,6 +23,7 @@ var avatar
 var pivot := Node3D.new()
 var boom: SpringArm3D
 var camera: Camera3D
+var fighter_bars: Node3D
 var controls
 var collider := CollisionShape3D.new()
 var capsule := CapsuleShape3D.new()
@@ -54,6 +55,7 @@ func _ready():
 	var bars := preload("res://UI/FighterBars.gd").new()
 	bars.actor = self
 	add_child(bars)
+	fighter_bars = bars
 	var height := float(profile.get_meta("visual_height",1.9))
 	bars.position.y = height + .45
 	view_factor = height / 1.9

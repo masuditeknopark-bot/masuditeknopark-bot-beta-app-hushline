@@ -10,8 +10,8 @@ func run():
 	var victim = server.fighters[2]
 	var other = server.fighters[3]
 	flower.position = Vector3(57,.05,12)
-	victim.position = Vector3(57,.05,10.1)
-	other.position = Vector3(57,.05,18)
+	victim.position = Vector3(57,.05,7.1)
+	other.position = Vector3(57,.05,29)
 	await frames(10)
 	flower.cast_skill(2)
 	check(not flower.choosing,"Skin locked without kills")
@@ -26,9 +26,16 @@ func run():
 	server.queue_ability(1,2,0)
 	await frames(2)
 	check(flower.choosing and flower.timers[2]==0,"Select while moving")
+	var bot = server.fighters[-1]
+	bot.position = flower.position + Vector3.RIGHT*2
+	bot.brain.alert_left = 2
+	bot.brain.visible = true
 	server.queue_ability(1,3,0)
 	await frames(3)
 	check(flower.disguised and flower.timers[2]>43 and flower.avatar.current==0,"Skin starts cooldown on choice")
+	check(bot.brain.fooled and not bot.brain.visible and not bot.brain.running and bot.brain.alert_left==0,"Bot ignores disguised Flower at 2m")
+	bot.ai_enabled = false
+	bot.position = Vector3(-50,0,30)
 	var state = server.snapshot_for(1)
 	check(state[18][0]=="HIT" and state[0][0][18]==0,"Replicate disguise")
 	var replica = preload("res://multiplayer/AvatarReplica.gd").new()
@@ -41,10 +48,14 @@ func run():
 	server.queue_ability(1,1,0)
 	await frames(33)
 	check(not flower.disguised and other.health.current==60,"Explode and revert")
+	bot.position = flower.position + Vector3.RIGHT*2
+	bot.brain.steer(bot,.016)
+	check(not bot.brain.fooled and bot.brain.alert_left>0,"Bot detects Flower after reveal")
+	bot.position = Vector3(-50,0,30)
 	flower.timers[2]=0
 	flower.cast_skill(2)
 	flower.cast_skill(3)
-	other.position = Vector3(57,.05,10.1)
+	other.position = Vector3(57,.05,7.1)
 	flower.cast_skill(0)
 	await frames(8)
 	check(not flower.disguised and other.health.current>=35 and other.health.current<=50,"Hit reverts after damage")
