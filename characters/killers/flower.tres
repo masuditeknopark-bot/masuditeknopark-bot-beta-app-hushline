@@ -12,4 +12,4 @@ metadata/cooldowns = PackedFloat32Array(1,10,44)
 metadata/windups = PackedFloat32Array(0.999,0,0)
 metadata/tag_range = 5.1
 metadata/explode_radius = 18.0
-metadata/visual_height = 4.0
+metadata/visual_height = 3.0
