@@ -24,3 +24,6 @@ func build_work_areas():
 	for point in [Vector3(-10,0,-37),Vector3(10,0,-16),Vector3(-12,0,29),Vector3(13,0,49)]:
 		block(point+Vector3.UP*.55,Vector3(3.8,1.1,.7),"555d64")
 		block(point+Vector3.UP*1.12,Vector3(3.66,.04,.56),"d3a75d",false)
+
+func footprint() -> Vector2:
+	return Vector2(160,132)

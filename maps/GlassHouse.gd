@@ -1,7 +1,11 @@
 extends "res://scripts/Set.gd"
 
 const TITLE := "Glass House"
-const SIZE := Vector2(160,132)
+const SIZE := Vector2(352,300)
+
+func footprint() -> Vector2:
+	return SIZE
+
 const MULTIPLAYER_SPAWNS := [
 	Vector3(-29,.05,10), Vector3(31,.05,20), Vector3(-9,.05,26), Vector3(25,.05,-22)
 ]
@@ -35,16 +39,17 @@ func _ready():
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing.albedo_color = Color(.37,.78,.79,.30)
 	glazing.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	var ground := block(Vector3(0,-.15,0),Vector3(SIZE.x,.3,SIZE.y),"345247")
+	var extent := footprint()
+	var ground := block(Vector3(0,-.15,0),Vector3(extent.x,.3,extent.y),"345247")
 	var surface := ShaderMaterial.new()
 	surface.shader = preload("res://assets/ground_studs.gdshader")
 	surface.set_shader_parameter("ground_tint",(ground.material_override as StandardMaterial3D).albedo_color)
 	ground.material_override = surface
 	for side in [-1,1]:
-		block(Vector3(side*SIZE.x*.5,1.2,0),Vector3(.5,2.4,SIZE.y),FRAME)
-		block(Vector3(0,1.2,side*SIZE.y*.5),Vector3(SIZE.x,2.4,.5),FRAME)
-		block(Vector3(side*SIZE.x*.5,2.44,0),Vector3(.66,.09,SIZE.y),"779995",false)
-		block(Vector3(0,2.44,side*SIZE.y*.5),Vector3(SIZE.x,.09,.66),"779995",false)
+		block(Vector3(side*extent.x*.5,1.2,0),Vector3(.5,2.4,extent.y),FRAME)
+		block(Vector3(0,1.2,side*extent.y*.5),Vector3(extent.x,2.4,.5),FRAME)
+		block(Vector3(side*extent.x*.5,2.44,0),Vector3(.66,.09,extent.y),"779995",false)
+		block(Vector3(0,2.44,side*extent.y*.5),Vector3(extent.x,.09,.66),"779995",false)
 
 	build_layout()
 	for point in preload("res://gameplay/RelayObjectives.gd").POINTS:
@@ -61,6 +66,7 @@ func build_layout():
 	build_annexes()
 	build_outer_grounds()
 	build_pump_yard()
+	build_estate()
 
 func glass(center: Vector3,size: Vector3):
 	var pane := block(center,size,"83bfc3")
@@ -242,11 +248,11 @@ func build_annexes():
 	build_south_garden()
 
 	for x in range(-76,77,9):
-		tree(Vector3(x,0,-70),1.7,false)
-		tree(Vector3(x,0,70),1.48,false)
+		tree(Vector3(x,0,-70),1.7)
+		tree(Vector3(x,0,70),1.48)
 	for z in range(-60,61,10):
-		tree(Vector3(-84,0,z),1.6,false)
-		tree(Vector3(84,0,z),1.5,false)
+		tree(Vector3(-84,0,z),1.6)
+		tree(Vector3(84,0,z),1.5)
 
 func avenue(center: Vector3, size: Vector3):
 	var path := block(center,size,"54635a",false)
@@ -337,3 +343,21 @@ func build_pump_yard():
 	for point in [Vector3(-54,0,44),Vector3(-61,0,36),Vector3(-45,0,54)]:
 		cover(point,point.x < -55)
 		supply_crate(point+Vector3(1,0,-2.5))
+
+func build_estate():
+	for side in [-1,1]:
+		avenue(Vector3(0,.014,side*108),Vector3(294,.026,4))
+		avenue(Vector3(side*140,.014,0),Vector3(4,.026,218))
+		avenue(Vector3(side*107,.014,0),Vector3(66,.026,4))
+		avenue(Vector3(0,.014,side*82),Vector3(4,.026,54))
+		pavilion(Vector3(side*116,0,side*58),Vector2(16,12),"GALERI KACA")
+		pavilion(Vector3(-side*64,0,side*94),Vector2(14,11),"KEBUN BIBIT")
+		for x in range(-150,151,30):
+			var z: float = side*(123+8*sin(x))
+			cover(Vector3(x,0,z),x*side>0)
+			supply_crate(Vector3(x+6,0,z+5))
+			planter(Vector3(x-8,0,side*84),Vector2(6,2))
+		for z in range(-90,91,24):
+			cover(Vector3(side*156,0,z),z<0)
+			cover(Vector3(side*101,0,z+4),z>0)
+			tree(Vector3(side*127,0,z-3),1.8)

@@ -73,7 +73,7 @@ func shot(actor, forward: Vector3, bonus: float):
 	for killer in actor.get_tree().get_nodes_in_group("killer_target"):
 		reach = maxf(reach,origin.distance_to(killer.global_position)+1.0)
 	var end := origin + forward*reach
-	var hits := Combat.line_targets(actor,origin,end,.12,"killer_target")
+	var hits := Combat.line_targets(actor,origin,end,actor.profile.get_meta("shot_radius"),"killer_target")
 	if not hits.is_empty():
 		var target := hits[0]
 		end = target.global_position

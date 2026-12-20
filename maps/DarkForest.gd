@@ -26,3 +26,6 @@ func build_camps():
 
 	for point in [Vector3(-12,0,-40),Vector3(19,0,17),Vector3(52,0,48),Vector3(-49,0,34)]:
 		block(point+Vector3.UP*.36,Vector3(2.5,.72,1.3),"45554d").rotation.y = .25
+
+func footprint() -> Vector2:
+	return Vector2(160,132)

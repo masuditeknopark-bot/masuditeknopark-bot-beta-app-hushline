@@ -18,5 +18,6 @@ metadata/stab_slow = 3.0
 metadata/miss_slow = 2.0
 metadata/behead_stun = 4.0
 metadata/behead_blind = 4.01
+metadata/shot_radius = 0.24
 metadata/shot_stun = PackedFloat32Array(6, 4, 2)
 metadata/pray_duration = 10.0

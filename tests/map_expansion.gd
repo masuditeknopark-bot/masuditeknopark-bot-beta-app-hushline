@@ -17,8 +17,8 @@ func run():
 		if routes.route(player.position,Vector3(0,0,-40)).size()>1:
 			break
 		await physics_frame
-	check(is_equal_approx(House.SIZE.x*House.SIZE.y,10.0*48.0*44.0),"playable footprint is ten times larger")
-	for goal in [Vector3(-49,0,-22),Vector3(55,0,10),Vector3(0,0,-40),Vector3(0,0,40), Vector3(-28,0,-53), Vector3(29,0,56),
+	check(is_equal_approx(House.SIZE.x*House.SIZE.y,5.0*160.0*132.0),"playable footprint is five times larger")
+	for goal in [Vector3(140,0,108),Vector3(-140,0,-108),Vector3(-49,0,-22),Vector3(55,0,10),Vector3(0,0,-40),Vector3(0,0,40), Vector3(-28,0,-53), Vector3(29,0,56),
 		Vector3(-74,0,12), Vector3(74,0,-13)]:
 		var path: PackedVector3Array = routes.route(player.position,goal)
 		check(path.size()>1 and path[-1].distance_to(goal)<1.2,"navigation reaches %s" % goal)
@@ -35,12 +35,12 @@ func run():
 	await advance(155)
 	Input.action_release("forward")
 	check(player.position.z<-27 and player.is_on_floor(),"walk from old boundary into north sector")
-	player.position = Vector3(77,.05,0)
+	player.position = Vector3(173,.05,0)
 	player.pivot.rotation.y = PI*.5
 	Input.action_press("back")
 	await advance(85)
 	Input.action_release("back")
-	check(player.position.x>78.0 and player.position.x<80.0,"outer east wall blocks player movement")
+	check(player.position.x>174.0 and player.position.x<176.0,"outer east wall blocks player movement")
 	var cover_start := Vector3(15,0,-45)
 	var cover_end := Vector3(15,0,-51)
 	check(not Combat.clear_path(player.get_world_3d(),cover_start,cover_end),"north barrier blocks a direct line")
