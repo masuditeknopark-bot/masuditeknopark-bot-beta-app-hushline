@@ -155,6 +155,7 @@ func show_character(selection: Resource):
 	model = load(profile.get_meta("model")).new()
 	display_rig.add_child(model)
 	model.dress(profile)
+	model.scale = Vector3.ONE * (2.15 / float(profile.get_meta("visual_height",2.15)))
 	model.rotation.y = -.38
 	model.reset_physics_interpolation()
 
@@ -163,6 +164,6 @@ func _process(delta):
 		return
 	elapsed += delta
 	model.rotation.y = -.38+sin(elapsed*.8)*.31
-	model.scale.y = 1+sin(elapsed*2)*.008
+	model.scale.y = model.scale.x * (1+sin(elapsed*2)*.008)
 	if model.has_method("animate_idle_preview"):
 		model.animate_idle_preview(delta)

@@ -25,6 +25,7 @@ func _ready():
 	model.dress(profile)
 	bars = preload("res://UI/FighterBars.gd").new()
 	add_child(bars)
+	bars.position.y = float(profile.get_meta("visual_height",1.9)) + .45
 	meshes = model.find_children("*","MeshInstance3D",true,false)
 	outline.shader = OUTLINE
 

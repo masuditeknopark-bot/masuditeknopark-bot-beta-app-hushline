@@ -16,6 +16,7 @@ var show_reveals := true
 var outline := ShaderMaterial.new()
 var meshes: Array[Node]
 
+var view_factor := 1.0
 var profile := preload("res://characters/survivors/dummy.tres")
 var ability
 var avatar
@@ -53,17 +54,20 @@ func _ready():
 	var bars := preload("res://UI/FighterBars.gd").new()
 	bars.actor = self
 	add_child(bars)
+	var height := float(profile.get_meta("visual_height",1.9))
+	bars.position.y = height + .45
+	view_factor = height / 1.9
 	avatar.rotation.y = PI
 	outline.shader = OUTLINE
 	meshes = avatar.find_children("*","MeshInstance3D",true,false)
 	add_child(pivot)
-	pivot.position.y = 1.56
+	pivot.position.y = 1.56 * view_factor
 	pivot.rotation.x = -.22
 	if local_input:
 		boom = SpringArm3D.new()
 		camera = Camera3D.new()
 		pivot.add_child(boom)
-		boom.spring_length = 3.5
+		boom.spring_length = 3.5 * view_factor
 		boom.margin = .15
 		boom.collision_mask = 1
 		boom.add_excluded_object(get_rid())
@@ -118,7 +122,7 @@ func _physics_process(delta):
 	avatar.scale.y = move_toward(avatar.scale.y,.64 if low else 1.0,delta*3)
 	capsule.height = avatar.scale.y*1.9
 	collider.position.y = capsule.height*.5
-	pivot.position.y = avatar.scale.y*1.56
+	pivot.position.y = avatar.scale.y*1.56*view_factor
 	if reveal_left > 0:
 		reveal_left = maxf(0,reveal_left-delta)
 		if reveal_left <= .00001:

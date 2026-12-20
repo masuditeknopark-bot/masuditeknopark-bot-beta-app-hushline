@@ -39,9 +39,10 @@ func attach(piece: MeshInstance3D, pivot: Node3D, start: int, end: int):
 		local.origin -= chest.position
 	part.transform = local
 
-func dress(_profile: Resource):
+func dress(profile: Resource):
 	shell = Visual.fit_model(preload("res://assets/rochas313_parasite.glb"),Vector3(0,2.15,0))
 	add_child(shell)
+	shell.scale = Vector3.ONE * (float(profile.get_meta("visual_height",2.15)) / 2.15 if profile else 1.0)
 	chest = joint(shell,Vector3(.12,.77,-.06))
 	head = joint(chest,Vector3(0,.75,0))
 	limbs = [joint(shell,Vector3(-.075,.76,-.06)),joint(chest,Vector3(-.52,.65,0)),

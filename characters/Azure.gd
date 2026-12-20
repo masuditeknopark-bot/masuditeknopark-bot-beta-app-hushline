@@ -79,6 +79,7 @@ func dress(profile: Resource):
 			next.position.z = -.33
 			joint.add_child(next)
 			joint = next
+	visual_rig.scale = Vector3.ONE * (float(profile.get_meta("visual_height",2.05)) / 2.05 if profile else 1.0)
 	set_golem(false)
 	animate(0.0,0.0)
 

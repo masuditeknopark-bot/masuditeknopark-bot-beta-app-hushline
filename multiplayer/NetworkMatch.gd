@@ -150,11 +150,12 @@ func configure_client_view():
 	camera_anchor.position = GlassHouse.HUNTER_SPAWN if Roster.is_killer(profile_index) else GlassHouse.SURVIVOR_SPAWN
 	add_child(camera_anchor)
 	pivot = Node3D.new()
-	pivot.position.y = 1.56
+	var view_factor := float(Roster.PROFILES[profile_index].get_meta("visual_height",1.9))/1.9
+	pivot.position.y = 1.56 * view_factor
 	pivot.rotation.x = -.22
 	camera_anchor.add_child(pivot)
 	var boom := SpringArm3D.new()
-	boom.spring_length = 3.5
+	boom.spring_length = 3.5 * view_factor
 	boom.margin = .15
 	boom.collision_mask = 1
 	pivot.add_child(boom)
@@ -207,7 +208,7 @@ func _process(_delta: float):
 			return
 		var avatar = replicas[local_peer]
 		camera_anchor.position = avatar.position
-		pivot.position.y = 1.56*avatar.model.scale.y
+		pivot.position.y = 1.56*avatar.model.scale.y*float(avatar.profile.get_meta("visual_height",1.9))/1.9
 		pivot.get_child(0).position.x = move_toward(pivot.get_child(0).position.x,.65 if hud.shiftlock else 0.0,_delta*6.0)
 
 func _physics_process(delta: float):

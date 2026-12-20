@@ -105,6 +105,7 @@ func start():
 		var actor = script.new()
 		preview.add_child(actor)
 		actor.dress(profile)
+		actor.scale = Vector3.ONE * (2.15 / float(profile.get_meta("visual_height",2.15)))
 		actor.animate(0.0,0.0)
 		preview.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await frame()
