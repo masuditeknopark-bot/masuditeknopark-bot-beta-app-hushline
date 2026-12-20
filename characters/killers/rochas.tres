@@ -2,7 +2,7 @@
 
 [resource]
 resource_name = "Rochas313"
-metadata/visual_height = 4.3
+metadata/visual_height = 2.313
 metadata/model = "res://characters/Rochas.gd"
 metadata/controller = "res://gameplay/RochasController.gd"
 metadata/walk = 3.8
