@@ -5,6 +5,7 @@ signal practice_cleared
 
 const View := preload("res://systems/FighterView.gd")
 const Arenas := preload("res://maps/Arenas.gd")
+var prepared_map: Node3D
 var arena_index := 0
 var local_skin := 0
 const GlassHouse := preload("res://maps/GlassHouse.gd")
@@ -39,7 +40,7 @@ var terror := Terror.new()
 func _ready():
 	add_child(terror)
 	add_child(objectives)
-	var arena: Node3D = Arenas.MAPS[arena_index].new()
+	var arena: Node3D = prepared_map if prepared_map else Arenas.MAPS[arena_index].new()
 	add_child(arena)
 	var routes := ArenaRoutes.new(arena)
 	var layer := CanvasLayer.new()

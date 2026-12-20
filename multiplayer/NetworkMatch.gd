@@ -51,7 +51,20 @@ var remote_chase := false
 var remote_music_killer := ""
 var remote_lms := ""
 
+func show_loading():
+	var panel := preload("res://UI/LoadingPanel.gd").new()
+	panel.layer = 100
+	add_child(panel)
+	await panel.stage("Map & textures  /  "+Arenas.NAMES[arena_index],35)
+	panel.update_progress("Characters",65)
+	while not authoritative and not replicas.has(local_peer):
+		await get_tree().process_frame
+	await panel.stage("Rendering & shadows",90)
+	panel.queue_free()
+
 func _ready():
+	if local_peer != 0 and DisplayServer.get_name() != "headless":
+		show_loading()
 	add_child(terror)
 	add_child(objectives)
 	var map: Node3D = Arenas.MAPS[arena_index].new()

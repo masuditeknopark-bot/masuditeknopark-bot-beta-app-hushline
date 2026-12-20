@@ -3,6 +3,20 @@ extends "res://characters/Traveler.gd"
 const BASE_HEIGHT := 2.05
 var rig_scale := 1.0
 var blast_radius := 18.0
+static var marked_mesh: ArrayMesh
+
+# Bind the pattern to rest coordinates so spots follow the skinned limbs.
+static func skin_mesh(source: Mesh) -> ArrayMesh:
+	if marked_mesh == null:
+		marked_mesh = ArrayMesh.new()
+		var arrays := source.surface_get_arrays(0)
+		var uv := PackedVector2Array()
+		for v in arrays[Mesh.ARRAY_VERTEX]:
+			uv.append(Vector2(v.x+v.z*.33,v.y))
+		arrays[Mesh.ARRAY_TEX_UV2] = uv
+		marked_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return marked_mesh
+
 var shell: Node3D
 var bones: Skeleton3D
 var copied
@@ -20,13 +34,13 @@ func dress(profile: Resource):
 	add_child(shell)
 	shell.scale = Vector3.ONE*rig_scale
 	bones = shell.find_children("*","Skeleton3D",true,false)[0]
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color("09050a")
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var dark := ShaderMaterial.new()
+	dark.shader = preload("res://assets/flower_marks.gdshader")
 	var edge := ShaderMaterial.new()
 	edge.shader = preload("res://assets/flower_edge.gdshader")
 	dark.next_pass = edge
 	for mesh in shell.find_children("*","MeshInstance3D",true,false):
+		mesh.mesh = skin_mesh(mesh.mesh)
 		mesh.material_override = dark
 	for tag in ["thigh.L_029","upper_arm.L_07","thigh.R_034","upper_arm.R_017"]:
 		var joint := BoneAttachment3D.new()

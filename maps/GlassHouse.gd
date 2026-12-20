@@ -57,6 +57,8 @@ func _ready():
 		block(point+Vector3.UP*.99,Vector3(.78,.1,.59),"6ae5ff",false,true)
 		signboard(point+Vector3.UP*1.45,"RELAI")
 		lamp(point+Vector3.UP*1.1,"6ae5ff",4.5)
+	if DisplayServer.get_name() != "headless":
+		preload("res://maps/StaticBatches.gd").build(self)
 
 func build_layout():
 	pavilion(Vector3(-10,0,-5),Vector2(9,10),"PAVILIUN BARAT")
@@ -81,6 +83,7 @@ func pavilion(origin: Vector3, size: Vector2, label: String):
 	if ultra:
 		floor_tile.material_override = wet_floor
 		var probe := ReflectionProbe.new()
+		probe.max_distance = 18.0
 		probe.size = Vector3(size.x+1.0,5.0,size.y+1.0)
 		probe.position = origin+Vector3.UP*1.6
 		probe.box_projection = true
@@ -109,6 +112,10 @@ func pavilion(origin: Vector3, size: Vector2, label: String):
 		planter(origin+Vector3(side*(half.x-1.45),0,0),Vector2(1.45,3.7))
 	block(origin+Vector3(0,3.42,0),Vector3(.08,.06,size.y*.65),"b3e4cd",false,true)
 	var ceiling_light := lamp(origin+Vector3(0,2.75,0),"80cdb0",8.5)
+	ceiling_light.distance_fade_enabled = true
+	ceiling_light.distance_fade_begin = 26
+	ceiling_light.distance_fade_length = 10
+	ceiling_light.distance_fade_shadow = 15
 	ceiling_light.shadow_enabled = ultra
 
 func service_deck():

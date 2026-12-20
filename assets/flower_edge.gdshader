@@ -5,7 +5,7 @@ uniform float contrast : hint_range(1.0, 5.0) = 5.0;
 
 void vertex() {
 	// Keep the saturated edge readable even on SDR mobile displays.
-	VERTEX += NORMAL * 0.018 * sqrt(contrast);
+	VERTEX += NORMAL * 0.009 * sqrt(contrast);
 }
 
 void fragment() {

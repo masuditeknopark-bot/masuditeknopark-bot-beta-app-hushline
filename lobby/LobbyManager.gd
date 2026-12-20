@@ -301,6 +301,18 @@ func enter_arena():
 	active = true
 	status.text = ""
 	menu.hide()
+	var panel
+	var prepared: Node3D
+	if DisplayServer.get_name() != "headless":
+		panel = preload("res://UI/LoadingPanel.gd").new()
+		panel.layer = 100
+		add_child(panel)
+		await panel.stage("Map  /  "+Arenas.NAMES[map_picker.selected],5)
+		prepared = Arenas.MAPS[map_picker.selected].new()
+		add_child(prepared)
+		await panel.stage("Textures & shadows",40)
+		await panel.stage("Characters & navigation",65)
+		remove_child(prepared)
 	round_state = SurvivalRound.new()
 	add_child(round_state)
 	round_state.finished.connect(on_round_finished)
@@ -312,6 +324,10 @@ func enter_arena():
 	arena.arena_index = map_picker.selected
 	arena.local_skin = skin_picker.selected
 	arena.hunter_profile_index = practice_killer_override
+	arena.prepared_map = prepared
+	if panel:
+		arena.process_mode = Node.PROCESS_MODE_DISABLED
+		round_state.process_mode = Node.PROCESS_MODE_DISABLED
 	stage = arena
 	add_child(arena)
 	Wallet.set_active(true)
@@ -321,6 +337,11 @@ func enter_arena():
 	arena.survival_hud.show_clock(ceili(round_state.time_left))
 	arena.survivor_eliminated.connect(on_survivor_eliminated)
 	arena.practice_cleared.connect(round_state.finish)
+	if panel:
+		await panel.stage("Rendering  /  "+Arenas.NAMES[arena.arena_index],90)
+		arena.process_mode = Node.PROCESS_MODE_INHERIT
+		round_state.process_mode = Node.PROCESS_MODE_INHERIT
+		panel.queue_free()
 
 func on_survivor_eliminated(is_local: bool):
 	if not active or round_state == null or round_state.ended:
