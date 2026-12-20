@@ -1,5 +1,6 @@
 extends RefCounted
 
+var sprint_seconds := 9.9
 var maximum := 100.0
 var current := maximum
 var recovery_delay := 0.0
@@ -9,7 +10,7 @@ func step(delta: float, requested: bool, boosted: bool) -> bool:
 	if boosted:
 		return requested
 	if requested and not exhausted:
-		current = maxf(0,current-maximum*delta/9.9)
+		current = maxf(0,current-maximum*delta/sprint_seconds)
 		recovery_delay = 0.0
 		exhausted = current <= .00001
 		return not exhausted

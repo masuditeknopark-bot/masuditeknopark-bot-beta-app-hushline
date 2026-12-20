@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PRICES := {2:1560,5:2280,6:2640,4:600,3:1080}
+const PRICES := {2:1560,5:2280,6:2640,7:2300,4:600,3:1080}
 const FILE := "user://player_points.cfg"
 static var balance := 0
 static var purchased: Array = []

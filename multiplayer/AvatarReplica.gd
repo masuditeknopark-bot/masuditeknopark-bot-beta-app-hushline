@@ -38,6 +38,11 @@ func apply_pose(pose: Array, tick: int):
 	if pose.size() > 15:
 		bars.set_values(pose[12],pose[13],pose[14],pose[15])
 		bars.visible = not pose[8]
+	if model.has_method("show_body") and pose.size()>20:
+		model.show_body(pose[18],pose[19])
+		if pose[20]>model.bursts and not samples.is_empty():
+			model.burst()
+		model.bursts = pose[20]
 	if profile.resource_name=="Rochas313" and pose.size()>17:
 		model.scale.x = pose[17]
 		model.scale.z = pose[17]

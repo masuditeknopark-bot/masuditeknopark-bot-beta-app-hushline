@@ -8,7 +8,8 @@ func run():
 	await scene_changed
 	var screen = current_scene
 	var previous := 0.0
-	for i in 1500:
+	var deadline := Time.get_ticks_msec()+30000
+	while Time.get_ticks_msec()<deadline:
 		await process_frame
 		if not is_instance_valid(screen):
 			assert(current_scene.name=="Main")

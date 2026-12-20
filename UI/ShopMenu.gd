@@ -22,7 +22,7 @@ func _ready():
 		row.name = category
 		row.add_theme_constant_override("separation",12)
 		tabs.add_child(row)
-		for id in ([2,5,6] if category=="Killer" else [4,3]):
+		for id in ([2,5,6,7] if category=="Killer" else [4,3]):
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var style := StyleBoxFlat.new()

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Flower"
+metadata/model = "res://characters/Flower.gd"
+metadata/controller = "res://gameplay/FlowerController.gd"
+metadata/walk = 3.8
+metadata/run = 12.0
+metadata/stamina = 130.0
+metadata/skill_labels = PackedStringArray("SLASH","CHASE","SKIN")
+metadata/cooldowns = PackedFloat32Array(1,10,44)
+metadata/windups = PackedFloat32Array(0.999,0,0)
+metadata/tag_range = 2.55

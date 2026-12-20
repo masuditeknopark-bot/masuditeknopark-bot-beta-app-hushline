@@ -90,6 +90,11 @@ func _physics_process(delta: float):
 	actor.controls.fast = distance>3.1 and distance<19
 	if actor.casting >= 0 or actor.dash_left > 0:
 		return
+	if skills_enabled and actor.has_method("flower_bot"):
+		var pick: int = actor.flower_bot(distance)
+		if pick>=0:
+			actor.controls.killer_requests.append(pick)
+		return
 	if skills_enabled and actor.has_method("choose_rochas_skill"):
 		var rochas_slot: int = actor.choose_rochas_skill(distance,clear_target)
 		if rochas_slot>=0:

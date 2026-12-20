@@ -2,12 +2,14 @@ extends AudioStreamPlayer
 const PHASE_1_RADIUS := 59.1
 const CHASE_RADIUS := 16.0
 
-const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure", "Rochas313":"rochas"}
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower"}
 const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
 var current_track := ""
 var chase_left := 0.0
 
 static func killer_name(killer) -> String:
+	if is_instance_valid(killer) and killer.get("disguised") == true:
+		return ""
 	return killer.profile.resource_name if is_instance_valid(killer) else ""
 
 static func last_survivor_theme(round_state, killer, candidates: Array) -> String:
@@ -66,6 +68,9 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 	volume_db = 0.0
 	if prefix.is_empty() or normalized >= PHASE_1_RADIUS:
 		set_track("")
+		return
+	if killer == "Flower":
+		set_track("res://audio/flower.mp3" if normalized <= CHASE_RADIUS or chase_left > 0 else "")
 		return
 	var layer := "phase1"
 	if normalized <= CHASE_RADIUS or chase_left > 0:
