@@ -67,6 +67,7 @@ func build_layout():
 	build_outer_grounds()
 	build_pump_yard()
 	build_estate()
+	build_light_towers()
 
 func glass(center: Vector3,size: Vector3):
 	var pane := block(center,size,"83bfc3")
@@ -361,3 +362,42 @@ func build_estate():
 			cover(Vector3(side*156,0,z),z<0)
 			cover(Vector3(side*101,0,z+4),z>0)
 			tree(Vector3(side*127,0,z-3),1.8)
+
+var tower_lights: Array[OmniLight3D] = []
+var light_refresh := 0.0
+
+func build_light_towers():
+	for side in [-1,1]:
+		for x in range(-144,145,36):
+			light_tower(Vector3(x+5,0,side*103), "ffdb9a")
+		for z in range(-72,73,36):
+			light_tower(Vector3(side*135,0,z+5), "a3edff")
+			light_tower(Vector3(side*78,0,z-4), "ffdb9a")
+		for x in [-38,0,38]:
+			light_tower(Vector3(x+4,0,side*46), "a3edff")
+		light_tower(Vector3(side*21,0,side*10), "ffdb9a")
+
+func light_tower(at: Vector3, tint: String):
+	block(at+Vector3.UP*4,Vector3(.32,8,.32),FRAME)
+	block(at+Vector3.UP*7.9,Vector3(3.6,.4,1.1),STONE,false)
+	block(at+Vector3.UP*7.66,Vector3(3.35,.15,.94),tint,false,true)
+	block(at+Vector3.UP*7.94,Vector3(.34,.54,1.14),"ff5548",false,true)
+	var light := lamp(at+Vector3.UP*7.3,tint,24.0)
+	light.light_energy = 5.0
+	light.shadow_enabled = false
+	light.visible = false
+	tower_lights.append(light)
+
+func _process(delta: float):
+	if tower_lights.is_empty():
+		return
+	light_refresh -= delta
+	if light_refresh > 0:
+		return
+	light_refresh = .25
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	# Keep distant fixtures visible without spending mobile lights on them.
+	for light in tower_lights:
+		light.visible = light.global_position.distance_squared_to(camera.global_position)<38.0*38.0

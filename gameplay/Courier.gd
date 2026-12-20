@@ -59,7 +59,7 @@ func _physics_process(delta: float):
 	if refresh <= 0 or not is_instance_valid(target) or target.health.current == 0 or (target.condition.is_invisible() and target.reveal_left<=0):
 		pick_route()
 		refresh = .28
-	if target and global_position.distance_to(target.global_position) <= 1.12:
+	if target and global_position.distance_to(target.global_position) <= 3.36:
 		var capsule := Combat.target_capsule(target)
 		if capsule and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,capsule.global_position):
 			var multiplier: int = summoner.damage_multiplier() if is_instance_valid(summoner) else 1

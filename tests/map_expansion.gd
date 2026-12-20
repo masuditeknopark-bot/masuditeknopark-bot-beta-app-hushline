@@ -9,6 +9,11 @@ func run():
 	game.enter_arena()
 	await advance(16)
 	var stage = game.stage
+	for child in stage.get_children():
+		if child is House:
+			check(child.tower_lights.size()==46,"Glass House has 46 light towers")
+			var active = child.tower_lights.filter(func(light): return light.visible).size()
+			check(active>0 and active<8,"nearby towers light the spawn without enabling distant lights")
 	var player = stage.player
 	var routes = stage.hunter.routes
 	stage.hunter_brain.set_physics_process(false)

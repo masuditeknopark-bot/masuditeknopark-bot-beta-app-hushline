@@ -157,7 +157,7 @@ func _physics_process(delta):
 func swing_progress() -> float:
 	return minf(.5,(HOLD_SECONDS-grab_left)*2) if can_throw() else super.swing_progress()
 
-const ENSTRANGLE_RANGE := 25.5
+const ENSTRANGLE_RANGE := 76.5
 const UNEARTHING_RANGE := 18.0
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
