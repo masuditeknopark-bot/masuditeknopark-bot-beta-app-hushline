@@ -5,7 +5,7 @@ signal hit(killed: bool)
 const Combat := preload("res://systems/CombatSystem.gd")
 const Visuals := preload("res://scripts/EffectVisuals.gd")
 
-const BULB_RADIUS := 20.25
+const BULB_RADIUS := 12.0
 const BULB_HEARING_RADIUS := 3.375
 const VINE_RADIUS := 36.0
 

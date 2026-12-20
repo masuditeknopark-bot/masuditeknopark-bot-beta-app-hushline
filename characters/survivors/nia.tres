@@ -4,5 +4,5 @@
 resource_name = "Nia"
 metadata/coat = "bf5734"
 metadata/walk = 3.6
-metadata/run = 6.3
+metadata/run = 9.9
 metadata/model = "res://characters/Traveler.gd"
