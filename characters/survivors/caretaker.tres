@@ -3,7 +3,7 @@
 [resource]
 resource_name = "Caretaker"
 metadata/model = "res://characters/Caretaker.gd"
-metadata/coat = "4c9386"
+metadata/coat = "00c987"
 metadata/hp = 90
 metadata/stamina = 130.0
 metadata/walk = 3.6

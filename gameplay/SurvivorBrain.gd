@@ -147,6 +147,8 @@ func consider_juke(actor, distance: float):
 		break
 
 func choose_skill(actor, kit: int, distance: float) -> int:
+	if actor.ability.has_method("support_action"):
+		return actor.ability.support_action(actor,threat)
 	var cd = actor.ability.timers
 	match kit:
 		NOOB:

@@ -4,11 +4,23 @@ const Medicated := preload("res://gameplay/Medicated.gd")
 const Effects := preload("res://scripts/SurvivorEffects.gd")
 const Combat := preload("res://systems/CombatSystem.gd")
 
+# Separate ranges keep replica interpolation within a single action.
+var released := -1
+
 func attack_pose() -> float:
-	return 1.0-swing_left/SWING_DURATION
+	if casting == 0 or casting == 2:
+		var duration: float = get_parent().profile.get_meta("windups")[casting]
+		return (4.0 if casting == 0 else 8.0) + (1.0-windup_left/duration)*.7
+	if swing_left > 0:
+		return (4.7 if released == 0 else 8.7) + .3*(1.0-swing_left/SWING_DURATION)
+	if monitor_left > 0 and not get_parent().condition.is_stunned():
+		return 6.0 + 1.0-monitor_left/get_parent().profile.get_meta("monitor_duration")
+	return 1.0
 
 func perform(actor, slot: int, forward: Vector3):
-	var data: Resource = actor.profile
+	var data: Resource = data_for(actor)
+	released = slot
+	swing_left = 0
 	match slot:
 		0:
 			swing_left = SWING_DURATION

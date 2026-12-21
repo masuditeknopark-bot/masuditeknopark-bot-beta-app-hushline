@@ -11,16 +11,16 @@ func step(actor, delta: float):
 func perform(actor, slot: int, forward: Vector3):
 	match slot:
 		0:
-			trick_left = actor.profile.get_meta("decoy_duration")
+			trick_left = data_for(actor).get_meta("decoy_duration")
 			for side in [-1,1]:
 				var copy := Clone.new()
-				copy.profile = actor.profile
+				copy.profile = data_for(actor)
 				copy.heading = forward.rotated(Vector3.UP,side*.82)
 				copy.position = actor.position
 				actor.get_parent().add_child(copy)
 		1:
-			actor.condition.invisible_left = actor.profile.get_meta("ghost_duration")
+			actor.condition.invisible_left = data_for(actor).get_meta("ghost_duration")
 		2:
-			boost_left = actor.profile.get_meta("cola_duration")
+			boost_left = data_for(actor).get_meta("cola_duration")
 		3:
 			hearing = not hearing

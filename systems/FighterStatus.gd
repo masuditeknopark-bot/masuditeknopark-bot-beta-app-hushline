@@ -14,6 +14,7 @@ var invisible_left := 0.0
 var slow_left := 0.0
 var slow_factor := .55
 var stun_left := 0.0
+var flash_left := 0.0
 var blind_left := 0.0
 var haste_left := 0.0
 var pending_slow := 0.0
@@ -35,6 +36,7 @@ func _physics_process(delta: float):
 			stun_left = 0.0
 			stun_immunity_left = STUN_IMMUNITY_SECONDS
 	blind_left = maxf(0.0,blind_left-delta)
+	flash_left = maxf(0.0,flash_left-delta)
 	haste_left = maxf(0.0,haste_left-delta)
 	if not is_stunned() and pending_slow > 0:
 		slow_for(pending_slow,pending_factor)

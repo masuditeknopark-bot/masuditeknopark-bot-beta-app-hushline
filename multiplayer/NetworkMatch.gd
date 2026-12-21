@@ -48,6 +48,7 @@ const Terror := preload("res://audio/TerrorMusic.gd")
 var terror := Terror.new()
 var remote_threat := INF
 var remote_chase := false
+var spirit_offset := Vector3.ZERO
 var remote_music_killer := ""
 var remote_lms := ""
 
@@ -220,7 +221,7 @@ func _process(_delta: float):
 		if not replicas.has(local_peer):
 			return
 		var avatar = replicas[local_peer]
-		camera_anchor.position = avatar.position
+		camera_anchor.position = avatar.position+spirit_offset
 		pivot.position.y = 1.56*avatar.model.scale.y*float(avatar.profile.get_meta("visual_height",1.9))/1.9
 		pivot.get_child(0).position.x = move_toward(pivot.get_child(0).position.x,.65 if hud.shiftlock else 0.0,_delta*6.0)
 
@@ -384,7 +385,7 @@ func snapshot_for(id: int) -> Array:
 		own.stamina.maximum,own.active_labels() if own.has_method("active_labels") else PackedStringArray(),objectives.caption(),
 		round_state.banner(killer.profile.resource_name),night,distance,Terror.chase_started(music_target,killer,distance),
 		Terror.killer_name(killer) if not round_state.ended else "",
-		Terror.last_survivor_theme(round_state,killer,fighters.values()),own.condition.darkness_left,has_red_sky()]
+		Terror.last_survivor_theme(round_state,killer,fighters.values()),own.condition.darkness_left,has_red_sky(),own.condition.flash_left,own.ability.spirit.position-own.position if own.ability and own.ability.get("spirit")!=null else Vector3.ZERO]
 
 func has_red_sky() -> bool:
 	if not authoritative:
@@ -396,6 +397,7 @@ func apply_snapshot(state: Array, effect_rows: Array):
 	if not view_active or state[16] <= last_tick:
 		return
 	last_tick = state[16]
+	spirit_offset = state[29] if state.size()>29 else Vector3.ZERO
 	if state.size()>27:
 		rochas_red_sky = state[27]
 	if state.size()>23:
@@ -431,7 +433,7 @@ func apply_snapshot(state: Array, effect_rows: Array):
 		hud.configure_killer(state[18])
 	var labels: PackedStringArray = hud.killer_labels if local_peer == killer_peer else hud.survivor_labels
 	var slot: int = state[13]
-	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15],state[26] if state.size()>26 else 0.0)
+	stats.show_effects(state[12],labels[slot] if slot>=0 and slot<labels.size() else "",state[14],state[15],state[26] if state.size()>26 else 0.0,state[28] if state.size()>28 else 0.0)
 	if local_peer == killer_peer:
 		stats.show_remaining_targets(survivors_left)
 		hud.show_cooldowns(state[4])
@@ -459,7 +461,10 @@ func apply_effects(rows: Array):
 				var bars := preload("res://UI/FighterBars.gd").new()
 				bars.name = "FighterBars"
 				effect.add_child(bars)
-			elif row[1] in ["elixir","medicated","slice","shot"]:
+			elif row[1] in ["lantern","violet_lantern","lighttorch","spirit"]:
+				effect = preload("res://characters/Deivy.gd").prop(row[1])
+				add_child(effect)
+			elif row[1] in ["elixir","medicated","slice","shot","shockwave"]:
 				effect = load("res://scripts/SurvivorEffects.gd").build(row[1])
 				add_child(effect)
 			elif String(row[1]).begins_with("rochas_"):

@@ -9,6 +9,10 @@ static func marked(viewer, actors: Array, mutual_reveal := false) -> Dictionary:
 	var killer: bool = viewer.profile.has_meta("controller")
 	var monitor: bool = not killer and viewer.ability.monitor_left > 0
 	var listen: bool = not killer and viewer.ability.hearing
+	if not killer and viewer.ability.has_method("tagged_allies"):
+		for ally in viewer.ability.tagged_allies():
+			if ally in actors:
+				result[ally] = true
 	if not mutual_reveal and not killer and not monitor and not listen:
 		return result
 	var nearest
@@ -58,7 +62,7 @@ static func show_local(actor, stats):
 	var slow: bool = skill.windup_left>0 or actor.condition.slow_left > 0 or (actor.ability != null and actor.ability.hearing)
 	stats.show_status(slow,actor.condition.is_invisible(),actor.health.burn_ticks>0,actor.condition.is_stunned())
 	stats.show_stamina(actor.stamina.current,actor.ability!=null and actor.ability.boost_left>0,actor.stamina.maximum)
-	stats.show_effects(actor.condition.blind_left,label,skill.windup_left,status(actor),actor.condition.darkness_left)
+	stats.show_effects(actor.condition.blind_left,label,skill.windup_left,status(actor),actor.condition.darkness_left,actor.condition.flash_left)
 
 # Compatibility rendering ignores GeometryInstance3D.transparency. Change
 # the actor's own materials once per transition, retaining the shared colors.

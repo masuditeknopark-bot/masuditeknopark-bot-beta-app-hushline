@@ -21,7 +21,7 @@ func step(actor, delta: float):
 	if actor.condition.is_stunned() or actor.health.current <= 0:
 		stab_distance_left = 0.0
 		return
-	var distance := minf(stab_distance_left,float(actor.profile.get_meta("run"))*6.0*delta)
+	var distance := minf(stab_distance_left,float(data_for(actor).get_meta("run"))*6.0*delta)
 	var origin: Vector3 = actor.global_position
 	var collision = actor.move_and_collide(stab_direction*distance)
 	stab_moved = true
@@ -29,12 +29,12 @@ func step(actor, delta: float):
 	var hits := Combat.line_targets(actor,origin,actor.global_position+stab_direction*.15,.35,"killer_target")
 	if not hits.is_empty():
 		var killer = hits[0]
-		if killer.condition.stun(float(actor.profile.get_meta("stab_stun"))+stab_bonus):
-			killer.condition.slow_after_stun(actor.profile.get_meta("stab_slow"),.1)
+		if killer.condition.stun(float(data_for(actor).get_meta("stab_stun"))+stab_bonus):
+			killer.condition.slow_after_stun(data_for(actor).get_meta("stab_slow"),.1)
 		stab_distance_left = 0.0
 	elif collision or stab_distance_left <= .00001:
 		stab_distance_left = 0.0
-		actor.condition.slow_for(actor.profile.get_meta("miss_slow"),.5)
+		actor.condition.slow_for(data_for(actor).get_meta("miss_slow"),.5)
 
 func attack_pose() -> float:
 	# Soldier has separate animation bands for aiming and praying.
@@ -48,7 +48,7 @@ func attack_pose() -> float:
 func perform(actor, slot: int, forward: Vector3):
 	swing_left = SWING_DURATION
 	swing_slot = slot
-	var data: Resource = actor.profile
+	var data: Resource = data_for(actor)
 	var bonus := 1.0 if ice_left > .00001 else 0.0
 	match slot:
 		0:
@@ -73,12 +73,12 @@ func shot(actor, forward: Vector3, bonus: float):
 	for killer in actor.get_tree().get_nodes_in_group("killer_target"):
 		reach = maxf(reach,origin.distance_to(killer.global_position)+1.0)
 	var end := origin + forward*reach
-	var hits := Combat.line_targets(actor,origin,end,actor.profile.get_meta("shot_radius"),"killer_target")
+	var hits := Combat.line_targets(actor,origin,end,data_for(actor).get_meta("shot_radius"),"killer_target")
 	if not hits.is_empty():
 		var target := hits[0]
 		end = target.global_position
 		var distance := origin.distance_to(end)
-		var tiers: PackedFloat32Array = actor.profile.get_meta("shot_stun")
+		var tiers: PackedFloat32Array = data_for(actor).get_meta("shot_stun")
 		var tier := 0 if distance <= 5.0 else (1 if distance <= 10.0 else 2)
 		target.condition.stun(tiers[tier]+bonus)
 	var start := origin + Vector3.UP*.85
@@ -95,7 +95,7 @@ func shot(actor, forward: Vector3, bonus: float):
 		tracer.scale.z = start.distance_to(end)
 
 func apply_prayer(actor, result: String):
-	var duration: float = actor.profile.get_meta("pray_duration")
+	var duration: float = data_for(actor).get_meta("pray_duration")
 	status_text = result
 	status_left = duration
 	match result:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "Deivy"
+metadata/model = "res://characters/Deivy.gd"
+metadata/coat = "682038"
+metadata/hp = 90
+metadata/stamina = 110.0
+metadata/walk = 3.6
+metadata/run = 9.9
+metadata/ability = "res://systems/DeivyAbilities.gd"
+metadata/survivor_labels = PackedStringArray("LANTERN", "LIGHTTORCH", "CLONED", "SPIRITED")
+metadata/cooldowns = PackedFloat32Array(20,20,0,30)
+metadata/windups = PackedFloat32Array(0,1,0,0)
+metadata/lantern_duration = 10.0
+metadata/lantern_boost = 0.2
+metadata/torch_boost = 0.5
+metadata/torch_duration = 5.0
+metadata/cola_speed = 2.0
+metadata/hearing_radius = 20.0

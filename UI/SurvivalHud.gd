@@ -10,6 +10,7 @@ var condition_label := Label.new()
 var effects_label := Label.new()
 var meter := ProgressBar.new()
 var energy := ProgressBar.new()
+var flash := ColorRect.new()
 var blindness := ColorRect.new()
 
 func _ready():
@@ -17,6 +18,10 @@ func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Same canvas as Touch. Keep ability buttons legible during blindness.
 	add_child(blindness)
+	add_child(flash)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.hide()
 	blindness.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	blindness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	blindness.z_index = -1
@@ -100,7 +105,9 @@ func show_stamina(points: float, boosted: bool, maximum := 100.0):
 	energy.value = maximum if boosted else points
 	energy.modulate = Color("baff99") if boosted else Color.WHITE
 
-func show_effects(blind_left: float, casting_label: String, windup_left: float, status_text: String, darkness_left := 0.0):
+func show_effects(blind_left: float, casting_label: String, windup_left: float, status_text: String, darkness_left := 0.0, flash_left := 0.0):
+	flash.visible = flash_left > 0
+	flash.color = Color(1,1,1,.85*smoothstep(0,.55,flash_left))
 	blindness.visible = blind_left > .00001 or darkness_left > .00001
 	blindness.modulate.a = maxf(clampf(blind_left*5.0,0.0,1.0),.42*clampf(darkness_left*5.0,0.0,1.0))
 	var marks := PackedStringArray()

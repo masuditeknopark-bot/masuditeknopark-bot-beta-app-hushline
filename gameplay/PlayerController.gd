@@ -116,6 +116,11 @@ func _physics_process(delta):
 		if translucent != condition.is_invisible():
 			translucent = condition.is_invisible()
 			View.ghost(meshes,translucent)
+	if ability and ability.get("spirit")!=null:
+		ability.fly(self,dir,fast,low,delta)
+		dir = Vector3.ZERO
+		low = false
+		fast = false
 	var boosted: bool = ability != null and ability.boost_left > .00001
 	fast = stamina.step(delta,fast and not low and not stunned and axis.length_squared()>.01,boosted)
 	var speed: float = profile.get_meta("run" if fast else "walk")
@@ -124,7 +129,8 @@ func _physics_process(delta):
 	avatar.scale.y = move_toward(avatar.scale.y,.64 if low else 1.0,delta*3)
 	capsule.height = avatar.scale.y*1.9
 	collider.position.y = capsule.height*.5
-	pivot.position.y = avatar.scale.y*1.56*view_factor
+	if not ability or ability.get("spirit")==null:
+		pivot.position.y = avatar.scale.y*1.56*view_factor
 	if reveal_left > 0:
 		reveal_left = maxf(0,reveal_left-delta)
 		if reveal_left <= .00001:

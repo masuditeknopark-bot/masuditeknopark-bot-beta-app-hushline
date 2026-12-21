@@ -16,11 +16,7 @@ static func build(kind: StringName) -> Node3D:
 	var model := Pieces.new()
 	match kind:
 		&"elixir":
-			model.block(Vector3.ZERO,Vector3(.24,.28,.24),"48d6b4",false,true)
-			model.block(Vector3(0,.17,0),Vector3(.13,.11,.13),"ffbe80",false,true)
-			for side in [-1,1]:
-				for size in [Vector3(.16,.045,.01),Vector3(.045,.16,.01)]:
-					model.block(Vector3(0,0,.121*side),size,"f1fff4",false,true)
+			health_bottle(model)
 		&"medicated":
 			var dome := SphereMesh.new()
 			dome.is_hemisphere = true
@@ -36,6 +32,12 @@ static func build(kind: StringName) -> Node3D:
 				for size in [Vector3(.12,.034,.012),Vector3(.034,.12,.012)]:
 					var stroke := model.block(point,size,"b3fff0",false,true)
 					stroke.rotation.y = angle
+		&"shockwave":
+			for side in [-1,1]:
+				model.block(Vector3(side*.5,.05,0),Vector3(.012,.04,1),"9beaff",false,true)
+				model.block(Vector3(0,.05,side*.5),Vector3(1,.04,.012),"9beaff",false,true)
+			ring(model,Color("ccfaff"))
+			model.get_child(-1).scale = Vector3(.5,1,.5)
 		&"slice":
 			ring(model,Color("ff9957"))
 			for i in 8:
@@ -68,3 +70,44 @@ static func add_luminous_mesh(model: Node3D, mesh: Mesh, tint: Color) -> MeshIns
 	part.material_override = material
 	model.add_child(part)
 	return part
+
+static func health_bottle(model: Pieces):
+	for row in [[0,.34,.108,.108,"15473c"],[.19,.04,.108,.042,"15473c"],
+			[.268,.116,.042,.042,"15473c"],[.318,.03,.05,.05,"236352"],
+			[.35,.04,.04,.04,"362a26"]]:
+		var part := model.block(Vector3(0,row[0],0),Vector3.ONE,row[4],false)
+		var cylinder := CylinderMesh.new()
+		cylinder.radial_segments = 16
+		cylinder.height = row[1]
+		cylinder.bottom_radius = row[2]
+		cylinder.top_radius = row[3]
+		part.mesh = cylinder
+	for side in [-1,1]:
+		model.block(Vector3(0,0,side*.109),Vector3(.155,.247,.01),"fffdf2",false)
+		var heart := MeshInstance3D.new()
+		var fan := ImmediateMesh.new()
+		var green := StandardMaterial3D.new()
+		green.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		green.cull_mode = BaseMaterial3D.CULL_DISABLED
+		green.albedo_color = Color("1cdc46")
+		fan.surface_begin(Mesh.PRIMITIVE_TRIANGLES,green)
+		for i in 32:
+			fan.surface_add_vertex(Vector3.ZERO)
+			for j in [i,i+1]:
+				var a: float = TAU*j/32
+				var y := 13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)
+				fan.surface_add_vertex(Vector3(16*sin(a)*sin(a)*sin(a),y,0)*.004)
+		fan.surface_end()
+		heart.mesh = fan
+		heart.position = Vector3(0,.035,side*.117)
+		model.add_child(heart)
+		var caption := Label3D.new()
+		caption.outline_size = 0
+		caption.pixel_size = .00135
+		caption.position.z = side*.117
+		caption.rotation.y = PI if side<0 else 0
+		model.add_child(caption)
+		caption.text = "HEALTH"
+		caption.modulate = Color("12523e")
+		caption.font_size = 26
+		caption.position.y = -.078

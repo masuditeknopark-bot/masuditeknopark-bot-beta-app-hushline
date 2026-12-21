@@ -3,6 +3,16 @@ extends Node
 # Shared authority-side timing for local, remote and AI survivors.
 # Double precision avoids extending a long cooldown by one physics tick.
 var timers := PackedFloat64Array()
+var last_slot := -1
+var source_profile: Resource
+
+func data_for(actor) -> Resource:
+	return source_profile if source_profile else actor.profile
+
+func accelerate(seconds: float):
+	for i in timers.size():
+		timers[i] = maxf(0,timers[i]-seconds)
+
 var casting := -1
 var windup_left := 0.0
 var boost_left := 0.0
@@ -53,6 +63,7 @@ func step(actor, delta: float):
 
 func release(actor):
 	var slot := casting
+	last_slot = slot
 	casting = -1
 	windup_left = 0
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,actor.pivot.rotation.y)

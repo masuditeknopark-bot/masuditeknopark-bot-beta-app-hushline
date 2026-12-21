@@ -9,9 +9,11 @@ const PROFILES: Array[Resource] = [
 	preload("res://characters/killers/azure.tres"),
 	preload("res://characters/killers/rochas.tres"),
 	preload("res://characters/killers/flower.tres"),
+	preload("res://characters/survivors/007n7.tres"),
+	preload("res://characters/survivors/deivy.tres"),
 ]
 
-const SURVIVORS := [0,3,4]
+const SURVIVORS := [0,3,4,8,9]
 const KILLERS := [1,2,5,6,7]
 
 static func is_killer(index: int) -> bool:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "007n7"
+metadata/model = "res://characters/Operator.gd"
+metadata/coat = "304393"
+metadata/hp = 115
+metadata/stamina = 90.0
+metadata/walk = 3.6
+metadata/run = 9.9
+metadata/visual_height = 2.17
+metadata/ability = "res://systems/TagAbilities.gd"
+metadata/survivor_labels = PackedStringArray("/TAG", "/TP", "/SHOCKWAVE", "/HEAL")
+metadata/cooldowns = PackedFloat32Array(0,20,20,25)
+metadata/windups = PackedFloat32Array(0,0.1,0.1,0)
+metadata/tag_limit = 4
+metadata/tag_width = 4.0
+metadata/shock_width = 5.0
+metadata/heal_ticks = 5
+metadata/heal_amount = 2
