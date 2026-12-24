@@ -49,13 +49,16 @@ static func build(kind: StringName) -> Node3D:
 			model.block(Vector3.ZERO,Vector3(.028,.028,1),"ffeab7",false,true)
 	return model
 
+static var shared_ring: TorusMesh
+
 static func ring(model: Node3D, tint: Color):
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = .98
-	mesh.outer_radius = 1
-	mesh.rings = 40
-	mesh.ring_segments = 5
-	add_luminous_mesh(model,mesh,tint).position.y = .012
+	if not shared_ring:
+		shared_ring = TorusMesh.new()
+		shared_ring.inner_radius = .98
+		shared_ring.outer_radius = 1
+		shared_ring.rings = 40
+		shared_ring.ring_segments = 5
+	add_luminous_mesh(model,shared_ring,tint).position.y = .012
 
 static func add_luminous_mesh(model: Node3D, mesh: Mesh, tint: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()

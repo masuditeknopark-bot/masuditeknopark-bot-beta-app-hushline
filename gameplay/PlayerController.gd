@@ -16,6 +16,7 @@ var show_reveals := true
 var outline := ShaderMaterial.new()
 var meshes: Array[Node]
 
+var pose_elapsed := 0.0
 var view_factor := 1.0
 var profile := preload("res://characters/survivors/dummy.tres")
 var ability
@@ -159,8 +160,17 @@ func _physics_process(delta):
 		avatar.rotation.y = pivot.rotation.y+PI
 	elif motion.length_squared() > .01:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(motion.x,motion.z),minf(delta*15,1))
-	avatar.animate(Vector2(velocity.x,velocity.z).length(),delta)
-	avatar.animate_stun(condition.stun_left > 0,delta)
+	pose_elapsed += delta
+	if not local_input and not stunned and pose == 1.0:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			var distance_sq := camera.global_position.distance_squared_to(global_position)
+			var interval := .1 if distance_sq > 6400 else (.05 if distance_sq > 1600 else 0.0)
+			if pose_elapsed < interval:
+				return
+	avatar.animate(Vector2(velocity.x,velocity.z).length(),pose_elapsed)
+	avatar.animate_stun(condition.stun_left > 0,pose_elapsed)
+	pose_elapsed = 0.0
 	if ability and avatar.has_method("pose_attack"):
 		avatar.pose_attack(pose)
 

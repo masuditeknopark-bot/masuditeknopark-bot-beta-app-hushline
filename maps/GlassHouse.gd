@@ -41,6 +41,7 @@ func _ready():
 	glazing.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	var extent := footprint()
 	var ground := block(Vector3(0,-.15,0),Vector3(extent.x,.3,extent.y),"345247")
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var surface := ShaderMaterial.new()
 	surface.shader = preload("res://assets/ground_studs.gdshader")
 	surface.set_shader_parameter("ground_tint",(ground.material_override as StandardMaterial3D).albedo_color)
@@ -58,6 +59,7 @@ func _ready():
 		signboard(point+Vector3.UP*1.45,"RELAI")
 		lamp(point+Vector3.UP*1.1,"6ae5ff",4.5)
 	if DisplayServer.get_name() != "headless":
+		preload("res://maps/GroundLighting.gd").bake(self,ground,extent)
 		preload("res://maps/StaticBatches.gd").build(self)
 
 func build_layout():

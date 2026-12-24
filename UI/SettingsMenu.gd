@@ -49,7 +49,7 @@ func _ready():
 	choice(2,["High render","Render tinggi","高解像度描画"],"high_render",["Auto","OFF","ON"],[-1,0,1])
 	choice(2,["Graphics workload","Beban grafis","描画負荷"],"processing",["Auto","GPU","CPU Lite"],[0,1,2])
 	choice(2,["Higher shadows","Bayangan tinggi","高品質シャドウ"],"higher_shadows",["Auto","OFF","ON"],[-1,0,1])
-	choice(2,["Show FPS","Tampilkan FPS","FPS を表示"],"fps_show",["OFF","ON"],[false,true])
+	choice(2,["Performance Monitor","Monitor Performa","パフォーマンス表示"],"fps_show",["OFF","ON"],[false,true])
 	choice(2,["FPS limit","Batas FPS","FPS 上限"],"fps_limit",["Auto","30","45","60","90","120","∞"],[0,30,45,60,90,120,-1])
 	choice(3,["Touch layout","Layout sentuh","タッチ配置"],"layout",["L joystick","R joystick"],[0,1])
 	choice(3,["Button size","Ukuran tombol","ボタンサイズ"],"button_size",["80%","100%","110%"],[.8,1.0,1.1])

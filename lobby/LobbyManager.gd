@@ -25,6 +25,9 @@ var fps_refresh := 0.0
 var quality_level := -1
 var render_far := 60.0
 var environment := Environment.new()
+var sky_material: ShaderMaterial
+var sky_state := -1
+var frame_ms := 0.0
 var play := Button.new()
 var active := false
 var role := Button.new()
@@ -75,7 +78,8 @@ func _ready():
 	add_child(hud_layer)
 	hud_layer.add_child(fps_readout)
 	fps_readout.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	fps_readout.offset_left = -130
+	fps_readout.offset_left = -310
+	fps_readout.add_theme_font_size_override("font_size",15)
 	fps_readout.offset_right = -20
 	fps_readout.offset_top = 16
 	fps_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -228,24 +232,31 @@ func apply_settings():
 	var limit := int(Prefs.value("fps_limit"))
 	Engine.max_fps = 30 if potato else ((30 if lite else 60) if limit==0 else maxi(limit,0))
 	var high_render := int(Prefs.value("high_render"))
+	var enhanced := not potato and (high_render == 1 or (high_render == -1 and ultra))
 	var shadows := int(Prefs.value("higher_shadows"))
 	var high_shadows := ultra if shadows < 0 else shadows == 1
 	var processing := int(Prefs.value("processing"))
 	var cpu_lite := potato or processing == 2
-	sun.shadow_enabled = not potato and (not lite if shadows<0 else shadows==1)
+	sun.shadow_enabled = not potato and ((not lite or enhanced) if shadows<0 else shadows==1)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high_shadows and not cpu_lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 38.0 if cpu_lite else (85.0 if high_shadows else 50.0)
 	var viewport := get_viewport()
 	var base_scale := (1.0 if not lite or processing==1 else .75) if high_render<0 else (1.0 if high_render==1 else .75)
 	var resolution := int(Prefs.value("resolution_percent"))
 	viewport.scaling_3d_scale = .1 if potato else (clampf(resolution*.01,.1,1.0) if resolution>0 else base_scale)
+	viewport.use_occlusion_culling = not potato and OS.get_processor_count() >= 4
+	RenderingServer.directional_shadow_atlas_set_size(2048 if sun.shadow_enabled and (enhanced or high_shadows) else 1024,true)
 	viewport.mesh_lod_threshold = 5.0 if potato else (3.0 if cpu_lite else 1.0)
 	viewport.positional_shadow_atlas_size = 2048 if high_shadows and not cpu_lite else 0
-	viewport.set_meta("ultra_graphics",high_shadows and not cpu_lite)
-	environment.glow_enabled = ultra and not potato
+	viewport.set_meta("ultra_graphics",ultra and high_shadows and not cpu_lite)
+	environment.glow_enabled = enhanced or (ultra and not potato)
 	environment.fog_enabled = not potato
-	environment.glow_intensity = .85
-	environment.glow_bloom = .12
+	environment.glow_intensity = 1.25
+	environment.glow_bloom = .26
+	environment.glow_strength = 1.12
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	configure_sky(enhanced)
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if enhanced and not ultra else Environment.REFLECTION_SOURCE_BG
 	var names := [Prefs.phrase("Low","Hemat","低"),Prefs.phrase("High","Tinggi","高"),"Ultra"]
 	var rate := "%d FPS" % Engine.max_fps if Engine.max_fps>0 else "∞ FPS"
 	quality.text = "%s   /   %s   •   %s" % [Prefs.phrase("Graphics","Grafis","グラフィック"),Prefs.phrase("Potato","Kentang","軽量") if potato else names[quality_level],rate]
@@ -262,6 +273,24 @@ func apply_settings():
 	skin_picker.set_item_text(2,Prefs.phrase("Dusk Skin","Skin Senja","夕暮れのスキン"))
 	fps_readout.visible = not potato and bool(Prefs.value("fps_show"))
 	update_play_button()
+
+func configure_sky(enabled: bool):
+	environment.background_mode = Environment.BG_SKY if enabled else Environment.BG_COLOR
+	environment.fog_sky_affect = .48 if enabled else 1.0
+	if not enabled:
+		environment.sky = null
+		sky_material = null
+		return
+	if environment.sky:
+		return
+	sky_state = -1
+	sky_material = ShaderMaterial.new()
+	sky_material.shader = preload("res://assets/high_sky.gdshader")
+	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_512
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	sky.sky_material = sky_material
+	environment.sky = sky
 
 func apply_camera_distance():
 	var camera := get_viewport().get_camera_3d()
@@ -412,13 +441,23 @@ func show_lobby():
 func _process(delta: float):
 	apply_camera_distance()
 	if fps_readout.visible:
+		frame_ms = lerpf(frame_ms,delta*1000.0,.15)
 		fps_refresh -= delta
 		if fps_refresh <= 0.0:
-			fps_readout.text = "%d FPS" % Engine.get_frames_per_second()
+			var vp := get_viewport()
+			var calls := vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			var objects := vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)
+			fps_readout.text = "%d FPS   %.1f ms   RAM %.0f MiB\n%d draws   %d objects" % [
+				Engine.get_frames_per_second(),frame_ms,OS.get_static_memory_usage()/1048576.0,calls,objects]
 			fps_refresh = .25
 	var arena = network.stage if is_instance_valid(network.stage) else stage
 	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
 	var red: bool = is_instance_valid(arena) and arena.has_method("has_red_sky") and arena.has_red_sky()
+	var state := 2 if red else (1 if is_night else 0)
+	if sky_material and sky_state != state:
+		sky_state = state
+		sky_material.set_shader_parameter("horizon", [Color("58829a"),Color("1a293e"),Color("902030")][state])
+		sky_material.set_shader_parameter("zenith", [Color("08122b"),Color("020419"),Color("52081b")][state])
 	environment.background_color = environment.background_color.lerp(Color("74202f") if red else Color("142232"),minf(delta*5.0,1.0))
 	environment.fog_light_color = environment.fog_light_color.lerp(Color("662334") if red else Color("253c49"),minf(delta*5.0,1.0))
 	sun.light_energy = move_toward(sun.light_energy,.16 if is_night else .72,delta*.2)
