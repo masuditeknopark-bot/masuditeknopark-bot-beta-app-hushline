@@ -6,8 +6,6 @@ const CELL := 32.0
 static func build(arena: Node3D):
 	var groups := {}
 	var distant_crowns := {}
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE
 	var solid := StandardMaterial3D.new()
 	solid.vertex_color_use_as_albedo = true
 	solid.vertex_color_is_srgb = true
@@ -53,31 +51,36 @@ static func build(arena: Node3D):
 		var pieces: Array = groups[key]
 		if pieces.size()<2:
 			continue
-		var batch := preload("res://maps/VisualChunk.gd").new()
-		batch.source = box if key.y<2 else pieces[0].mesh
-		if batch.source is CylinderMesh:
-			if not distant_crowns.has(key.y):
-				var crown := batch.source.duplicate() as CylinderMesh
-				crown.radial_segments = 5
-				crown.cap_top = false
-				distant_crowns[key.y] = crown
-			batch.distant = distant_crowns[key.y]
-		batch.position = Vector3(key.x+.5,0,key.z+.5)*CELL
-		batch.material_override = glow if key.y==1 else solid
-		if key.y == -1:
-			batch.material_override = pieces[0].material_override
-		elif key.y == -2:
-			batch.material_override = emissive
+		var center := Vector3(key.x+.5,0,key.z+.5)*CELL
+		var batch: GeometryInstance3D
+		if key.y >= 2 or key.y == -1:
+			# Foliage and glass share one material, so no instance tint is needed.
+			var chunk := preload("res://maps/VisualChunk.gd").new()
+			chunk.source = pieces[0].mesh if key.y >= 2 else BoxMesh.new()
+			chunk.material_override = pieces[0].material_override
+			if key.y >= 2:
+				if not distant_crowns.has(key.y):
+					var crown := chunk.source.duplicate() as CylinderMesh
+					crown.radial_segments = 5
+					crown.cap_top = false
+					distant_crowns[key.y] = crown
+				chunk.distant = distant_crowns[key.y]
+			for piece in pieces:
+				var local: Transform3D = piece.transform
+				local.origin -= center
+				if piece.mesh is BoxMesh:
+					local.basis = local.basis.scaled_local(piece.mesh.size)
+				chunk.transforms.append(local)
+			batch = chunk
+		else:
+			var merged := MeshInstance3D.new()
+			merged.mesh = merge_boxes(pieces,center)
+			merged.material_override = glow if key.y == 1 else (emissive if key.y == -2 else solid)
+			batch = merged
+		batch.position = center
 		if key.y == 1 or key.y < 0:
 			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in pieces.size():
-			var piece: MeshInstance3D = pieces[i]
-			var local := piece.transform
-			local.origin -= batch.position
-			if piece.mesh is BoxMesh:
-				local.basis = local.basis.scaled_local(piece.mesh.size)
-			batch.transforms.append(local)
-			batch.colors.append(piece.material_override.albedo_color)
+		for piece in pieces:
 			# Physics and navigation still use the original StaticBody3D children.
 			piece.hide()
 			piece.mesh = null
@@ -85,3 +88,33 @@ static func build(arena: Node3D):
 			if piece.get_child_count() == 0:
 				piece.queue_free()
 		arena.add_child(batch)
+
+# Store each box tint in the vertex buffer instead of a MultiMesh color attribute.
+static func merge_boxes(pieces: Array, center: Vector3) -> ArrayMesh:
+	var unit := BoxMesh.new().get_mesh_arrays()
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for piece in pieces:
+		var offset := vertices.size()
+		var local: Transform3D = piece.transform
+		local.origin -= center
+		local.basis = local.basis.scaled_local(piece.mesh.size)
+		var normal_basis := local.basis.inverse().transposed()
+		var tint: Color = piece.material_override.albedo_color
+		for i in unit[Mesh.ARRAY_VERTEX].size():
+			vertices.append(local * unit[Mesh.ARRAY_VERTEX][i])
+			normals.append((normal_basis * unit[Mesh.ARRAY_NORMAL][i]).normalized())
+			colors.append(tint)
+		for index in unit[Mesh.ARRAY_INDEX]:
+			indices.append(offset + index)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh

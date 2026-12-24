@@ -5,7 +5,6 @@ extends MultiMeshInstance3D
 var source: Mesh
 var distant: Mesh
 var transforms: Array[Transform3D] = []
-var colors := PackedColorArray()
 var next_check := 0.0
 
 func _ready():
@@ -33,10 +32,8 @@ func refresh():
 	if distance > reach*reach: return
 	var data := MultiMesh.new()
 	data.transform_format = MultiMesh.TRANSFORM_3D
-	data.use_colors = true
 	data.mesh = mesh
 	data.instance_count = transforms.size()
 	for i in transforms.size():
 		data.set_instance_transform(i,transforms[i])
-		data.set_instance_color(i,colors[i])
 	multimesh = data
