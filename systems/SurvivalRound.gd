@@ -33,6 +33,11 @@ func update_survivors(count: int, elimination := false):
 			last_survivor = true
 			lms_reveal_left = 6.7
 			time_left = LAST_SURVIVOR_SECONDS
+			if is_inside_tree():
+				for actor in get_tree().get_nodes_in_group("survivor_target"):
+					if actor.health.current > 0 and actor.profile.resource_name == "Caretaker":
+						time_left = load("res://audio/lms_caretaker.mp3").get_length()
+						break
 			clock_changed.emit(ceili(time_left))
 	elif count > 1 and elimination:
 		add_elimination_time()

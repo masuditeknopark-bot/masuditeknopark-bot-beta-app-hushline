@@ -5,6 +5,8 @@ signal practice_cleared
 
 const View := preload("res://systems/FighterView.gd")
 const Arenas := preload("res://maps/Arenas.gd")
+var custom := false
+var routes: RefCounted
 var prepared_map: Node3D
 var arena_index := 0
 var local_skin := 0
@@ -42,7 +44,7 @@ func _ready():
 	add_child(objectives)
 	var arena: Node3D = prepared_map if prepared_map else Arenas.MAPS[arena_index].new()
 	add_child(arena)
-	var routes := ArenaRoutes.new(arena)
+	routes = ArenaRoutes.new(arena)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -51,7 +53,7 @@ func _ready():
 	if killer:
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
-		for point in GlassHouse.MULTIPLAYER_SPAWNS:
+		for point in ([] if custom else GlassHouse.MULTIPLAYER_SPAWNS):
 			spawn_survivor(point,routes,player,true)
 	else:
 		player = DefaultController.new()
@@ -72,7 +74,7 @@ func _ready():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta: float):
-	if is_instance_valid(hunter):
+	if not custom and is_instance_valid(hunter):
 		objectives.step(delta,[player],round_state)
 		survival_hud.objective.text = objectives.caption()
 
@@ -94,32 +96,38 @@ func _process(_delta: float):
 			View.local_marks(player,opponents,round_state.lms_reveal_left > 0)
 
 func start_survival(routes: RefCounted):
-	var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
+	if not custom:
+		var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
+		spawn_hunter(chosen,GlassHouse.HUNTER_SPAWN)
+	player.add_to_group("survivor_target")
+	remaining_targets = 1
+	for point in ([] if custom else GlassHouse.SOLO_ALLY_SPAWNS):
+		allies.append(spawn_survivor(point,routes,hunter,false))
+	survival_hud.show_health(player.health.current,player.health.maximum)
+	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
+	player.health.depleted.connect(on_target_eliminated.bind(player))
+
+func spawn_hunter(chosen: int, point: Vector3):
 	var killer_profile: Resource = Roster.PROFILES[chosen]
 	hunter = load(killer_profile.get_meta("controller")).new()
 	hunter.profile = killer_profile
 	hunter.local_input = false
 	hunter.controls = RemoteInput.new()
-	hunter.position = GlassHouse.HUNTER_SPAWN
+	hunter.position = point
 	hunter.collision_layer = 2
 	hunter.collision_mask = 3
 	hunter.routes = routes
 	add_child(hunter)
-	player.add_to_group("survivor_target")
-	remaining_targets = 1
-	for point in GlassHouse.SOLO_ALLY_SPAWNS:
-		allies.append(spawn_survivor(point,routes,hunter,false))
 	hunter_brain = Hunter.new()
 	hunter_brain.actor = hunter
 	hunter_brain.routes = routes
 	hunter_brain.survivor = player
 	add_child(hunter_brain)
-	survival_hud.show_health(player.health.current,player.health.maximum)
-	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
-	player.health.depleted.connect(on_target_eliminated.bind(player))
 
-func spawn_survivor(point: Vector3, routes: RefCounted, threat: Node3D, show_reveals: bool) -> CharacterBody3D:
+func spawn_survivor(point: Vector3, routes: RefCounted, threat: Node3D, show_reveals: bool, role := -1) -> CharacterBody3D:
 	var survivor := TrainingSurvivor.new()
+	if role in Roster.SURVIVORS:
+		survivor.profile = Roster.PROFILES[role]
 	survivor.position = point
 	survivor.brain.routes = routes
 	survivor.brain.threat = threat
@@ -133,7 +141,8 @@ func spawn_survivor(point: Vector3, routes: RefCounted, threat: Node3D, show_rev
 
 func on_target_eliminated(survivor):
 	var death := preload("res://gameplay/SurvivorRagdoll.gd")
-	death.spawn(self,survivor.profile,survivor.avatar.global_transform)
+	if not custom or can_process():
+		death.spawn(self,survivor.profile,survivor.avatar.global_transform)
 	if survivor == player:
 		survivor.eliminate()
 		death.red_screen(get_viewport())
@@ -142,9 +151,12 @@ func on_target_eliminated(survivor):
 		player.points_earned.emit(25)
 	if killer.has_method("record_death"):
 		killer.record_death(survivor.position)
+	if custom and survivor != player:
+		allies.erase(survivor)
+		survivor.queue_free()
 	remaining_targets -= 1
 	survivor_eliminated.emit(survivor == player)
 	if killer == player:
 		survival_hud.show_remaining_targets(remaining_targets)
-		if remaining_targets == 0:
+		if not custom and remaining_targets == 0:
 			practice_cleared.emit()

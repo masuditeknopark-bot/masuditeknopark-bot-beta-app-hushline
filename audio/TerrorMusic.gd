@@ -96,5 +96,20 @@ func set_track(path: String):
 		return
 	stream = load(path)
 	if stream is AudioStreamMP3 or stream is AudioStreamOggVorbis:
-		stream.loop = true
+		stream.loop = path != "res://audio/lms_caretaker.mp3"
 		play()
+
+var captions
+
+func _process(_delta: float):
+	if current_track != "res://audio/lms_caretaker.mp3" or not playing:
+		if captions:
+			captions.hide()
+		return
+	if not captions:
+		var overlay := CanvasLayer.new()
+		overlay.layer = 3
+		add_child(overlay)
+		captions = preload("res://audio/CaretakerLyrics.gd").new()
+		overlay.add_child(captions)
+	captions.show_time(get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency())

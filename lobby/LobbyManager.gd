@@ -84,7 +84,10 @@ func _ready():
 	Prefs.apply_audio()
 	add_child(guide)
 	ability_info.pressed.connect(func(): guide.open_for(selection,profiles[selection]))
-	play.pressed.connect(enter_arena)
+	var practice := preload("res://UI/PracticeMenu.gd").new()
+	add_child(practice)
+	practice.chosen.connect(enter_arena)
+	play.pressed.connect(practice.show)
 	multiplayer_button.text = "Multiplayer"
 	multiplayer_button.pressed.connect(open_network)
 	network.name = "Network"
@@ -283,7 +286,7 @@ func update_play_button():
 	var busy := round_state != null and not round_state.ended
 	play.disabled = busy or locked
 	multiplayer_button.disabled = busy
-	play.text = Prefs.phrase("Start Survival","Mulai Bertahan Hidup","サバイバル開始") if not profiles[selection].has_meta("controller") else Prefs.phrase("Killer Practice","Latihan Killer","キラー練習")
+	play.text = "Practice"
 	if locked:
 		play.text = "%s   /   %d PP" % [Prefs.phrase("Locked","Terkunci","未購入"),Wallet.PRICES[selection]]
 
@@ -295,7 +298,7 @@ func open_network():
 	network.local_skin = skin_picker.selected
 	network.open(selection)
 
-func enter_arena():
+func enter_arena(custom := false):
 	if active or not Wallet.owns(selection) or network.room_layer.visible or network.in_room or (round_state != null and not round_state.ended):
 		return
 	active = true
@@ -319,6 +322,7 @@ func enter_arena():
 	remove_child(stage)
 	stage.queue_free()
 	var arena := preload("res://systems/MapManager.gd").new()
+	arena.custom = custom
 	arena.profile = profiles[selection]
 	arena.round_state = round_state
 	arena.arena_index = map_picker.selected
@@ -330,6 +334,19 @@ func enter_arena():
 		round_state.process_mode = Node.PROCESS_MODE_DISABLED
 	stage = arena
 	add_child(arena)
+	if custom:
+		round_state.process_mode = Node.PROCESS_MODE_DISABLED
+		if panel:
+			await panel.stage("Custom Practice",90)
+			panel.queue_free()
+		arena.process_mode = Node.PROCESS_MODE_INHERIT
+		arena.survival_hud.timer.text = "CUSTOM"
+		arena.survival_hud.banner.hide()
+		arena.survivor_eliminated.connect(func(local):
+			if local: round_state.finish())
+		var commands := preload("res://UI/PracticeCommands.gd").new()
+		arena.add_child(commands)
+		return
 	Wallet.set_active(true)
 	arena.player.points_earned.connect(Wallet.add)
 	round_state.clock_changed.connect(arena.survival_hud.show_clock)
@@ -352,6 +369,12 @@ func on_survivor_eliminated(is_local: bool):
 		round_state.update_survivors(stage.remaining_targets,true)
 
 func on_round_finished():
+	if active and stage.custom:
+		round_state.queue_free()
+		round_state = null
+		stage.process_mode = Node.PROCESS_MODE_DISABLED
+		show_lobby.call_deferred()
+		return
 	if active:
 		Wallet.set_active(false)
 		var playing_killer: bool = profiles[selection].has_meta("controller")
