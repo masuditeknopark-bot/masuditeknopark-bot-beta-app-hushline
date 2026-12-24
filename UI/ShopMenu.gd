@@ -5,65 +5,192 @@ signal purchased
 const Wallet := preload("res://systems/PlayerPoints.gd")
 const Roster := preload("res://characters/Roster.gd")
 const Prefs := preload("res://systems/GameSettings.gd")
+const INK := Color("e8edf5")
+const AMBER := Color("ffb264")
+const MINT := Color("90e6c6")
+
 var balance_label := Label.new()
-var buttons := {}
-var tabs := TabContainer.new()
+var characters := VBoxContainer.new()
+var details := VBoxContainer.new()
+var preview := SubViewport.new()
+var model: Node3D
+var character_title := Label.new()
+var skin_message := Label.new()
+var buy_button := Button.new()
+var mode_buttons: Array[Button] = []
+var team_buttons: Array[Button] = []
+var skins_open := false
+var killers_open := false
+var selected := 0
 
 func _ready():
+	add_theme_stylebox_override("panel",surface(Color("111620"),Color("45566c")))
 	var panel := VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(620,275)
+	panel.custom_minimum_size = Vector2(688,460)
+	panel.add_theme_constant_override("separation",10)
 	add_child(panel)
-	balance_label.add_theme_font_size_override("font_size",25)
-	panel.add_child(balance_label)
-	panel.add_child(tabs)
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for category in ["Killer","Survivor"]:
-		var row := HBoxContainer.new()
-		row.name = category
-		row.add_theme_constant_override("separation",12)
-		tabs.add_child(row)
-		for id in Wallet.PRICES:
-			if Roster.is_killer(id) != (category=="Killer"):
-				continue
-			var card := PanelContainer.new()
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color("231823") if category=="Killer" else Color("152528")
-			style.border_color = Color("ac526c") if category=="Killer" else Color("5a9c92")
-			style.set_border_width_all(1)
-			style.set_content_margin_all(18)
-			card.add_theme_stylebox_override("panel",style)
-			row.add_child(card)
-			var content := VBoxContainer.new()
-			content.alignment = BoxContainer.ALIGNMENT_CENTER
-			card.add_child(content)
-			var heading := Label.new()
-			heading.text = Roster.PROFILES[id].resource_name
-			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			heading.add_theme_font_size_override("font_size",23)
-			content.add_child(heading)
-			var button := Button.new()
-			button.custom_minimum_size.y = 54
-			content.add_child(button)
-			buttons[id] = button
-			button.pressed.connect(buy.bind(id))
+	var header := HBoxContainer.new()
+	panel.add_child(header)
+	mode_buttons = [
+		tab(header,"Role",INK,func(): select_mode(false)),
+		tab(header,"Skins",INK,func(): select_mode(true))
+	]
+	header.add_spacer(false)
+	balance_label.add_theme_color_override("font_color",AMBER)
+	balance_label.add_theme_font_size_override("font_size",22)
+	header.add_child(balance_label)
+	var teams := HBoxContainer.new()
+	panel.add_child(teams)
+	team_buttons = [
+		tab(teams,"Survivors",Color("ead998"),func(): select_team(false)),
+		tab(teams,"Killers",Color("ead998"),func(): select_team(true))
+	]
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation",12)
+	panel.add_child(columns)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = 170
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columns.add_child(scroll)
+	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(characters)
+	var catalog := PanelContainer.new()
+	catalog.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	catalog.add_theme_stylebox_override("panel",surface(Color("111e21"),Color("395d54")))
+	columns.add_child(catalog)
+	catalog.add_child(details)
+	character_title.add_theme_color_override("font_color",MINT)
+	character_title.add_theme_font_size_override("font_size",24)
+	details.add_child(character_title)
+	setup_preview()
+	skin_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	skin_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	skin_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	details.add_child(skin_message)
+	buy_button.custom_minimum_size.y = 46
+	buy_button.pressed.connect(buy_selected)
+	details.add_child(buy_button)
+	visibility_changed.connect(update_preview_rendering)
+	select_team(false)
+
+func surface(fill: Color, edge: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+	return style
+
+func tab(parent: Control, label: String, accent: Color, selected_action: Callable) -> Button:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = Vector2(108,38)
+	button.toggle_mode = true
+	button.add_theme_color_override("font_pressed_color",accent)
+	button.add_theme_stylebox_override("normal",surface(Color("1a202c"),Color("30384b")))
+	button.add_theme_stylebox_override("pressed",surface(Color("243447"),accent))
+	button.pressed.connect(selected_action)
+	parent.add_child(button)
+	return button
+
+func setup_preview():
+	var container := SubViewportContainer.new()
+	container.custom_minimum_size.y = 222
+	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	details.add_child(container)
+	preview.own_world_3d = true
+	container.add_child(preview)
+	var environment := WorldEnvironment.new()
+	environment.environment = Environment.new()
+	environment.environment.background_mode = Environment.BG_COLOR
+	environment.environment.background_color = Color("16272c")
+	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.environment.ambient_light_color = Color("d3e9f3")
+	environment.environment.ambient_light_energy = .55
+	preview.add_child(environment)
+	var camera := Camera3D.new()
+	preview.add_child(camera)
+	camera.position = Vector3(0,1.8,6)
+	camera.look_at(Vector3(0,1.1,0))
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 3.45
+	var light := DirectionalLight3D.new()
+	light.rotation = Vector3(-.48,-.35,0)
+	light.light_energy = .65
+	preview.add_child(light)
 
 func open():
 	refresh()
 	popup_centered()
 
-func buy(id: int):
-	Wallet.buy(id)
+func select_mode(show_skins: bool):
+	skins_open = show_skins
 	refresh()
-	purchased.emit()
+
+func select_team(show_killers: bool):
+	killers_open = show_killers
+	selected = Roster.KILLERS[0] if show_killers else Roster.SURVIVORS[0]
+	rebuild_list()
+	show_character()
+
+func rebuild_list():
+	for child in characters.get_children():
+		characters.remove_child(child)
+		child.queue_free()
+	for id in (Roster.KILLERS if killers_open else Roster.SURVIVORS):
+		var button := tab(characters,Roster.PROFILES[id].resource_name,Color("96cbff"),select_character.bind(id))
+		button.custom_minimum_size.y = 42
+		button.set_meta("character_id",id)
+
+func select_character(id: int):
+	selected = id
+	show_character()
+
+func show_character():
+	if is_instance_valid(model):
+		model.hide()
+		model.queue_free()
+	var profile := Roster.PROFILES[selected]
+	model = load(profile.get_meta("model")).new()
+	preview.add_child(model)
+	model.dress(profile)
+	model.rotation.y = -.32
+	refresh()
+
+func update_preview_rendering():
+	preview.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible and not skins_open else SubViewport.UPDATE_DISABLED
+
+func buy_selected():
+	if skins_open or Wallet.owns(selected):
+		return
+	Wallet.buy(selected)
+	refresh()
+	if Wallet.owns(selected):
+		purchased.emit()
 
 func refresh():
 	Wallet.load_wallet()
 	title = Prefs.phrase("Shop","Toko","ショップ")
 	ok_button_text = Prefs.phrase("Close","Tutup","閉じる")
-	balance_label.text = "%d Player Point" % Wallet.balance
-	for id in buttons:
-		var owned := Wallet.owns(id)
-		buttons[id].disabled = owned or Wallet.balance < Wallet.PRICES[id]
-		buttons[id].text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),Wallet.PRICES[id]]
-		buttons[id].tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buttons[id].disabled else ""
+	balance_label.text = "%d PP" % Wallet.balance
+	mode_buttons[int(skins_open)].set_pressed_no_signal(true)
+	mode_buttons[int(not skins_open)].set_pressed_no_signal(false)
+	team_buttons[int(killers_open)].set_pressed_no_signal(true)
+	team_buttons[int(not killers_open)].set_pressed_no_signal(false)
+	for button in characters.get_children():
+		button.set_pressed_no_signal(button.get_meta("character_id")==selected)
+	character_title.text = Roster.PROFILES[selected].resource_name
+	preview.get_parent().visible = not skins_open
+	skin_message.visible = skins_open
+	skin_message.text = Prefs.phrase("No skins available for this character.","Belum ada skin untuk karakter ini.","このキャラクターのスキンはまだありません。")
+	buy_button.visible = not skins_open
+	var owned := Wallet.owns(selected)
+	var price: int = Wallet.PRICES.get(selected,0)
+	buy_button.disabled = owned or Wallet.balance < price
+	buy_button.tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buy_button.disabled else ""
+	buy_button.text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),price]
+	update_preview_rendering()
