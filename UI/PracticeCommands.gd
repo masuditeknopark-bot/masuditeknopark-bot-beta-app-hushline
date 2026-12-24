@@ -15,11 +15,15 @@ var toggle: Button
 var cooldown: Button
 var protection: Button
 var launcher: Button
+var time_button: Button
+var time_frozen := true
+var prior_time := 0.0
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	arena = get_parent()
 	killer_player = arena.profile.has_meta("controller")
+	arena.round_state.clock_changed.connect(arena.survival_hud.show_clock)
 	super._ready()
 	show()
 	set_open(false)
@@ -47,6 +51,7 @@ func build_options():
 	option("Restore HP + Stamina",restore,false,grid)
 	option("Exit Practice",arena.round_state.finish,false,grid)
 	option("Resume",set_open.bind(false),true,grid)
+	time_button = option("",toggle_time,true)
 	launcher = option("Commands",set_open.bind(true),true,overlay)
 	launcher.reparent(self)
 	launcher.position = Vector2(28,98)
@@ -57,12 +62,50 @@ func set_open(open: bool):
 	arena.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
 	overlay.visible = open
 	launcher.visible = not open
+	sync_time()
 	if open:
 		arena.hud.stick = Vector2.ZERO
 		arena.hud.fast = false
 		arena.hud.fingers.clear()
 		refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
+
+func toggle_time():
+	time_frozen = not time_frozen
+	sync_time()
+
+func sync_time():
+	var state = arena.round_state
+	if not is_instance_valid(state) or state.ended:
+		return
+	var paused := time_frozen or overlay.visible
+	state.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+	time_button.text = "Time Freeze   ON" if time_frozen else "Time Freeze   OFF"
+	update_lms()
+	arena.survival_hud.show_clock(ceili(state.time_left))
+	if time_frozen:
+		arena.survival_hud.timer.text += "  •  FROZEN"
+	arena.terror.stream_paused = paused and state.last_survivor
+
+func update_lms():
+	var state = arena.round_state
+	if not is_instance_valid(state) or state.ended or overlay.visible:
+		return
+	var has_killer := killer_player or is_instance_valid(arena.hunter)
+	var duel: bool = has_killer and arena.remaining_targets == 1
+	if state.last_survivor and not duel:
+		state.last_survivor = false
+		state.lms_reveal_left = 0.0
+		state.time_left = prior_time
+		arena.terror.stream_paused = false
+		arena.terror.set_track("")
+		arena.survival_hud.show_clock(ceili(prior_time))
+		if time_frozen:
+			arena.survival_hud.timer.text += "  •  FROZEN"
+	elif duel and not time_frozen and not state.last_survivor:
+		prior_time = state.time_left
+		state.update_survivors(1)
+	arena.survival_hud.banner.visible = has_killer and not time_frozen
 
 func _input(event):
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2):
@@ -177,5 +220,6 @@ func toggle_protection():
 	refresh()
 
 func _physics_process(_delta):
+	update_lms()
 	if unlimited: reset_cooldowns()
 	if invincible: arena.player.health.invulnerable_left = 1.0

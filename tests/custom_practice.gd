@@ -38,10 +38,32 @@ func run():
 		cmd.set_open(true)
 		cmd.kill_nearest()
 		assert(arena.allies.size()==1)
+		if id == 0: cmd.kill_all()
+		cmd.set_open(false)
+		await physics_frame
+		assert(not game.round_state.last_survivor)
+		cmd.set_open(true)
+		cmd.time_button.pressed.emit()
+		cmd.set_open(false)
+		for i in 4: await physics_frame
+		assert(game.round_state.last_survivor and game.round_state.lms_reveal_left > 0)
+		cmd.set_open(true)
+		cmd.toggle_time()
+		cmd.set_open(false)
+		var held: float = game.round_state.time_left
+		for i in 4: await physics_frame
+		assert(game.round_state.time_left == held)
+		cmd.set_open(true)
+		cmd.toggle_time()
+		cmd.set_open(false)
+		for i in 4: await physics_frame
+		assert(game.round_state.time_left < held)
+		cmd.set_open(true)
 		cmd.clear_bots()
 		assert(arena.allies.is_empty() and not arena.hunter and not game.round_state.ended)
 		cmd.set_open(false)
 		for i in 4: await physics_frame
+		assert(not game.round_state.last_survivor)
 		game.round_state.finish()
 		await process_frame
 		await process_frame
