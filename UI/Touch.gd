@@ -126,6 +126,10 @@ func play_glitch(duration: float, coverage: float):
 	queue_redraw()
 
 func _process(delta: float):
+	if is_processing_input() and is_visible_in_tree():
+		var aim := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+		if aim != Vector2.ZERO:
+			turned.emit(aim * 420.0 * delta)
 	if glitch_samples.is_empty():
 		return
 	glitch_phase += delta
@@ -214,15 +218,50 @@ func request_survivor(index: int):
 		2: colacast = cola_cooldown==0
 		3: fourthcast = fourth_cooldown==0
 
+func reset_input():
+	fingers.clear()
+	stick = Vector2.ZERO
+	fast = false
+	low = false
+	cast = false
+	ghostcast = false
+	colacast = false
+	fourthcast = false
+	killer_requests.clear()
+	queue_redraw()
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		reset_input()
+
+func request_slot(slot: int):
+	if can_crouch:
+		request_survivor(slot)
+	elif slot >= 0 and slot < killer_labels.size() and not killer_labels[slot].is_empty():
+		killer_requests.append(slot)
+
+func _unhandled_input(event):
+	if not is_processing_input() or not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not can_crouch:
+		request_slot(0)
+	elif event is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		turned.emit(event.relative)
+
 func _input(e):
+	if not is_visible_in_tree():
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_V:
+		var key = e.keycode if e.keycode != KEY_NONE else e.physical_keycode
+		if key == KEY_V:
 			shiftlock = not shiftlock
 			queue_redraw()
-		request_survivor(HOTKEYS.find(e.keycode))
-		var slot: int = e.keycode-KEY_1
-		if slot >= 0 and slot < killer_labels.size():
-			killer_requests.append(slot)
+		elif key >= KEY_1 and key <= KEY_9:
+			request_slot(key-KEY_1)
+		elif can_crouch:
+			request_survivor(HOTKEYS.find(key))
+		if key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+			get_viewport().set_input_as_handled()
 	if e is InputEventScreenTouch:
 		if not e.pressed:
 			if fingers.get(e.index) == "move":
@@ -254,9 +293,6 @@ func _input(e):
 func press_skill(location: Vector2) -> bool:
 	for i in maxi(killer_labels.size(),survivor_labels.size()):
 		if location.distance_to(killer_center(i)) < 73*button_scale:
-			if can_crouch:
-				request_survivor(i)
-			else:
-				killer_requests.append(i)
+			request_slot(i)
 			return true
 	return false

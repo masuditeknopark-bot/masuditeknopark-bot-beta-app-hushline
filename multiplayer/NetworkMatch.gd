@@ -184,7 +184,7 @@ func look(relative: Vector2):
 	pivot.rotation.x = clampf(pivot.rotation.x-relative.y*.005,-1.1,.32)
 
 func _unhandled_input(event: InputEvent):
-	if not authoritative and view_active and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+	if not authoritative and view_active and event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		look(event.relative)
 
 func _process(_delta: float):

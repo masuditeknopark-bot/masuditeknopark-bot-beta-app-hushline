@@ -83,7 +83,7 @@ func look(relative: Vector2):
 	pivot.rotation.x = clampf(pivot.rotation.x-relative.y*.005,-1.1,.32)
 
 func _unhandled_input(event):
-	if local_input and alive and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if local_input and alive and event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look(event.relative)
 
 func _physics_process(delta):

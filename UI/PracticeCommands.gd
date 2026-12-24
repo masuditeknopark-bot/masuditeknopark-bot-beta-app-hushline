@@ -64,9 +64,7 @@ func set_open(open: bool):
 	launcher.visible = not open
 	sync_time()
 	if open:
-		arena.hud.stick = Vector2.ZERO
-		arena.hud.fast = false
-		arena.hud.fingers.clear()
+		arena.hud.reset_input()
 		refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
 
