@@ -1,4 +1,7 @@
-extends AcceptDialog
+extends CanvasLayer
+
+var close_button := Button.new()
+var camera := Camera3D.new()
 
 signal purchased
 
@@ -24,11 +27,22 @@ var killers_open := false
 var selected := 0
 
 func _ready():
-	add_theme_stylebox_override("panel",surface(Color("111620"),Color("45566c")))
+	layer = 50
+	hide()
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("060710de")
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame := PanelContainer.new()
+	backdrop.add_child(frame)
+	frame.anchor_left = .12
+	frame.anchor_right = .88
+	frame.anchor_top = .065
+	frame.anchor_bottom = .935
+	frame.add_theme_stylebox_override("panel",surface(Color("111620"),Color("45566c")))
 	var panel := VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(688,460)
-	panel.add_theme_constant_override("separation",10)
-	add_child(panel)
+	panel.add_theme_constant_override("separation",12)
+	frame.add_child(panel)
 	var header := HBoxContainer.new()
 	panel.add_child(header)
 	mode_buttons = [
@@ -39,6 +53,10 @@ func _ready():
 	balance_label.add_theme_color_override("font_color",AMBER)
 	balance_label.add_theme_font_size_override("font_size",22)
 	header.add_child(balance_label)
+	header.add_theme_constant_override("separation",16)
+	close_button.custom_minimum_size = Vector2(108,48)
+	close_button.pressed.connect(hide)
+	header.add_child(close_button)
 	var teams := HBoxContainer.new()
 	panel.add_child(teams)
 	team_buttons = [
@@ -50,7 +68,7 @@ func _ready():
 	columns.add_theme_constant_override("separation",12)
 	panel.add_child(columns)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 170
+	scroll.custom_minimum_size.x = 220
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	columns.add_child(scroll)
 	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -68,7 +86,7 @@ func _ready():
 	skin_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	skin_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	details.add_child(skin_message)
-	buy_button.custom_minimum_size.y = 46
+	buy_button.custom_minimum_size.y = 56
 	buy_button.pressed.connect(buy_selected)
 	details.add_child(buy_button)
 	visibility_changed.connect(update_preview_rendering)
@@ -86,7 +104,7 @@ func surface(fill: Color, edge: Color) -> StyleBoxFlat:
 func tab(parent: Control, label: String, accent: Color, selected_action: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
-	button.custom_minimum_size = Vector2(108,38)
+	button.custom_minimum_size = Vector2(145,48)
 	button.toggle_mode = true
 	button.add_theme_color_override("font_pressed_color",accent)
 	button.add_theme_stylebox_override("normal",surface(Color("1a202c"),Color("30384b")))
@@ -97,7 +115,8 @@ func tab(parent: Control, label: String, accent: Color, selected_action: Callabl
 
 func setup_preview():
 	var container := SubViewportContainer.new()
-	container.custom_minimum_size.y = 222
+	container.custom_minimum_size.y = 120
+	container.clip_contents = true
 	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	container.stretch = true
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,7 +131,6 @@ func setup_preview():
 	environment.environment.ambient_light_color = Color("d3e9f3")
 	environment.environment.ambient_light_energy = .55
 	preview.add_child(environment)
-	var camera := Camera3D.new()
 	preview.add_child(camera)
 	camera.position = Vector3(0,1.8,6)
 	camera.look_at(Vector3(0,1.1,0))
@@ -125,7 +143,8 @@ func setup_preview():
 
 func open():
 	refresh()
-	popup_centered()
+	show()
+	close_button.grab_focus()
 
 func select_mode(show_skins: bool):
 	skins_open = show_skins
@@ -143,7 +162,7 @@ func rebuild_list():
 		child.queue_free()
 	for id in (Roster.KILLERS if killers_open else Roster.SURVIVORS):
 		var button := tab(characters,Roster.PROFILES[id].resource_name,Color("96cbff"),select_character.bind(id))
-		button.custom_minimum_size.y = 42
+		button.custom_minimum_size.y = 58
 		button.set_meta("character_id",id)
 
 func select_character(id: int):
@@ -159,6 +178,10 @@ func show_character():
 	preview.add_child(model)
 	model.dress(profile)
 	model.rotation.y = -.32
+	var height := float(profile.get_meta("visual_height",2.05))
+	camera.position.y = height*.5+.45
+	camera.look_at(Vector3.UP*height*.5)
+	camera.size = height*1.26
 	refresh()
 
 func update_preview_rendering():
@@ -174,8 +197,7 @@ func buy_selected():
 
 func refresh():
 	Wallet.load_wallet()
-	title = Prefs.phrase("Shop","Toko","ショップ")
-	ok_button_text = Prefs.phrase("Close","Tutup","閉じる")
+	close_button.text = Prefs.phrase("Close","Tutup","閉じる")
 	balance_label.text = "%d PP" % Wallet.balance
 	mode_buttons[int(skins_open)].set_pressed_no_signal(true)
 	mode_buttons[int(not skins_open)].set_pressed_no_signal(false)
@@ -194,3 +216,8 @@ func refresh():
 	buy_button.tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buy_button.disabled else ""
 	buy_button.text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),price]
 	update_preview_rendering()
+
+func _input(event: InputEvent):
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		hide()
