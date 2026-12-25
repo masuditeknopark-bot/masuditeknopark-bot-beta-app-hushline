@@ -65,7 +65,7 @@ func _ready():
 	player.collision_mask = 3
 	add_child(player)
 	player.avatar.apply_skin(local_skin)
-	if local_skin == 3: player.meshes = player.avatar.find_children("*","MeshInstance3D",true,false)
+	if local_skin >= 3: player.meshes = player.avatar.find_children("*","MeshInstance3D",true,false)
 	hud.turned.connect(player.look)
 	if killer:
 		survival_hud.show_remaining_targets(remaining_targets)

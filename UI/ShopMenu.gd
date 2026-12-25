@@ -180,7 +180,11 @@ func show_character():
 		cards.remove_child(card)
 		card.queue_free()
 	if skins_open:
-		skin_id = 3 if selected == 5 else 1
+		cards.columns = 4 if selected == 1 else 3
+		skin_id = 3 if selected in [1,5] else 1
+		if selected == 1:
+			add_card(profile,3,"Whimiscal",Color("543064"))
+			add_card(profile,4,"P4rtypwny",Color("7a354e"))
 		if selected == 5:
 			add_card(profile,3,"Classic",Color("493165"))
 		add_card(profile,1,"Ice",Color("21546b"))
@@ -225,7 +229,7 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	portrait.environment.ambient_light_energy = .85
 	portrait.projection = Camera3D.PROJECTION_ORTHOGONAL
 	var height := float(profile.get_meta("visual_height",2.05))
-	portrait.size = height*1.22
+	portrait.size = height*(1.35 if selected == 1 else 1.22)
 	portrait.position = Vector3(0,height*.55,6)
 	viewport.add_child(portrait)
 	viewport.add_child(preview.get_child(2).duplicate())
@@ -265,7 +269,7 @@ func update_preview_rendering():
 	preview.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible and not skins_open else SubViewport.UPDATE_DISABLED
 
 func buy_selected():
-	var item := Wallet.AZURE_CLASSIC if skins_open and skin_id == 3 else selected
+	var item := Wallet.AZURE_CLASSIC if skins_open and selected == 5 and skin_id == 3 else selected
 	if skins_open and (skin_id != 3 or Wallet.owns(item)):
 		if Wallet.owns(selected):
 			equipped.emit(selected,skin_id)
@@ -289,13 +293,13 @@ func refresh():
 	for button in characters.get_children():
 		button.set_pressed_no_signal(button.get_meta("character_id")==selected)
 	character_title.text = Roster.PROFILES[selected].resource_name
-	var classic := skins_open and skin_id == 3
+	var classic := skins_open and selected == 5 and skin_id == 3
 	preview.get_parent().visible = not skins_open
 	cards.visible = skins_open
 	for card in cards.get_children():
 		var id: int = card.get_meta("skin")
 		card.set_pressed_no_signal(id == skin_id)
-		card.get_node("Price").text = "1000 PP" if id == 3 and not Wallet.owns(Wallet.AZURE_CLASSIC) else ""
+		card.get_node("Price").text = "1000 PP" if selected == 5 and id == 3 and not Wallet.owns(Wallet.AZURE_CLASSIC) else ""
 	var item := Wallet.AZURE_CLASSIC if classic else selected
 	var owned := Wallet.owns(item)
 	var price: int = Wallet.PRICES.get(item,0)

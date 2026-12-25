@@ -327,6 +327,7 @@ func next_survivor():
 func next_character():
 	if not in_room or is_instance_valid(stage) or (public_index < 0 and not host):
 		return
+	if local_skin >= 3: local_skin = 0
 	killer_profile = Wallet.next_owned(killer_profile,Roster.KILLERS)
 	change_loadout()
 
@@ -359,6 +360,7 @@ func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlo
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
 	skins[sender] = 3 if skin == 3 and killer == 5 and Wallet.AZURE_CLASSIC in unlocks and 5 in unlocks else (skin if skin in [0,1,2] else 0)
+	if killer == 1 and skin in [3,4]: skins[sender] = skin
 	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
 	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
 		survivor = 0
@@ -425,8 +427,11 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
 	match_stage.arena_index = arena_index
-	match_stage.local_skin = local_skin
+	match_stage.local_skin = local_skin if local_skin < 3 or roles.get(multiplayer.get_unique_id()) == killer_profile else 0
 	match_stage.skins = skins.duplicate()
+	for peer in match_stage.skins:
+		if match_stage.skins[peer] >= 3 and roles.get(peer) != killer_choices.get(peer):
+			match_stage.skins[peer] = 0
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
 	add_child(match_stage)
@@ -560,6 +565,7 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 	preferences = choices
 	killer_id = selected_killer
 	if public_index < 0:
+		if killer_profile != character and local_skin >= 3: local_skin = 0
 		killer_profile = character
 	if new_member:
 		connecting = false

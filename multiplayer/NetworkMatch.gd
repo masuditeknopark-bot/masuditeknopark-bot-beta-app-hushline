@@ -141,9 +141,9 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	if id>0:
 		actor.points_earned.connect(func(amount): points_for.emit(amount,id))
 	skins[id] = local_skin if actor.local_input else int(skins.get(id,0))
-	if skins[id] == 3 and profile_index != 5: skins[id] = 0
+	if skins[id] >= 3 and profile_index != 1 and not (profile_index == 5 and skins[id] == 3): skins[id] = 0
 	actor.avatar.apply_skin(skins[id])
-	if skins[id] == 3: actor.meshes = actor.avatar.find_children("*","MeshInstance3D",true,false)
+	if skins[id] >= 3: actor.meshes = actor.avatar.find_children("*","MeshInstance3D",true,false)
 	if actor.local_input:
 		hud.turned.connect(actor.look)
 	if not Roster.is_killer(profile_index):

@@ -304,12 +304,19 @@ func apply_camera_distance():
 		camera.far = render_far
 
 func refresh_skin_picker():
-	var available := selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC)
-	if available and skin_picker.item_count == 3:
-		skin_picker.add_item("Azure Classic")
-	elif not available and skin_picker.item_count > 3:
-		if skin_picker.selected == 3: skin_picker.select(0)
-		skin_picker.remove_item(3)
+	var extra := []
+	if selection == 1:
+		extra = ["Whimiscal","P4rtypwny"]
+	elif selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC):
+		extra = ["Azure Classic"]
+	if skin_picker.item_count == 3+extra.size():
+		return
+	if skin_picker.selected >= 3:
+		skin_picker.select(0)
+	while skin_picker.item_count > 3:
+		skin_picker.remove_item(skin_picker.item_count-1)
+	for title in extra:
+		skin_picker.add_item(title)
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())

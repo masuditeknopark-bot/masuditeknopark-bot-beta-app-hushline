@@ -173,3 +173,56 @@ func mantle(b: Builder):
 		b.quad(right,seam,inner_tip,tip,RED)
 		b.tri(fold,seam,inner_tip,INK)
 	b.tile(Vector3(0,-.29,-.103),Vector2(.355,.298),"grin",Vector3(-.27,PI,.056))
+
+const SKIN_PATHS := {3:"res://assets/whimiscal.glb",4:"res://assets/p4rtypwny.glb"}
+var original_parts := {}
+var costumes := {}
+
+func apply_skin(index: int):
+	if original_parts.is_empty():
+		for part_node in get_children():
+			if part_node is MeshInstance3D:
+				original_parts[part_node] = part_node.mesh
+	for parts in costumes.values():
+		for part_node in parts:
+			part_node.hide()
+	for part_node in original_parts:
+		part_node.mesh = original_parts[part_node]
+	if not SKIN_PATHS.has(index):
+		super.apply_skin(index)
+		return
+	super.apply_skin(0)
+	if not costumes.has(index):
+		costumes[index] = attach_costume(index)
+	for part_node in original_parts:
+		part_node.mesh = null
+	for part_node in costumes[index]:
+		part_node.show()
+
+func attach_costume(index: int) -> Array:
+	var imported = load(SKIN_PATHS[index]).instantiate()
+	add_child(imported)
+	var parts := []
+	var factor := 31.0 if index == 3 else 32.8
+	var mount := Transform3D(Basis(Vector3.UP,PI/2)*factor,Vector3.UP*1.13)
+	for item in imported.find_children("*","MeshInstance3D",true,false):
+		var key: String = item.name.get_slice("_",0)
+		var joint: Node3D = self
+		if key.begins_with("Left"):
+			joint = limbs[0 if "Leg" in key or "Shoe" in key else 1]
+		elif key.begins_with("Right"):
+			joint = limbs[2 if "Leg" in key or "Shoe" in key else 3]
+		elif key in ["Firebrand1","Chainsaw1"]:
+			joint = limbs[3]
+		elif key == "Knife1":
+			joint = limbs[1]
+		elif key.begins_with("Head") or key.begins_with("Hat") or key.begins_with("Propeller") or key.begins_with("Partyhat") or key.begins_with("Pupil") or key in ["Tv1","Teeth1","Shards1","Burger1","Happyface1","Patty1"]:
+			joint = face
+		var local: Transform3D = mount * (global_transform.affine_inverse() * item.global_transform)
+		if joint != self:
+			local.origin -= joint.position
+		item.reparent(joint,false)
+		item.transform = local
+		parts.append(item)
+	imported.queue_free()
+	return parts
