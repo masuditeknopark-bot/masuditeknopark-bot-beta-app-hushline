@@ -70,6 +70,7 @@ func _ready():
 	add_child(shop)
 	shop_button.pressed.connect(shop.open)
 	shop.purchased.connect(update_play_button)
+	shop.purchased.connect(refresh_skin_picker)
 	add_child(settings)
 	settings_button.pressed.connect(func(): settings.popup_centered())
 	settings.changed.connect(apply_settings)
@@ -297,9 +298,18 @@ func apply_camera_distance():
 	if camera and not is_equal_approx(camera.far,render_far):
 		camera.far = render_far
 
+func refresh_skin_picker():
+	var available := selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC)
+	if available and skin_picker.item_count == 3:
+		skin_picker.add_item("Azure Classic")
+	elif not available and skin_picker.item_count > 3:
+		if skin_picker.selected == 3: skin_picker.select(0)
+		skin_picker.remove_item(3)
+
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())
 	stage.show_character(profiles[selection])
+	refresh_skin_picker()
 	stage.model.apply_skin(skin_picker.selected)
 	update_role_label()
 

@@ -59,6 +59,7 @@ func apply_pose(pose: Array, tick: int):
 	if pose.size()>11 and skin_index != pose[11]:
 		skin_index = pose[11]
 		model.apply_skin(skin_index)
+		meshes = model.find_children("*","MeshInstance3D",true,false)
 	if highlighted != pose[7]:
 		highlighted = pose[7]
 		for piece in meshes:

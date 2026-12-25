@@ -358,7 +358,7 @@ func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlo
 		return
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
-	skins[sender] = clampi(skin,0,2)
+	skins[sender] = 3 if skin == 3 and killer == 5 and Wallet.AZURE_CLASSIC in unlocks and 5 in unlocks else (skin if skin in [0,1,2] else 0)
 	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
 	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
 		survivor = 0

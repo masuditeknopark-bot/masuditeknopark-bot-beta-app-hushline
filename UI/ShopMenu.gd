@@ -148,7 +148,7 @@ func open():
 
 func select_mode(show_skins: bool):
 	skins_open = show_skins
-	refresh()
+	show_character()
 
 func select_team(show_killers: bool):
 	killers_open = show_killers
@@ -177,22 +177,30 @@ func show_character():
 	model = load(profile.get_meta("model")).new()
 	preview.add_child(model)
 	model.dress(profile)
+	if skins_open and selected == 5:
+		model.apply_skin(3)
 	model.rotation.y = -.32
 	var height := float(profile.get_meta("visual_height",2.05))
 	camera.position.y = height*.5+.45
 	camera.look_at(Vector3.UP*height*.5)
 	camera.size = height*1.26
+	if skins_open and selected == 5:
+		model.rotation.y = -.1
+		camera.size = height*1.46
 	refresh()
 
 func update_preview_rendering():
-	preview.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible and not skins_open else SubViewport.UPDATE_DISABLED
+	preview.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible and (not skins_open or selected == 5) else SubViewport.UPDATE_DISABLED
 
 func buy_selected():
-	if skins_open or Wallet.owns(selected):
+	if skins_open and selected != 5:
 		return
-	Wallet.buy(selected)
+	var item := Wallet.AZURE_CLASSIC if skins_open else selected
+	if Wallet.owns(item):
+		return
+	Wallet.buy(item)
 	refresh()
-	if Wallet.owns(selected):
+	if Wallet.owns(item):
 		purchased.emit()
 
 func refresh():
@@ -206,15 +214,20 @@ func refresh():
 	for button in characters.get_children():
 		button.set_pressed_no_signal(button.get_meta("character_id")==selected)
 	character_title.text = Roster.PROFILES[selected].resource_name
-	preview.get_parent().visible = not skins_open
-	skin_message.visible = skins_open
+	var classic := skins_open and selected == 5
+	if classic: character_title.text = "Azure   /   Classic"
+	preview.get_parent().visible = not skins_open or classic
+	skin_message.visible = skins_open and not classic
 	skin_message.text = Prefs.phrase("No skins available for this character.","Belum ada skin untuk karakter ini.","このキャラクターのスキンはまだありません。")
-	buy_button.visible = not skins_open
-	var owned := Wallet.owns(selected)
-	var price: int = Wallet.PRICES.get(selected,0)
+	buy_button.visible = not skins_open or classic
+	var item := Wallet.AZURE_CLASSIC if classic else selected
+	var owned := Wallet.owns(item)
+	var price: int = Wallet.PRICES.get(item,0)
 	buy_button.disabled = owned or Wallet.balance < price
 	buy_button.tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buy_button.disabled else ""
 	buy_button.text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),price]
+	if classic and not Wallet.owns(5):
+		buy_button.text += Prefs.phrase("  •  Requires Azure to equip","  •  Perlu Azure untuk dipakai","  •  装備にはAzureが必要")
 	update_preview_rendering()
 
 func _input(event: InputEvent):
