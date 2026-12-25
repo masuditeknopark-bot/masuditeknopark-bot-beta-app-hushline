@@ -71,6 +71,11 @@ func _ready():
 	shop_button.pressed.connect(shop.open)
 	shop.purchased.connect(update_play_button)
 	shop.purchased.connect(refresh_skin_picker)
+	shop.equipped.connect(func(character: int, skin: int):
+		if selection != character:
+			switch_role(character-selection)
+		skin_picker.select(skin)
+		stage.model.apply_skin(skin))
 	add_child(settings)
 	settings_button.pressed.connect(func(): settings.popup_centered())
 	settings.changed.connect(apply_settings)
