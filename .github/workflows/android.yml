@@ -1,0 +1,39 @@
+name: Package Hushline 0.2.46 ARM64
+on:
+  push:
+    branches: [package-apk-046]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble Godot Android runtime and game resources
+        run: |
+          sha256sum -c inputs.sha256
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("game.apk", "w") as out:
+              for name in ("base.apk", "resources.zip"):
+                  with zipfile.ZipFile(name) as src:
+                      for entry in src.infolist():
+                          data = src.read(entry)
+                          entry.extra = b""
+                          out.writestr(entry, data)
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 4 game.apk aligned.apk
+          "$tools/zipalign" -c -P 16 4 aligned.apk
+          "$tools/aapt" dump badging aligned.apk > info.txt
+          grep "versionCode='72'" info.txt
+          grep "native-code: 'arm64-v8a'" info.txt
+          sha256sum aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64
+          path: aligned.apk
+          compression-level: 0
+          retention-days: 1
