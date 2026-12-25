@@ -1,0 +1,18 @@
+name: Attach verified Hushline 0.2.47 APK
+on:
+  push:
+    branches: [upload-apk-047]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and attach release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=Hushline-0.2.47-beta.apk
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/c43b57290bc8a39444a1baaaa381ebf3ec12896e/$file" -o "$file"
+          echo "7f81955eb59f72bfaa9d66344b3b28f60b409e6ff5bf7fb2c7a2808cb9fe97b2  $file" | sha256sum -c -
+          gh release upload v0.2.47-beta "$file" --repo "$GITHUB_REPOSITORY"
