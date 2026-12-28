@@ -1,0 +1,21 @@
+name: Publish signed Preview 0.2.3
+on:
+  push:
+    branches: [attach-preview-023]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /Hushline-Preview-0.2.3*.apk
+            /preview023.sha256
+          sparse-checkout-cone-mode: false
+      - run: |
+          sha256sum -c preview023.sha256
+          gh release create v0.2.3-preview Hushline-Preview-0.2.3*.apk --target preview-0.2.3 --prerelease --title 'HUSHLINE Preview 0.2.3 — Android 7+' --notes 'Plead dan skybox khusus c00lkidd vs 007n7. Skybox badai merah untuk LMS default. Android 7+, kode versi 77. Belum diuji di HP.'
+        env:
+          GH_TOKEN: ${{ github.token }}
