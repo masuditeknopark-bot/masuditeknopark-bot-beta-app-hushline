@@ -1,0 +1,21 @@
+name: Publish signed Preview 0.2.1
+on:
+  push:
+    branches: [attach-preview-021]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /Hushline-Preview-0.2.1*.apk
+            /preview021.sha256
+          sparse-checkout-cone-mode: false
+      - run: |
+          sha256sum -c preview021.sha256
+          gh release create v0.2.1-preview Hushline-Preview-0.2.1*.apk --target preview-0.2.1 --prerelease --title 'HUSHLINE Preview 0.2.1 — Android 7+' --notes 'Model karakter dimuat sesuai kebutuhan saat membuka lobby. Sertifikat sama dengan Preview 0.2.0 awal, berbeda dari build Actions 0.2.0. Belum diuji di HP.'
+        env:
+          GH_TOKEN: ${{ github.token }}
