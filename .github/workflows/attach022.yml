@@ -1,0 +1,21 @@
+name: Publish signed Preview 0.2.2
+on:
+  push:
+    branches: [attach-preview-022]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /Hushline-Preview-0.2.2*.apk
+            /preview022.sha256
+          sparse-checkout-cone-mode: false
+      - run: |
+          sha256sum -c preview022.sha256
+          gh release create v0.2.2-preview Hushline-Preview-0.2.2*.apk --target preview-0.2.2 --prerelease --title 'HUSHLINE Preview 0.2.2 — Android 7+' --notes 'Practice → Minigame → Juggernaut. Termasuk LMS default, perbaikan tangga dan bot, Spirited Deivy, serta nerf Rochas313. Belum diuji di HP.'
+        env:
+          GH_TOKEN: ${{ github.token }}
