@@ -11,11 +11,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           sparse-checkout: |
-            /Hushline-Preview-0.2.2*.apk
-            /preview022.sha256
+            /Hushline-Preview-0.2.2-fix76*.apk
+            /fix76.sha256
           sparse-checkout-cone-mode: false
       - run: |
-          sha256sum -c preview022.sha256
-          gh release create v0.2.2-preview Hushline-Preview-0.2.2*.apk --target preview-0.2.2 --prerelease --title 'HUSHLINE Preview 0.2.2 — Android 7+' --notes 'Practice → Minigame → Juggernaut. Termasuk LMS default, perbaikan tangga dan bot, Spirited Deivy, serta nerf Rochas313. Belum diuji di HP.'
+          sha256sum -c fix76.sha256
+          gh release create v0.2.2-preview-fix76 Hushline-Preview-0.2.2-fix76*.apk --target preview-0.2.2 --prerelease --title 'HUSHLINE Preview 0.2.2 — Fix 76 Android 7+' --notes 'Kode versi 76 untuk pembaruan dari Beta 0.2.49. Practice → Minigame → Juggernaut. Termasuk LMS default, perbaikan tangga dan bot, Spirited Deivy, serta nerf Rochas313. Belum diuji di HP.'
         env:
           GH_TOKEN: ${{ github.token }}
