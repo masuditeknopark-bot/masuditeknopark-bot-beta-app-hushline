@@ -1,6 +1,8 @@
 name: Build Hushline Preview 0.2.0 APKs
 
 on:
+  push:
+    branches: [beta-0.2.42]
   workflow_dispatch:
 
 permissions:
