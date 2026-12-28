@@ -1,0 +1,18 @@
+name: Attach Hushline Preview 0.2.0
+on:
+  push:
+    branches: [upload-preview-020]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and attach APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=Hushline-Preview-0.2.0.apk
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/13756f8a39ffd5661f148f01260049195908f68f/$file" -o "$file"
+          echo "3039f41e3587f3be1717ba70f9ba6e36f1edb1bc5f3038ee8bf3aefbcf01bcc9  $file" | sha256sum -c -
+          gh release upload v0.2.0-preview "$file" --repo "$GITHUB_REPOSITORY"
