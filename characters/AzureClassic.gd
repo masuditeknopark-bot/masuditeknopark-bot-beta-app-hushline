@@ -29,7 +29,11 @@ func turn(i: int, axis: Vector3, angle: float):
 func pose(stride: float, clock: float, reach: float, run: float):
 	for i in 4:
 		var side := 1.0 if i < 2 else -1.0
-		turn(limbs[i],Vector3.RIGHT,stride*(.5 if i<2 else .35)*(1 if i in [0,3] else -1))
+		var amplitude := lerpf(.4,.59,run) if i<2 else lerpf(.26,.44,run)
+		var angle := stride*amplitude*(1 if i in [0,3] else -1)*(1.0-reach)
+		if i == 3:
+			arm_angle = angle
+		turn(limbs[i],Vector3.RIGHT,angle)
 		var base := roots[i]
 		turn(base,Vector3.UP,side*lerpf(.84-.23*run,2.74,reach))
 		for j in range(1,8):
@@ -38,5 +42,7 @@ func pose(stride: float, clock: float, reach: float, run: float):
 				bend += (.16 if i%2==0 else -.19)*(1.0-reach)
 			turn(base+j,Vector3.RIGHT,bend)
 
+var arm_angle := 0.0
+
 func swing(amount: float):
-	turn(limbs[3],Vector3.RIGHT,amount)
+	turn(limbs[3],Vector3.RIGHT,arm_angle+amount)

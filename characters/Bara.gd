@@ -28,6 +28,7 @@ func dress(_profile: Resource):
 		limbs.append(part("Arm"+suffix,Vector3(.487*side,1.39,0),arm.bind(side)))
 		wings.append(part("Cards"+suffix,Vector3(.3*side,1.52,-.38),cards.bind(side)))
 	animate(0,0)
+	apply_skin(0)
 
 func part(key: String, offset: Vector3, build: Callable) -> MeshInstance3D:
 	if not cache.has(key):
@@ -60,9 +61,10 @@ func _process(delta: float):
 
 func animate(speed: float, delta: float):
 	super.animate(speed,delta)
-	limbs[1].rotation.z = -.07
-	limbs[3].rotation.z = .09
+	limbs[1].rotation.z -= .03
+	limbs[3].rotation.z += .05
 	limbs[3].rotation.x -= .13
+	face.position.y = 1.68+.016*sin(breathing)-.035*pow(sin(phase)*gait_mix,2)
 	face.rotation.x = .14*gait_mix+.045*sin(breathing)
 	cape.rotation.z = .105*sin(phase-.6)*gait_mix
 
@@ -71,7 +73,9 @@ func pose_attack(progress: float):
 	var charge := smoothstep(0,.25,progress)*(1.0-smoothstep(.25,.375,progress))
 	limbs[3].rotation.x += charge*.84-strike*1.69
 	limbs[3].rotation.z += charge*.72-strike*.34
-	limbs[1].rotation.x -= charge*.42
+	limbs[1].rotation.x += strike*.46-charge*.42
+	face.rotation.x += .18*strike-.09*charge
+	cape.rotation.z += .19*charge-.23*strike
 
 func torso(b: Builder):
 	b.plate(Vector3(0,1.085,0),Vector3(.664,.67,.4),Color("67051b"))
@@ -179,6 +183,7 @@ var original_parts := {}
 var costumes := {}
 
 func apply_skin(index: int):
+	set_meta("p4rtypwny", index == 4)
 	if original_parts.is_empty():
 		for part_node in get_children():
 			if part_node is MeshInstance3D:
@@ -188,15 +193,13 @@ func apply_skin(index: int):
 			part_node.hide()
 	for part_node in original_parts:
 		part_node.mesh = original_parts[part_node]
-	if not SKIN_PATHS.has(index):
-		super.apply_skin(index)
-		return
-	super.apply_skin(0)
-	if not costumes.has(index):
-		costumes[index] = attach_costume(index)
+	var costume_index := index if SKIN_PATHS.has(index) else 0
+	if not costumes.has(costume_index):
+		costumes[costume_index] = preload("res://characters/MilestoneModel.gd").attach(self, preload("res://assets/milestone_4_c00lkidd_new.glb"), true) if costume_index == 0 else attach_costume(costume_index)
+	super.apply_skin(index if costume_index == 0 else 0)
 	for part_node in original_parts:
 		part_node.mesh = null
-	for part_node in costumes[index]:
+	for part_node in costumes[costume_index]:
 		part_node.show()
 
 func attach_costume(index: int) -> Array:
@@ -218,7 +221,7 @@ func attach_costume(index: int) -> Array:
 			joint = limbs[1]
 		elif key.begins_with("Head") or key.begins_with("Hat") or key.begins_with("Propeller") or key.begins_with("Partyhat") or key.begins_with("Pupil") or key in ["Tv1","Teeth1","Shards1","Burger1","Happyface1","Patty1"]:
 			joint = face
-		var local: Transform3D = mount * (global_transform.affine_inverse() * item.global_transform)
+		var local := mount * preload("res://characters/MilestoneModel.gd").relative_transform(item, self)
 		if joint != self:
 			local.origin -= joint.position
 		item.reparent(joint,false)

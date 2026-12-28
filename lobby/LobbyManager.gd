@@ -306,8 +306,8 @@ func apply_settings():
 	fps_readout.visible = not potato and bool(Prefs.value("fps_show"))
 	update_play_button()
 
+const DEFAULT_LMS_SKY := "res://assets/lms_storm.jpg"
 const LMS_SKIES := {
-	"res://audio/lms_default.mp3": "res://assets/lms_storm.jpg",
 	"res://audio/lms_plead.mp3": "res://assets/lms_plead.jpg",
 }
 var lms_panorama := ""
@@ -318,11 +318,17 @@ func configure_sky(enabled: bool):
 	enhanced_sky = enabled
 	if not lms_panorama.is_empty():
 		if not storm_sky:
-			var panorama := PanoramaSkyMaterial.new()
-			panorama.panorama = load(lms_panorama)
 			storm_sky = Sky.new()
 			storm_sky.radiance_size = Sky.RADIANCE_SIZE_32
-			storm_sky.sky_material = panorama
+			if lms_panorama == LMS_SKIES["res://audio/lms_plead.mp3"]:
+				var ceiling := ShaderMaterial.new()
+				ceiling.shader = preload("res://assets/plead_ceiling.gdshader")
+				ceiling.set_shader_parameter("panels", load(lms_panorama))
+				storm_sky.sky_material = ceiling
+			else:
+				var panorama := PanoramaSkyMaterial.new()
+				panorama.panorama = load(lms_panorama)
+				storm_sky.sky_material = panorama
 		environment.sky = storm_sky
 		environment.background_mode = Environment.BG_SKY
 		environment.fog_sky_affect = .09
@@ -355,8 +361,10 @@ func refresh_skin_picker():
 		extra = ["Whimiscal","P4rtypwny"]
 	elif selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC):
 		extra = ["Azure Classic"]
-	elif selection in [2,6]:
-		extra = ["Hacklord" if selection == 2 else "Geometry"]
+	elif selection == 2:
+		extra = ["Hacklord","Classic"]
+	elif selection in [0,4,6,8]:
+		extra = [{0:"Sixer",4:"Elliot",6:"Geometry",8:"Hacker"}[selection]]
 	if skin_picker.item_count == 3+extra.size() and (extra.is_empty() or skin_picker.get_item_text(3) == extra[0]):
 		if selection == 1: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL))
 		return
@@ -564,12 +572,15 @@ func _process(delta: float):
 	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
 	var red: bool = is_instance_valid(arena) and arena.has_method("has_red_sky") and arena.has_red_sky()
 	var track: String = arena.terror.current_track if is_instance_valid(arena) and "terror" in arena else ""
-	var panorama: String = LMS_SKIES.get(track,"")
+	var panorama: String = LMS_SKIES.get(track, DEFAULT_LMS_SKY) if track.begins_with("res://audio/lms_") else ""
 	if panorama != lms_panorama:
 		lms_panorama = panorama
+		environment.sky_rotation = Vector3.ZERO
 		environment.sky = null
 		storm_sky = null
 		configure_sky(enhanced_sky)
+	if not panorama.is_empty() and panorama != LMS_SKIES["res://audio/lms_plead.mp3"]:
+		environment.sky_rotation.y = fposmod(environment.sky_rotation.y + deg_to_rad(8.0) * delta, TAU)
 	red = red or not panorama.is_empty()
 	var state := 2 if red else (1 if is_night else 0)
 	if sky_material and sky_state != state:

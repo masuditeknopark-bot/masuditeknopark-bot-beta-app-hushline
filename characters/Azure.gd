@@ -177,7 +177,8 @@ func animate(speed: float, delta: float):
 	var reach_pose := smoothstep(0.0,1.0,reach_blend)
 	var stride := sin(gait_phase)*gait_weight
 	var breath := sin(tentacle_time)*.018*(1.0-gait_weight)
-	visual_rig.position.y = breath+stride*stride*lerpf(.026,.043,run_blend)
+	visual_rig.position.x = .024*cos(gait_phase)*gait_weight*(1.0-reach_pose)
+	visual_rig.position.y = breath-stride*stride*lerpf(.022,.044,run_blend)
 	visual_rig.rotation.x = -(.025*gait_weight+.085*run_blend)-.16*reach_pose
 	visual_rig.rotation.y = (.095*stride+.038*sin(tentacle_time))*(1.0-reach_pose)
 	visual_rig.rotation.z = stride*lerpf(.05,.035,run_blend)
@@ -210,10 +211,11 @@ func animate(speed: float, delta: float):
 			joint.rotation.x = sin(tentacle_time+i*.7+segment*.9)*lerpf(.33,.12,reach_blend)
 
 func pose_attack(progress: float):
-	var swing := sin(clampf(progress,0,1)*PI)
+	var swing := strike_weight(progress)
+	visual_rig.rotation.x -= .12*swing
 	visual_rig.rotation.y -= swing*.25
 	limbs[3].rotation.x -= swing*1.8
-	if classic and classic.visible and swing > .001: classic.swing(1.5*swing)
+	if classic and classic.visible: classic.swing(1.5*swing)
 	if model_limbs.size() == 4:
 		model_limbs[3].rotation.z -= swing*.78
 

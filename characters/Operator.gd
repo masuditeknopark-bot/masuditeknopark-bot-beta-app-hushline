@@ -66,6 +66,10 @@ func dress(profile: Resource):
 		block(Vector3(side*.033,2.126,.073),Vector3(.011,.026,.01),NAVY,false)
 	block(Vector3(0,2.083,.073),Vector3(.06,.009,.01),NAVY,false)
 	rig_survivor()
+	for part in find_children("*", "MeshInstance3D", true, false):
+		part.mesh = null
+	preload("res://characters/MilestoneModel.gd").attach(self, preload("res://assets/milestone_4_007n7.glb"), false)
+	register_outfit("res://assets/hacker.glb")
 	torso_pivot.add_child(console)
 	console.position = Vector3(.16,.47,.77)
 	attach(console,Vector3.ZERO,Vector3(.66,.405,.026),RED)

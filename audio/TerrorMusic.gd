@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 const PHASE_1_RADIUS := 59.1
 const CHASE_RADIUS := 16.0
 
-const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "1x1x1x1":"1x1x1x1", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower"}
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "p4rtypwny":"p4rtypwny", "1x1x1x1":"1x1x1x1", "Hacklord":"hacklord", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower"}
 const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
 var current_track := ""
 var chase_left := 0.0
@@ -10,7 +10,13 @@ var chase_left := 0.0
 static func killer_name(killer) -> String:
 	if is_instance_valid(killer) and killer.get("disguised") == true:
 		return ""
-	return killer.profile.resource_name if is_instance_valid(killer) else ""
+	if not is_instance_valid(killer):
+		return ""
+	if killer.profile.resource_name == "1x1x1x1" and is_instance_valid(killer.get("avatar")) and killer.avatar.get_meta("hacklord", false):
+		return "Hacklord"
+	if killer.profile.resource_name == "c00lkidd" and is_instance_valid(killer.get("avatar")) and killer.avatar.get_meta("p4rtypwny", false):
+		return "p4rtypwny"
+	return killer.profile.resource_name
 
 static func last_survivor_theme(round_state, killer, candidates: Array) -> String:
 	if not is_instance_valid(round_state) or round_state.ended or not round_state.last_survivor:
@@ -59,7 +65,7 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 		chase_left = 0.0
 		volume_db = 0.0
 		var theme: String = "" if lms == "silent" else LMS_TRACKS.get(lms,"lms_default")
-		if killer == "c00lkidd" and lms == "007n7":
+		if killer in ["c00lkidd", "p4rtypwny"] and lms == "007n7":
 			theme = "lms_plead"
 		set_track("res://audio/"+theme+".mp3" if not theme.is_empty() else "")
 		return
@@ -83,8 +89,7 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 		layer = "phase2"
 	else:
 		volume_db = linear_to_db(clampf((PHASE_1_RADIUS-normalized)/8.4,.001,1.0))
-	var extension := ".ogg" if killer == "c00lkidd" and layer == "chase" else ".mp3"
-	set_track("res://audio/"+prefix+"_"+layer+extension)
+	set_track("res://audio/"+prefix+"_"+layer+".mp3")
 
 func set_track(path: String):
 	if current_track == path:

@@ -57,24 +57,28 @@ func animate(speed: float, delta: float):
 	breath = fposmod(breath+delta*2.5,TAU)
 	var step := sin(gait)*moving
 	var idle := sin(breath)*(1.0-moving)
-	rig.position.y = .014*idle+step*step*lerpf(.025,.048,sprint)
+	rig.position.y = .014*idle-step*step*lerpf(.022,.055,sprint)
+	rig.position.x = .024*cos(gait)*moving
 	rig.rotation.x = -.11*sprint
 	rig.rotation.z = .03*step
 	rig.rotation.y = .12*step+.035*sin(breath)
 	limbs[0].rotation.x = step*lerpf(.37,.65,sprint)
 	limbs[1].rotation.x = -limbs[0].rotation.x
-	limbs[2].rotation.x = -.10-step*.22+.035*idle
-	arm_pitch = .10+step*.23-.035*idle
+	var swing := sin(gait-.24)*moving*lerpf(.24,.43,sprint)
+	limbs[2].rotation.x = -.10-swing+.035*idle
+	arm_pitch = .10+swing-.035*idle
 	limbs[3].rotation.x = arm_pitch
 	limbs[3].rotation.y = 0.0
 	limbs[3].rotation.z = 0.0
-	cape.rotation.x = .11*sprint+.045*sin(breath)+.095*step
+	cape.rotation.x = .19*sprint+.045*sin(breath)+.095*sin(gait-.55)*moving
 
 func pose_attack(progress: float):
 	var time := clampf(progress,0.0,1.0)
-	var swing := sin(time*PI)
-	rig.rotation.y += .42*sin(time*TAU)
-	var sweep := smoothstep(.18,.64,time)
+	var swing := strike_weight(time)
+	var windup := smoothstep(0,.2,time)*(1.0-smoothstep(.2,.375,time))
+	rig.rotation.y += .36*windup-.42*swing
+	limbs[2].rotation.x += .48*windup-.32*swing
+	var sweep := smoothstep(.16,.46,time)
 	limbs[3].rotation.x = arm_pitch+swing*1.45
 	limbs[3].rotation.y = lerpf(-.66,.85,sweep)*swing
 	limbs[3].rotation.z = -.35*swing
@@ -91,12 +95,34 @@ func preview_wave():
 	wave_left = 1.2
 
 var alternate: Node3D
+var classic_model: Node3D
+var classic_rig: Skeleton3D
+var classic_bones: Array[int] = []
+
+func _process(_delta: float):
+	if not classic_model or not classic_model.visible:
+		return
+	classic_model.transform = rig.transform.rotated_local(Vector3.UP,PI)
+	for i in 4:
+		var bone := classic_bones[i]
+		var rest := classic_rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		classic_rig.set_bone_pose_rotation(bone,limbs[i].quaternion * rest)
 
 func apply_skin(index: int):
-	rig.visible = index != 3
+	set_meta("hacklord", index == 3)
+	rig.visible = index < 3
+	if index == 4 and not classic_model:
+		classic_model = load("res://assets/classic1x.glb").instantiate()
+		add_child(classic_model)
+		classic_rig = classic_model.find_children("*","Skeleton3D",true,false)[0]
+		for bone in ["Left Leg_02_15","Right Leg_04_19","Left Arm_01_13","Right Arm_03_17"]:
+			classic_bones.append(classic_rig.find_bone(bone))
+	if classic_model:
+		classic_model.visible = index == 4
+		_process(0)
 	if index == 3 and not alternate:
 		alternate = preload("res://characters/LinkedSkin.gd").new()
 		add_child(alternate)
 		alternate.build(true)
 	if alternate: alternate.visible = index == 3
-	super.apply_skin(0 if index == 3 else index)
+	super.apply_skin(0 if index >= 3 else index)

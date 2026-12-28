@@ -180,9 +180,14 @@ func show_character():
 		cards.remove_child(card)
 		card.queue_free()
 	if skins_open:
-		cards.columns = 4 if selected == 1 else 3
-		skin_id = 3 if selected in [1,2,5,6] else 1
-		if selected == 2: add_card(profile,3,"Hacklord",Color("12352a"))
+		cards.columns = 4 if selected in [1,2] else 3
+		skin_id = 3 if selected in [0,1,2,4,5,6,8] else 1
+		if selected == 0: add_card(profile,3,"Sixer",Color("492039"))
+		if selected == 4: add_card(profile,3,"Elliot",Color("633427"))
+		if selected == 8: add_card(profile,3,"Hacker",Color("203454"))
+		if selected == 2:
+			add_card(profile,3,"Hacklord",Color("12352a"))
+			add_card(profile,4,"Classic",Color("204037"))
 		if selected == 6: add_card(profile,3,"Geometry",Color("322451"))
 		if selected == 1:
 			add_card(profile,3,"Whimiscal",Color("543064"))

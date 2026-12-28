@@ -84,14 +84,16 @@ func animate(speed: float, delta: float):
 		copied.position.x = .085*sin(clock*135) if fmod(clock,2.7)<.11 else 0.0
 		return
 	crawl = lerpf(crawl,smoothstep(4,11,speed),1-exp(-10*delta))
-	phase = fposmod(phase+delta*(4+speed),TAU)
-	var step := sin(phase)*minf(1,speed/4)
+	pace = lerpf(pace,minf(speed,11.0),1.0-exp(-12.0*delta))
+	phase = fposmod(phase+delta*(4+pace),TAU)
+	gait_mix = minf(1,pace/4)
+	var step := sin(phase)*gait_mix
 	var twitch := pow(maxf(0,cos(clock*2.7)),22)*sin(clock*41)
 	shell.position.y = -.14*crawl+.025*sin(clock*3)+.07*step*step
 	shell.scale.y = rig_scale*(1-.65*morph+.08*morph*sin(clock*42))
 	turn("spine.001_02",Vector3.RIGHT,.32+1.03*crawl+.04*sin(clock*3))
 	turn("spine.006_05",Vector3.RIGHT,-.18-.86*crawl)
-	turn("spine.003_04",Vector3.UP,.1+.19*twitch)
+	turn("spine.003_04",Vector3.UP,.1+.19*twitch+.14*step)
 	for side in [-1,1]:
 		var left: bool = side==1
 		var swing: float = step*side
@@ -117,8 +119,8 @@ func animate_idle_preview(delta: float):
 	animate(0,delta)
 
 func pose_attack(progress: float):
-	attack = sin(clampf(progress,0,1)*PI)
-	arm_pose(false,-sin(phase)*crawl)
+	attack = strike_weight(progress)
+	arm_pose(false,-sin(phase)*gait_mix)
 
 func burst():
 	bursts += 1

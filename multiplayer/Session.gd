@@ -40,6 +40,8 @@ var killer_profile := 1
 var stage: Node3D
 var arena_index := 0
 var local_skin := 0
+var skin_character := -1
+const SURVIVOR_OUTFIT := 5
 var skins := {}
 var epoch := 0
 var snapshot_left := 0.0
@@ -80,6 +82,7 @@ func _ready():
 		start_host(PublicRooms.BASE_PORT+public_index)
 
 func open(default_character: int):
+	skin_character = default_character
 	killer_profile = default_character if default_character in Roster.KILLERS and Wallet.owns(default_character) else 1
 	local_survivor = default_character if default_character in Roster.SURVIVORS and Wallet.owns(default_character) else 0
 	local_preference = PublicRooms.Preference.RANDOM
@@ -321,13 +324,14 @@ func next_killer():
 func next_survivor():
 	if not in_room or is_instance_valid(stage):
 		return
+	if skin_character in Roster.SURVIVORS and local_skin >= 3: local_skin = 0
 	local_survivor = Wallet.next_owned(local_survivor,Roster.SURVIVORS)
 	change_loadout()
 
 func next_character():
 	if not in_room or is_instance_valid(stage) or (public_index < 0 and not host):
 		return
-	if local_skin >= 3: local_skin = 0
+	if skin_character in Roster.KILLERS and local_skin >= 3: local_skin = 0
 	killer_profile = Wallet.next_owned(killer_profile,Roster.KILLERS)
 	change_loadout()
 
@@ -343,7 +347,8 @@ func change_loadout():
 
 func send_loadout():
 	Wallet.load_wallet()
-	choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,local_skin,Wallet.purchased)
+	var skin := SURVIVOR_OUTFIT if local_skin == 3 and skin_character == local_survivor else local_skin
+	choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,skin,Wallet.purchased)
 
 func store_loadout(id: int, survivor: int, killer: int, preference: int):
 	survivor_choices[id] = survivor
@@ -362,6 +367,8 @@ func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlo
 	skins[sender] = 3 if skin == 3 and killer == 5 and Wallet.AZURE_CLASSIC in unlocks and 5 in unlocks else (skin if skin in [0,1,2] else 0)
 	if killer == 1 and (skin == 4 or (skin == 3 and Wallet.WHIMISCAL in unlocks)): skins[sender] = skin
 	if killer in [2,6] and killer in unlocks and skin == 3: skins[sender] = 3
+	if killer == 2 and killer in unlocks and skin == 4: skins[sender] = 4
+	if skin == SURVIVOR_OUTFIT and survivor in [0,4,8]: skins[sender] = skin
 	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
 	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
 		survivor = 0
@@ -428,10 +435,12 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
 	match_stage.arena_index = arena_index
-	match_stage.local_skin = local_skin if local_skin < 3 or roles.get(multiplayer.get_unique_id()) == killer_profile else 0
+	match_stage.local_skin = local_skin if local_skin < 3 or roles.get(multiplayer.get_unique_id()) == skin_character else 0
 	match_stage.skins = skins.duplicate()
 	for peer in match_stage.skins:
-		if match_stage.skins[peer] >= 3 and roles.get(peer) != killer_choices.get(peer):
+		if match_stage.skins[peer] == SURVIVOR_OUTFIT:
+			match_stage.skins[peer] = 3 if roles.get(peer) == survivor_choices.get(peer) else 0
+		elif match_stage.skins[peer] >= 3 and roles.get(peer) != killer_choices.get(peer):
 			match_stage.skins[peer] = 0
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
@@ -566,7 +575,7 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 	preferences = choices
 	killer_id = selected_killer
 	if public_index < 0:
-		if killer_profile != character and local_skin >= 3: local_skin = 0
+		if killer_profile != character and skin_character in Roster.KILLERS and local_skin >= 3: local_skin = 0
 		killer_profile = character
 	if new_member:
 		connecting = false

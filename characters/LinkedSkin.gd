@@ -144,7 +144,9 @@ func _process(delta):
 			joints[i].rotation = actor.limbs[[0,2,1,3][i]].rotation
 	if not chains:
 		rotation = actor.chest.rotation
-		position.y = actor.shell.position.y
+		position = actor.shell.position
+		for leg in 2:
+			joints[leg].position.y = .78 + actor.limbs[leg*2].position.y - .76
 		return
 	transform = actor.rig.transform
 	elapsed += delta

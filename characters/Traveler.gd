@@ -50,19 +50,21 @@ func rig_survivor():
 		part.position.y -= 1.44 if on_head else .76
 
 func animate(speed: float, delta: float):
-	var weight := 1.0-exp(-13.0*delta)
+	var weight := 1.0-exp(-(14.0 if speed > pace else 10.0)*delta)
 	pace = lerpf(pace,minf(speed,8.0),weight)
 	gait_mix = lerpf(gait_mix,clampf(speed/3.6,0,1),weight)
 	var run := smoothstep(3.6,6.3,pace)
-	phase = fposmod(phase+delta*(3.6+pace*1.43),TAU)
+	phase = fposmod(phase+delta*(4.0+pace*1.25),TAU)
 	breathing = fposmod(breathing+delta*(2.55+run),TAU)
 	var breath := sin(breathing)
 	var step := sin(phase)*gait_mix
 	var lift := cos(phase)*gait_mix
+	var arm_swing := sin(phase-.21)*gait_mix
+	var settle := step*step*lerpf(.024,.058,run)
 	if torso_pivot:
-		torso_pivot.position.y = .76+.013*breath-.035*step*step
-		torso_pivot.rotation = Vector3(.025*breath+.18*run,.15*step,.045*lift)
-		neck_pivot.rotation = Vector3(-.12*run-.028*breath,.10*sin(breathing)-.12*step,-.035*lift)
+		torso_pivot.position = Vector3(.027*lift,.76+.013*breath-settle,.02*run)
+		torso_pivot.rotation = Vector3(.025*breath+.18*run+.32*settle,.17*arm_swing,.052*lift)
+		neck_pivot.rotation = Vector3(-.14*run-.022*sin(breathing-.3),.075*breath*(1.0-gait_mix)-.13*arm_swing,-.04*lift)
 	if limbs.size()!=4:
 		return
 	if leg_height == 0.0:
@@ -70,8 +72,14 @@ func animate(speed: float, delta: float):
 	for i in [0,2]:
 		var side := 1.0 if i==0 else -1.0
 		limbs[i].rotation.x = side*step*lerpf(.42,.73,run)
-		limbs[i].position.y = leg_height+maxf(0,side*lift)*lerpf(.055,.125,run)
-		limbs[i+1].rotation = Vector3(-side*step*lerpf(.36,.76,run)-.07+.045*breath,0,-side*(.065+.025*breath+.09*run))
+		# A leg swinging toward +Z lifts while its partner bears the weight.
+		var swing_lift := maxf(0.0,-side*lift)
+		limbs[i].position.y = leg_height-settle+swing_lift*swing_lift*lerpf(.064,.13,run)
+		limbs[i+1].rotation = Vector3(-side*arm_swing*lerpf(.39,.82,run)-.07+.045*breath,-.07*arm_swing,-side*(.065+.025*breath+.09*run))
+
+func strike_weight(progress: float) -> float:
+	# Match the shared killer contact frame (0.09 s into a 0.24 s swing).
+	return smoothstep(.08,.375,progress)*(1.0-smoothstep(.375,1.0,progress))
 
 func animate_idle_preview(delta: float):
 	animate(0,delta)
@@ -91,8 +99,52 @@ func animate_stun(stunned: bool, delta: float):
 	rotation.z = (.13+sin(stun_sway)*.12)*stun_blend
 
 var cosmetic_materials: Dictionary = {}
+var outfit_path := ""
+var base_parts := []
+var outfit_parts := []
+
+func register_outfit(path: String):
+	outfit_path = path
+	base_parts = find_children("*","MeshInstance3D",true,false)
+
+func build_outfit():
+	var model = load(outfit_path).instantiate()
+	add_child(model)
+	var hacker := outfit_path.ends_with("hacker.glb")
+	var unit: float = limbs[0].position.y / 2.0
+	var mount := Transform3D(Basis(Vector3.UP, PI/2 if hacker else PI)*unit*100, Vector3.UP*unit*3)
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		var local := mount * preload("res://characters/MilestoneModel.gd").relative_transform(mesh,self)
+		var center: Vector3 = local * mesh.get_aabb().get_center()
+		var joint := torso_pivot
+		if center.y > unit*4.0:
+			joint = neck_pivot
+		elif absf(center.x) > unit and absf(center.z) < unit:
+			joint = limbs[1 if center.x < 0 else 3]
+		elif center.y < unit*1.6 and absf(center.z) < unit:
+			joint = limbs[0 if center.x < 0 else 2]
+		var pivot := joint.position
+		if joint == neck_pivot or joint == limbs[1] or joint == limbs[3]:
+			pivot += Vector3.UP*.76
+		elif joint == torso_pivot:
+			pivot = Vector3.UP*.76
+		local.origin -= pivot
+		mesh.owner = null
+		mesh.reparent(joint,false)
+		mesh.transform = local
+		outfit_parts.append(mesh)
+	model.free()
 
 func apply_skin(index: int):
+	if not outfit_path.is_empty():
+		if index == 3 and outfit_parts.is_empty():
+			build_outfit()
+		for part in base_parts:
+			part.visible = index != 3
+		for part in outfit_parts:
+			part.visible = index == 3
+		if index == 3:
+			index = 0
 	const PALETTES := [Color.WHITE,Color("84e7ee"),Color("efa58c")]
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		var original: Material = cosmetic_materials.get(mesh,mesh.material_override)

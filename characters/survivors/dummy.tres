@@ -2,7 +2,7 @@
 
 [resource]
 resource_name = "Noob"
-metadata/model = "res://characters/Dummy.gd"
+metadata/model = "res://characters/Noob.gd"
 metadata/coat = "d6dae4"
 metadata/hp = 100
 metadata/stamina = 100.0
