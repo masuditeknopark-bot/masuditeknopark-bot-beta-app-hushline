@@ -13,6 +13,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           file=Hushline-Preview-0.2.0.apk
-          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/89fd342f10875cf5d4b17c857edc949cec89b18b/$file" -o "$file"
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/5cda2c9cfc21ead707fff2ac9c2372bb49a812d4/$file" -o "$file"
           echo "3039f41e3587f3be1717ba70f9ba6e36f1edb1bc5f3038ee8bf3aefbcf01bcc9  $file" | sha256sum -c -
           gh release upload v0.2.0-preview "$file" --repo "$GITHUB_REPOSITORY"
+
+          arm=Hushline-Preview-0.2.0-armeabi-v7a.apk
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/5cda2c9cfc21ead707fff2ac9c2372bb49a812d4/$arm" -o "$arm"
+          echo "d6f219ea18b0b668f8f6c2a449317a12b6c16638252f773899297b3903a55b9b  $arm" | sha256sum -c -
+          gh release upload v0.2.0-preview "$arm" --repo "$GITHUB_REPOSITORY"
