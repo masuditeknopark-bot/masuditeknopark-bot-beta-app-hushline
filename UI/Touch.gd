@@ -117,6 +117,12 @@ func touch_axis(point: Vector2) -> Vector2:
 	var strength := clampf((offset.length()-8.0)/68.0,0,1)
 	return offset.normalized()*strength
 
+func sprint_pressed() -> bool:
+	return fast or Input.is_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_F)
+
+func crouch_pressed() -> bool:
+	return can_crouch and (low or Input.is_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C))
+
 func movement() -> Vector2:
 	var keyboard := Input.get_vector("left","right","forward","back")
 	return stick if stick.length_squared() > keyboard.length_squared() else keyboard
@@ -243,10 +249,30 @@ func request_slot(slot: int):
 func _unhandled_input(event):
 	if not is_processing_input() or not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not can_crouch:
-		request_slot(0)
-	elif event is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
-		turned.emit(event.relative)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.pressed and press_button(event.position):
+			return
+		if event.pressed and not can_crouch:
+			request_slot(0)
+	elif event is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or (can_crouch and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			turned.emit(event.relative)
+
+func press_button(point: Vector2) -> bool:
+	if lock_area().has_point(point):
+		shiftlock = not shiftlock
+	elif press_skill(point):
+		return true
+	elif point.distance_to(movement_button(0)) < 73*button_scale:
+		fast = not fast
+		low = false
+	elif can_crouch and point.distance_to(movement_button(1)) < 73*button_scale:
+		low = not low
+		fast = false
+	else:
+		return false
+	queue_redraw()
+	return true
 
 func _input(e):
 	if not is_visible_in_tree():
@@ -263,20 +289,12 @@ func _input(e):
 		if key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
 			get_viewport().set_input_as_handled()
 	if e is InputEventScreenTouch:
-		if not e.pressed:
+		if not e.pressed or e.canceled:
 			if fingers.get(e.index) == "move":
 				stick = Vector2.ZERO
 			fingers.erase(e.index)
-		elif lock_area().has_point(e.position):
-			shiftlock = not shiftlock
-		elif press_skill(e.position):
+		elif press_button(e.position):
 			return
-		elif e.position.distance_to(movement_button(0)) < 73*button_scale:
-			fast = not fast
-			low = false
-		elif can_crouch and e.position.distance_to(movement_button(1)) < 73*button_scale:
-			low = not low
-			fast = false
 		elif e.position.distance_to(center()) < 125 and not fingers.values().has("move"):
 			fingers[e.index] = "move"
 			stick = touch_axis(e.position)

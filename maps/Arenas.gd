@@ -1,8 +1,6 @@
 extends RefCounted
 
-const NAMES := ["Glass House","Dark Forest","Abandoned Facility"]
-const MAPS := [
-	preload("res://maps/GlassHouse.gd"),
-	preload("res://maps/DarkForest.gd"),
-	preload("res://maps/AbandonedFacility.gd")
-]
+const HOUSE := preload("res://maps/GlassHouse.gd")
+const NEW_HOUSE := preload("res://maps/NewGlassHouses.gd")
+const NAMES := [HOUSE.TITLE,NEW_HOUSE.TITLE]
+const MAPS := [HOUSE,NEW_HOUSE]

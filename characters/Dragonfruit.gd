@@ -89,3 +89,14 @@ func animate_idle_preview(delta: float):
 
 func preview_wave():
 	wave_left = 1.2
+
+var alternate: Node3D
+
+func apply_skin(index: int):
+	rig.visible = index != 3
+	if index == 3 and not alternate:
+		alternate = preload("res://characters/LinkedSkin.gd").new()
+		add_child(alternate)
+		alternate.build(true)
+	if alternate: alternate.visible = index == 3
+	super.apply_skin(0 if index == 3 else index)

@@ -7,6 +7,7 @@ const CAMERA_Z := 4.95
 var profile := preload("res://characters/survivors/dummy.tres")
 var model
 var elapsed := 0.0
+var low_power_mode := false
 var cam := Camera3D.new()
 var panels := {}
 var display_rig := Node3D.new()
@@ -155,9 +156,16 @@ func show_character(selection: Resource):
 	model = load(profile.get_meta("model")).new()
 	display_rig.add_child(model)
 	model.dress(profile)
+	model.process_mode = Node.PROCESS_MODE_DISABLED if low_power_mode else Node.PROCESS_MODE_INHERIT
 	model.scale = Vector3.ONE * (2.15 / float(profile.get_meta("visual_height",2.15)))
+	if profile.resource_name == "Azure": model.scale *= .86
 	model.rotation.y = -.38
 	model.reset_physics_interpolation()
+
+func set_low_power_mode(enabled: bool):
+	low_power_mode = enabled
+	if is_instance_valid(model):
+		model.process_mode = Node.PROCESS_MODE_DISABLED if enabled else Node.PROCESS_MODE_INHERIT
 
 func _process(delta):
 	if not is_visible_in_tree():

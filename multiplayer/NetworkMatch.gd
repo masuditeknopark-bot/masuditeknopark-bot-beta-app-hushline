@@ -70,6 +70,10 @@ func _ready():
 	add_child(objectives)
 	var map: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(map)
+	if local_peer != 0:
+		var dev := preload("res://UI/DevOverlay.gd").new()
+		dev.online = true
+		add_child(dev)
 	add_child(layer)
 	layer.add_child(hud)
 	layer.add_child(stats)
@@ -91,7 +95,8 @@ func _ready():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func spawn_server_cast():
-	var killer = make_fighter(killer_peer,int(roles[killer_peer]),GlassHouse.HUNTER_SPAWN)
+	var starts := preload("res://maps/TeamSpawns.gd").new()
+	var killer = make_fighter(killer_peer,int(roles[killer_peer]),starts.killers[0])
 	killer.routes = routes
 	# Private rooms fill the original four survivor slots. Public rooms
 	# already include their randomly assigned bots in the authoritative draw.
@@ -101,7 +106,7 @@ func spawn_server_cast():
 			fill_id -= 1
 		roles[fill_id] = Roster.SURVIVORS.pick_random()
 	survivors_left = roles.size()-1
-	var spawns := GlassHouse.MULTIPLAYER_SPAWNS + GlassHouse.PUBLIC_EXTRA_SPAWNS
+	var spawns := starts.survivors
 	var slot := 0
 	for id in roles:
 		if id == killer_peer:
@@ -141,7 +146,7 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	if id>0:
 		actor.points_earned.connect(func(amount): points_for.emit(amount,id))
 	skins[id] = local_skin if actor.local_input else int(skins.get(id,0))
-	if skins[id] >= 3 and profile_index != 1 and not (profile_index == 5 and skins[id] == 3): skins[id] = 0
+	if skins[id] >= 3 and profile_index != 1 and not (profile_index in [2,5,6] and skins[id] == 3): skins[id] = 0
 	actor.avatar.apply_skin(skins[id])
 	if skins[id] >= 3: actor.meshes = actor.avatar.find_children("*","MeshInstance3D",true,false)
 	if actor.local_input:
@@ -235,7 +240,6 @@ func _physics_process(delta: float):
 		if id > 0 and id != killer_peer:
 			survivors.append(fighters[id])
 	objectives.step(delta,survivors,round_state)
-	night = arena_index == 1 and round_state.elapsed >= 90.0
 	if view_active and local_peer != killer_peer:
 		stats.objective.text = objectives.caption()
 	for id in idle_inputs:

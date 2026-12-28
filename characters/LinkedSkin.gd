@@ -1,0 +1,151 @@
+extends Node3D
+
+var joints := []
+var chains: MultiMesh
+var elapsed := 0.0
+
+func build(hack: bool):
+	var model = load("res://assets/hacklord.glb" if hack else "res://assets/geometry.glb").instantiate()
+	add_child(model)
+	var unit := .32 if hack else .39
+	var mount := Transform3D(Basis(Vector3.UP,PI if hack else PI/2)*unit*100,Vector3.UP*unit*3)
+	for offset in [Vector3(-.5,-1,0),Vector3(.5,-1,0),Vector3(-1.5,.8,0),Vector3(1.5,.8,0)]:
+		var pivot := Node3D.new()
+		add_child(pivot)
+		pivot.position = mount.origin + offset*unit
+		joints.append(pivot)
+	for part in model.find_children("*","MeshInstance3D",true,false):
+		var key: String = part.name.get_slice("_",0)
+		var local: Transform3D = part.transform
+		var ancestor = part.get_parent()
+		while ancestor != self:
+			local = ancestor.transform*local
+			ancestor = ancestor.get_parent()
+		local = mount*local
+		var target: Node3D = self
+		match key:
+			"Rpants1","Geometryjohndoe1": target = joints[0]
+			"Lpants1","Geometryjohndoe2": target = joints[1]
+			"Hacklord1x1x1x11","Meshpart9","Meshpart10","Meshpart11","Scaryarm1","Tree1","Tree2": target = joints[2]
+			"Hacklord1x1x1x12","Meshpart6","Meshpart7","Meshpart8","Geometryjohndoe3","Fakearm1","1","Claw1": target = joints[3]
+			"Haxxedbladel21","Haxxedblader21","Meshessword031":
+				var side := 1 if key == "Haxxedbladel21" else -1
+				target = joints[3 if side == 1 else 2]
+				var grip := Vector3(0 if side == 1 else -.96,.96,0)
+				var turn := Basis(Vector3.RIGHT,.65)*Basis(Vector3.UP,side*.46)
+				local = Transform3D(turn,Vector3(side*.49,.73,.28)-turn*grip)*local
+		if target != self: local.origin -= target.position
+		part.reparent(target,false)
+		part.transform = local
+	model.queue_free()
+	if hack: make_chains()
+
+func make_chains():
+	var flare := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.62,.38)
+	var glow := ShaderMaterial.new()
+	glow.shader = Shader.new()
+	glow.shader.code = """shader_type spatial;
+render_mode blend_add, unshaded, depth_draw_never;
+void fragment() {
+	vec2 p = UV - vec2(0.5);
+	float energy = exp(-24.0*dot(p,p)) + exp(-10.0*abs(p.x)-90.0*abs(p.y));
+	ALBEDO = vec3(1.8,0.035,0.012)*energy;
+	ALPHA = 1.0;
+}"""
+	quad.material = glow
+	flare.mesh = quad
+	flare.position = Vector3(-.083,1.424,.229)
+	add_child(flare)
+	# Stretch a round tube into a rounded rectangle, preserving its thickness.
+	var tube := TorusMesh.new()
+	tube.outer_radius = .046
+	tube.inner_radius = .022
+	tube.rings = 16
+	tube.ring_segments = 8
+	var arrays := tube.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var v := vertices[i].rotated(Vector3.UP,PI/16)
+		v.x += signf(v.x)*.061
+		v.z += signf(v.z)*.012
+		vertices[i] = v
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in normals.size():
+		normals[i] = normals[i].rotated(Vector3.UP,PI/16)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var link := ArrayMesh.new()
+	link.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = """shader_type spatial;
+	void fragment() {
+		float rim = 1.0 - abs(dot(normalize(NORMAL), VIEW));
+		ALBEDO = vec3(0.007,0.065,0.016);
+		METALLIC = 0.7;
+		ROUGHNESS = 0.33;
+		EMISSION = vec3(0.01,0.94,0.07)*(0.09+smoothstep(0.08,0.57,rim));
+	}"""
+	link.surface_set_material(0,mat)
+	chains = MultiMesh.new()
+	chains.transform_format = MultiMesh.TRANSFORM_3D
+	chains.mesh = link
+	chains.instance_count = 52
+	var batch := MultiMeshInstance3D.new()
+	batch.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	batch.multimesh = chains
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	for upper in [true,false]:
+		var path := Curve3D.new()
+		path.bake_interval = .012
+		for i in 97:
+			var a := TAU*i/96
+			if upper:
+				path.add_point(Vector3(.767*sin(a),1.39-.175*cos(a)+.073*sin(a),.5*cos(a)))
+			else:
+				path.add_point(Vector3(.825*sin(a),.79-.142*cos(a)-.095*sin(a),.61*cos(a)))
+		loops.append(path)
+	move_links()
+
+var loops: Array[Curve3D] = []
+
+func move_links():
+	for row in 2:
+		var path := loops[row]
+		var length := path.get_baked_length()
+		var count := 24 if row == 0 else 28
+		var pitch := length/count
+		var phase := elapsed*(.48 if row == 0 else -.62)
+		var sway := Basis(Vector3.BACK,.065*sin(elapsed*1.7+row*PI))
+		var center := Vector3.UP*(1.39 if row == 0 else .79)
+		for i in count:
+			var at := fposmod(i*pitch+phase,length)
+			var before := path.sample_baked(fposmod(at-pitch*.5,length))
+			var after := path.sample_baked(fposmod(at+pitch*.5,length))
+			var tangent := (after-before).normalized()
+			var outward := tangent.cross(Vector3.UP).normalized()
+			var axes := Basis(tangent,outward.cross(tangent),outward)
+			var twist := .32+.14*sin(4.0*at+elapsed)+PI*.5*(i%2)
+			axes = sway*axes*Basis(Vector3.RIGHT,twist-PI*.5)
+			axes.x *= pitch/.165
+			var pos := center+sway*((before+after)*.5-center)
+			chains.set_instance_transform(row*24+i,Transform3D(axes,pos))
+
+func _process(delta):
+	if not is_visible_in_tree(): return
+	var actor = get_parent()
+	for i in 4:
+		if chains:
+			joints[i].rotation = actor.limbs[[1,0,3,2][i]].rotation * Vector3(-1,-1,1)
+		else:
+			joints[i].rotation = actor.limbs[[0,2,1,3][i]].rotation
+	if not chains:
+		rotation = actor.chest.rotation
+		position.y = actor.shell.position.y
+		return
+	transform = actor.rig.transform
+	elapsed += delta
+	move_links()

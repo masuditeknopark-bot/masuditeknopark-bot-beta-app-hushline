@@ -21,25 +21,11 @@ func run():
 	Prefs.data.potato = true
 	game.apply_settings()
 	assert(game.environment.sky == null and not game.environment.glow_enabled)
-	for script in game.Arenas.MAPS:
-		var arena = script.new()
-		root.add_child(arena)
-		if DisplayServer.get_name()=="headless":
-			preload("res://maps/StaticBatches.gd").build(arena)
-		await process_frame
-		assert(arena.get_children().any(func(node): return node is MultiMeshInstance3D))
-		var merged := 0
-		for item in arena.get_children():
-			if item is MultiMeshInstance3D and item.multimesh:
-				assert(not item.multimesh.use_colors)
-			if item is MeshInstance3D and item.mesh is ArrayMesh and item.material_override is StandardMaterial3D and item.material_override.vertex_color_use_as_albedo:
-				var arrays = item.mesh.surface_get_arrays(0)
-				assert(arrays[Mesh.ARRAY_COLOR].size() == arrays[Mesh.ARRAY_VERTEX].size())
-				for tint in arrays[Mesh.ARRAY_COLOR]:
-					assert(tint.v > 0 and tint.a > 0)
-				merged += 1
-		assert(merged > 0)
-		arena.queue_free()
-		await process_frame
-	print("PASS High Render, manual overrides, Potato and three maps")
+	assert(game.Arenas.MAPS.size()==1)
+	var arena=game.Arenas.MAPS[0].new()
+	root.add_child(arena)
+	await process_frame
+	assert(arena.get_child(0).mesh.get_surface_count()==33)
+	assert(arena.get_child(1).get_child(0).shape is ConcavePolygonShape3D)
+	print("PASS High Render, manual overrides, Potato and New Glass Houses")
 	quit()

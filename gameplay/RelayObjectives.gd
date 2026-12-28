@@ -1,6 +1,6 @@
 extends Node
 
-const POINTS := [Vector3(-67,0,45),Vector3(55,0,46),Vector3(4,0,-60)]
+const POINTS := [Vector3(-44,0,-20),Vector3(12,0,4),Vector3(-12,0,36)]
 const HOLD := 4.0
 var progress := [0.0,0.0,0.0]
 var repaired := 0

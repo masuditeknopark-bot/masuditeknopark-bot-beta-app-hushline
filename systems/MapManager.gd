@@ -6,6 +6,10 @@ signal practice_cleared
 const View := preload("res://systems/FighterView.gd")
 const Arenas := preload("res://maps/Arenas.gd")
 var custom := false
+var mode := 0
+var killers := []
+var starts := preload("res://maps/TeamSpawns.gd").new()
+var potato
 var routes: RefCounted
 var prepared_map: Node3D
 var arena_index := 0
@@ -53,7 +57,7 @@ func _ready():
 	if killer:
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
-		for point in ([] if custom else GlassHouse.MULTIPLAYER_SPAWNS):
+		for point in ([] if custom or mode else starts.survivors.slice(0,4)):
 			spawn_survivor(point,routes,player,true)
 	else:
 		player = DefaultController.new()
@@ -61,6 +65,8 @@ func _ready():
 	player.show_reveals = killer
 	player.controls = hud
 	player.position = GlassHouse.HUNTER_SPAWN if killer else GlassHouse.SURVIVOR_SPAWN
+	if not custom and mode != 3:
+		player.position = starts.killers[0] if killer else starts.survivors[0]
 	player.collision_layer = 2
 	player.collision_mask = 3
 	add_child(player)
@@ -71,15 +77,28 @@ func _ready():
 		survival_hud.show_remaining_targets(remaining_targets)
 	else:
 		start_survival(routes)
+	if mode: setup_minigame(killer)
+	add_child(preload("res://UI/DevOverlay.gd").new())
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta: float):
+	if mode:
+		if potato: potato.step(delta)
+		if mode == 1:
+			for bot in allies:
+				if bot.alive:
+					var first: float = bot.position.distance_squared_to(killers[0].position)
+					bot.brain.threat = killers[0] if first < bot.position.distance_squared_to(killers[1].position) else killers[1]
+		return
 	if not custom and is_instance_valid(hunter):
 		objectives.step(delta,[player],round_state)
 		survival_hud.objective.text = objectives.caption()
 
 func _process(_delta: float):
+	if mode == 3:
+		View.show_local(player,survival_hud)
+		return
 	var music_killer = hunter if is_instance_valid(hunter) else player
 	var survivors := get_tree().get_nodes_in_group("survivor_target")
 	var target = Terror.music_survivor(player,music_killer,survivors)
@@ -91,18 +110,21 @@ func _process(_delta: float):
 		View.show_local(player,survival_hud)
 		if round_state != null:
 			var killer = hunter if is_instance_valid(hunter) else player
-			night = arena_index == 1 and round_state.elapsed >= 90.0
 			survival_hud.banner.text = round_state.banner(killer.profile.resource_name)
 			var opponents: Array = [hunter]+allies if is_instance_valid(hunter) else get_tree().get_nodes_in_group("survivor_target")
+			if mode:
+				survival_hud.banner.text = "DOUBLE TROUBLE" if mode == 1 else "ONE BOUNCE"
+				survival_hud.objective.text = "%d Killers   •   %d Survivors" % [killers.size(),remaining_targets]
+				if hunter: opponents = killers+allies
 			View.local_marks(player,opponents,round_state.lms_reveal_left > 0)
 
 func start_survival(routes: RefCounted):
-	if not custom:
+	if not custom and not mode:
 		var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
-		spawn_hunter(chosen,GlassHouse.HUNTER_SPAWN)
+		spawn_hunter(chosen,starts.killers[0])
 	player.add_to_group("survivor_target")
 	remaining_targets = 1
-	for point in ([] if custom else GlassHouse.SOLO_ALLY_SPAWNS):
+	for point in ([] if custom or mode else starts.survivors.slice(1,4)):
 		allies.append(spawn_survivor(point,routes,hunter,false))
 	survival_hud.show_health(player.health.current,player.health.maximum)
 	player.health.changed.connect(func(): survival_hud.show_health(player.health.current,player.health.maximum))
@@ -161,3 +183,27 @@ func on_target_eliminated(survivor):
 		survival_hud.show_remaining_targets(remaining_targets)
 		if not custom and remaining_targets == 0:
 			practice_cleared.emit()
+
+func setup_minigame(as_killer: bool):
+	if mode == 3:
+		potato = preload("res://gameplay/HotPotato.gd").new()
+		add_child(potato)
+		potato.setup()
+		return
+	if mode == 2:
+		player.health.maximum = 555
+		player.health.current = 555
+		player.health.changed.emit()
+	if as_killer: killers.append(player)
+	var roles := Roster.KILLERS.duplicate()
+	roles.shuffle()
+	while killers.size() < (2 if mode == 1 else 8):
+		var i := killers.size()
+		spawn_hunter(roles[i%roles.size()],starts.killers[i])
+		killers.append(hunter)
+	if as_killer: hunter = null
+	if mode == 1:
+		while remaining_targets < 8:
+			var bot = spawn_survivor(starts.survivors[remaining_targets],routes,killers[remaining_targets%2],as_killer)
+			allies.append(bot)
+		if as_killer: survival_hud.show_remaining_targets(remaining_targets)

@@ -110,6 +110,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 			return transit()
 		4:
 			var patch := attach_effect(Visual.build("rochas_wave"),"rochas_wave",global_position+Vector3.UP*.035)
+			get_tree().call_group("combat_debug","skill_zone",patch,WAVE_RADIUS,true,1.2)
 			var inside := {}
 			for target in get_tree().get_nodes_in_group("survivor_target"):
 				if in_wave(target,patch):

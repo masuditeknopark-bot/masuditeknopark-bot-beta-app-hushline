@@ -107,6 +107,7 @@ func cast_tether(forward: Vector3):
 		victim.health.damage(profile.get_meta("pull_damage"),true)
 	condition.slow_for(profile.get_meta("pull_killer_slow"))
 	show_tether(start+Vector3.UP,end+Vector3.UP)
+	get_tree().call_group("combat_debug","skill_box",start,forward,2*float(profile.get_meta("pull_radius")),(end-start).dot(forward),1.9)
 
 # Phase through obstacles, then check the landing capsule so the survivor
 # never finishes inside a wall. Back off towards the start if necessary.
@@ -158,6 +159,7 @@ func cast_portal() -> bool:
 	inside_portal = true
 	get_parent().add_child(portal)
 	portals.append(portal)
+	get_tree().call_group("combat_debug","skill_zone",portal,PORTAL_RADIUS,true)
 	return true
 
 func teleport_to(destination: Node3D) -> bool:

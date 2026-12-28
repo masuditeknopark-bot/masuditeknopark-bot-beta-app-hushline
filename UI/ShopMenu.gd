@@ -181,7 +181,9 @@ func show_character():
 		card.queue_free()
 	if skins_open:
 		cards.columns = 4 if selected == 1 else 3
-		skin_id = 3 if selected in [1,5] else 1
+		skin_id = 3 if selected in [1,2,5,6] else 1
+		if selected == 2: add_card(profile,3,"Hacklord",Color("12352a"))
+		if selected == 6: add_card(profile,3,"Geometry",Color("322451"))
 		if selected == 1:
 			add_card(profile,3,"Whimiscal",Color("543064"))
 			add_card(profile,4,"P4rtypwny",Color("7a354e"))
@@ -221,7 +223,7 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(300,420)
 	viewport.own_world_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if selected == 2 and index == 3 else SubViewport.UPDATE_ONCE
 	card.add_child(viewport)
 	var portrait := Camera3D.new()
 	portrait.environment = preview.get_child(0).environment.duplicate()
@@ -268,8 +270,14 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 func update_preview_rendering():
 	preview.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible and not skins_open else SubViewport.UPDATE_DISABLED
 
+func shop_item(index: int) -> int:
+	if skins_open and index == 3:
+		if selected == 1: return Wallet.WHIMISCAL
+		if selected == 5: return Wallet.AZURE_CLASSIC
+	return selected
+
 func buy_selected():
-	var item := Wallet.AZURE_CLASSIC if skins_open and selected == 5 and skin_id == 3 else selected
+	var item := shop_item(skin_id)
 	if skins_open and (skin_id != 3 or Wallet.owns(item)):
 		if Wallet.owns(selected):
 			equipped.emit(selected,skin_id)
@@ -293,24 +301,24 @@ func refresh():
 	for button in characters.get_children():
 		button.set_pressed_no_signal(button.get_meta("character_id")==selected)
 	character_title.text = Roster.PROFILES[selected].resource_name
-	var classic := skins_open and selected == 5 and skin_id == 3
+	var item := shop_item(skin_id)
 	preview.get_parent().visible = not skins_open
 	cards.visible = skins_open
 	for card in cards.get_children():
 		var id: int = card.get_meta("skin")
 		card.set_pressed_no_signal(id == skin_id)
-		card.get_node("Price").text = "1000 PP" if selected == 5 and id == 3 and not Wallet.owns(Wallet.AZURE_CLASSIC) else ""
-	var item := Wallet.AZURE_CLASSIC if classic else selected
+		var product := shop_item(id)
+		card.get_node("Price").text = "%d PP" % Wallet.PRICES[product] if product != selected and not Wallet.owns(product) else ""
 	var owned := Wallet.owns(item)
 	var price: int = Wallet.PRICES.get(item,0)
 	buy_button.disabled = owned or Wallet.balance < price
 	buy_button.tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buy_button.disabled else ""
 	buy_button.text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),price]
-	if skins_open and (not classic or owned):
+	if skins_open and (item == selected or owned):
 		buy_button.disabled = not Wallet.owns(selected)
 		buy_button.text = Prefs.phrase("Unlock character first","Buka karakter dahulu","キャラクター未購入") if buy_button.disabled else Prefs.phrase("Equip","Pakai","装備")
 		buy_button.tooltip_text = ""
-	elif classic and not Wallet.owns(5):
+	elif item == Wallet.AZURE_CLASSIC and not Wallet.owns(5):
 		buy_button.text += Prefs.phrase("  •  Requires Azure to equip","  •  Perlu Azure untuk dipakai","  •  装備にはAzureが必要")
 	update_preview_rendering()
 

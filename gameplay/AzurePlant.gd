@@ -7,7 +7,7 @@ const Visuals := preload("res://scripts/EffectVisuals.gd")
 
 const BULB_RADIUS := 12.0
 const BULB_HEARING_RADIUS := 3.375
-const VINE_RADIUS := 36.0
+const VINE_RADIUS := 6.0
 
 var vine := false
 var arm_left := 1.2
@@ -24,6 +24,7 @@ func _ready():
 	set_meta("effect",kind)
 	add_to_group("network_effect")
 	add_child(Visuals.build(kind))
+	get_tree().call_group("combat_debug","skill_zone",self,VINE_RADIUS if vine else BULB_RADIUS,true)
 
 func find_target(radius: float, hearing := false) -> Node3D:
 	var best := radius

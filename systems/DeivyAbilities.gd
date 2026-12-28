@@ -78,6 +78,7 @@ func request(actor,slot: int):
 		super.request(actor,slot)
 		return
 	var ally = nearest(actor,5,true)
+	get_tree().call_group("combat_debug","skill_square",actor.global_position,10.0)
 	if not ally:
 		status_text = "CLONED · Dekati survivor"
 		status_left = 1
@@ -186,6 +187,7 @@ func step(actor,delta: float):
 		if ally:
 			ally.ability.accelerate(dt*lamps.size()*actor.profile.get_meta("lantern_boost"))
 		if pulse>=.99999:
+			get_tree().call_group("combat_debug","skill_square",actor.global_position,5.0)
 			pulse -= 1
 			if ally:
 				ally.health.heal(lamps.size())

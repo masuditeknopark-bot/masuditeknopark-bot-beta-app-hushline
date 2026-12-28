@@ -48,6 +48,10 @@ func _ready():
 			var event := InputEventKey.new()
 			event.physical_keycode = keys[action]
 			InputMap.action_add_event(action,event)
+			# Some Android keyboards only report the logical key.
+			var logical := InputEventKey.new()
+			logical.keycode = keys[action]
+			InputMap.action_add_event(action,logical)
 	var world := WorldEnvironment.new()
 	var env := environment
 	env.background_mode = Environment.BG_COLOR
@@ -97,13 +101,17 @@ func _ready():
 	var practice := preload("res://UI/PracticeMenu.gd").new()
 	add_child(practice)
 	practice.chosen.connect(enter_arena)
+	practice.minigame.connect(func(mode): enter_arena(false,mode))
 	play.pressed.connect(practice.show)
 	multiplayer_button.text = "Multiplayer"
 	multiplayer_button.pressed.connect(open_network)
 	network.name = "Network"
 	add_child(network)
 	network.online_closed.connect(func(): menu.show())
-	network.arena_visible.connect(func(shown): stage.visible = not shown)
+	network.arena_visible.connect(func(shown):
+		stage.visible = not shown
+		stage.process_mode = Node.PROCESS_MODE_DISABLED if shown else Node.PROCESS_MODE_INHERIT
+	)
 	quality.pressed.connect(toggle_quality)
 	role.pressed.connect(switch_role)
 	update_role_label()
@@ -112,6 +120,7 @@ func _ready():
 	stage = preload("res://lobby/Platform.gd").new()
 	stage.profile = profiles[selection]
 	add_child(stage)
+	stage.set_low_power_mode(quality_level == 0 or bool(Prefs.value("potato")) or int(Prefs.value("processing")) == 2)
 	stage.model.apply_skin(skin_picker.selected)
 
 func build_menu():
@@ -138,11 +147,16 @@ void fragment() {
 	box.anchor_right = .078
 	box.anchor_top = .5
 	box.anchor_bottom = .5
-	box.offset_top = -322
+	box.offset_top = -335
 	box.offset_right = 448
 	box.offset_bottom = 243
-	box.add_theme_constant_override("separation",9)
-	box.add_child(preload("res://lobby/Wordmark.gd").new())
+	box.add_theme_constant_override("separation",6)
+	var wordmark := preload("res://lobby/Wordmark.gd").new()
+	box.add_child(wordmark)
+	map_picker.item_selected.connect(func(index):
+		wordmark.map_title = Arenas.NAMES[index].to_upper()
+		wordmark.queue_redraw()
+	)
 	box.add_child(status)
 	status.custom_minimum_size.y = 26
 	status.add_theme_font_size_override("font_size",19)
@@ -178,6 +192,15 @@ void fragment() {
 	cosmetics.add_child(credits_button)
 	credits_button.pressed.connect(func(): credits.popup_centered(Vector2i(620,255)))
 	map_picker.custom_minimum_size.y = 44
+	var versions := preload("res://UI/GameVersion.gd").new()
+	add_child(versions)
+	var version_button := Button.new()
+	version_button.text = "Game Version"
+	version_button.custom_minimum_size.y = 44
+	version_button.add_theme_font_size_override("font_size",22)
+	stylize(version_button)
+	box.add_child(version_button)
+	version_button.pressed.connect(versions.open)
 	var carousel := VBoxContainer.new()
 	menu.add_child(carousel)
 	carousel.anchor_left = preload("res://lobby/Platform.gd").STAGE_X
@@ -186,7 +209,7 @@ void fragment() {
 	carousel.anchor_bottom = 1
 	carousel.offset_left = -280
 	carousel.offset_right = 280
-	carousel.offset_top = -129
+	carousel.offset_top = -142
 	carousel.offset_bottom = -20
 	carousel.add_theme_constant_override("separation",6)
 	var row := HBoxContainer.new()
@@ -201,6 +224,7 @@ void fragment() {
 	next.text = "›"
 	previous.pressed.connect(switch_role.bind(-1))
 	next.pressed.connect(switch_role)
+	skill_line.clip_text = true
 	skill_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skill_line.add_theme_font_size_override("font_size",18)
 	skill_line.modulate = Color("d9bbbe")
@@ -243,6 +267,8 @@ func apply_settings():
 	var high_shadows := ultra if shadows < 0 else shadows == 1
 	var processing := int(Prefs.value("processing"))
 	var cpu_lite := potato or processing == 2
+	if is_instance_valid(stage) and stage.has_method("set_low_power_mode"):
+		stage.set_low_power_mode(potato or lite or cpu_lite)
 	sun.shadow_enabled = not potato and ((not lite or enhanced) if shadows<0 else shadows==1)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high_shadows and not cpu_lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 38.0 if cpu_lite else (85.0 if high_shadows else 50.0)
@@ -309,7 +335,10 @@ func refresh_skin_picker():
 		extra = ["Whimiscal","P4rtypwny"]
 	elif selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC):
 		extra = ["Azure Classic"]
-	if skin_picker.item_count == 3+extra.size():
+	elif selection in [2,6]:
+		extra = ["Hacklord" if selection == 2 else "Geometry"]
+	if skin_picker.item_count == 3+extra.size() and (extra.is_empty() or skin_picker.get_item_text(3) == extra[0]):
+		if selection == 1: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL))
 		return
 	if skin_picker.selected >= 3:
 		skin_picker.select(0)
@@ -317,6 +346,7 @@ func refresh_skin_picker():
 		skin_picker.remove_item(skin_picker.item_count-1)
 	for title in extra:
 		skin_picker.add_item(title)
+	if selection == 1: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL))
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())
@@ -329,7 +359,11 @@ func update_role_label():
 	var kind := "Survivor" if not profiles[selection].has_meta("controller") else "Killer"
 	role.text = "%s  /  %s" % [kind,profiles[selection].resource_name]
 	var key := "skill_labels" if kind=="Killer" else "survivor_labels"
-	skill_line.text = "   ·   ".join(profiles[selection].get_meta(key,PackedStringArray()))
+	var skills: PackedStringArray = profiles[selection].get_meta(key,PackedStringArray())
+	var separator := "   ·   "
+	skill_line.text = separator.join(skills)
+	if skills.size() > 4:
+		skill_line.text = separator.join(skills.slice(0,3))+"\n"+separator.join(skills.slice(3))
 	update_play_button()
 
 func update_play_button():
@@ -349,7 +383,7 @@ func open_network():
 	network.local_skin = skin_picker.selected
 	network.open(selection)
 
-func enter_arena(custom := false):
+func enter_arena(custom := false, mode := 0):
 	if active or not Wallet.owns(selection) or network.room_layer.visible or network.in_room or (round_state != null and not round_state.ended):
 		return
 	active = true
@@ -357,11 +391,12 @@ func enter_arena(custom := false):
 	menu.hide()
 	var panel
 	var prepared: Node3D
+	var map_title: String = Arenas.NAMES[map_picker.selected]
 	if DisplayServer.get_name() != "headless":
 		panel = preload("res://UI/LoadingPanel.gd").new()
 		panel.layer = 100
 		add_child(panel)
-		await panel.stage("Map  /  "+Arenas.NAMES[map_picker.selected],5)
+		await panel.stage("Map  /  "+map_title,5)
 		prepared = Arenas.MAPS[map_picker.selected].new()
 		add_child(prepared)
 		await panel.stage("Textures & shadows",40)
@@ -374,10 +409,15 @@ func enter_arena(custom := false):
 	stage.queue_free()
 	var arena := preload("res://systems/MapManager.gd").new()
 	arena.custom = custom
+	arena.mode = mode
+	if mode: round_state.time_left = [0,180,60,150][mode]
 	arena.profile = profiles[selection]
 	arena.round_state = round_state
 	arena.arena_index = map_picker.selected
 	arena.local_skin = skin_picker.selected
+	if mode >= 2 and profiles[selection].has_meta("controller"):
+		arena.profile = profiles[0]
+		arena.local_skin = 0
 	arena.hunter_profile_index = practice_killer_override
 	arena.prepared_map = prepared
 	if panel:
@@ -398,15 +438,16 @@ func enter_arena(custom := false):
 		var commands := preload("res://UI/PracticeCommands.gd").new()
 		arena.add_child(commands)
 		return
-	Wallet.set_active(true)
-	arena.player.points_earned.connect(Wallet.add)
+	if not mode:
+		Wallet.set_active(true)
+		arena.player.points_earned.connect(Wallet.add)
 	round_state.clock_changed.connect(arena.survival_hud.show_clock)
-	round_state.update_survivors(arena.remaining_targets)
+	if not mode: round_state.update_survivors(arena.remaining_targets)
 	arena.survival_hud.show_clock(ceili(round_state.time_left))
 	arena.survivor_eliminated.connect(on_survivor_eliminated)
 	arena.practice_cleared.connect(round_state.finish)
 	if panel:
-		await panel.stage("Rendering  /  "+Arenas.NAMES[arena.arena_index],90)
+		await panel.stage("Rendering  /  "+map_title,90)
 		arena.process_mode = Node.PROCESS_MODE_INHERIT
 		round_state.process_mode = Node.PROCESS_MODE_INHERIT
 		panel.queue_free()
@@ -414,12 +455,23 @@ func enter_arena(custom := false):
 func on_survivor_eliminated(is_local: bool):
 	if not active or round_state == null or round_state.ended:
 		return
-	if is_local:
+	if is_local or (stage.mode == 3 and stage.remaining_targets <= 1):
 		round_state.finish()
+	elif stage.mode:
+		return
 	else:
 		round_state.update_survivors(stage.remaining_targets,true)
 
 func on_round_finished():
+	if active and stage.mode:
+		var won: bool = stage.remaining_targets == 0 if stage.profile.has_meta("controller") else stage.player.health.current > 0
+		status.text = "You win!" if won else "You lost!"
+		stage.survival_hud.banner.text = status.text
+		stage.process_mode = Node.PROCESS_MODE_DISABLED
+		round_state.queue_free()
+		round_state = null
+		get_tree().create_timer(2.0).timeout.connect(show_lobby)
+		return
 	if active and stage.custom:
 		round_state.queue_free()
 		round_state = null
@@ -456,6 +508,7 @@ func show_lobby():
 	stage = preload("res://lobby/Platform.gd").new()
 	stage.profile = profiles[selection]
 	add_child(stage)
+	stage.set_low_power_mode(quality_level == 0 or bool(Prefs.value("potato")) or int(Prefs.value("processing")) == 2)
 	stage.model.apply_skin(skin_picker.selected)
 	update_play_button()
 	menu.show()

@@ -57,6 +57,7 @@ func perform(actor,slot: int,_forward: Vector3):
 	match slot:
 		0:
 			var ally = nearest(actor)
+			get_tree().call_group("combat_debug","skill_square",actor.global_position,data_for(actor).get_meta("tag_width"))
 			if ally:
 				tags.append(ally)
 		1:
@@ -67,6 +68,7 @@ func perform(actor,slot: int,_forward: Vector3):
 			var width: float = data_for(actor).get_meta("shock_width")
 			var hit := {}
 			for center in allies:
+				get_tree().call_group("combat_debug","skill_square",center.global_position,width)
 				var wave := preload("res://scripts/SurvivorEffects.gd").spawn(actor,&"shockwave",.4)
 				wave.global_position = center.global_position
 				wave.scale = Vector3(width,1,width)

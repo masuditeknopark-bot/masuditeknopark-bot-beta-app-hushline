@@ -12,6 +12,8 @@ func _ready():
 	add_child(Visuals.build(&"wave"))
 	rotation.y = atan2(heading.x,heading.z)
 	scale.x = float(profile.get_meta("infection_radius"))/1.63
+	scale.y = .48
+	get_tree().call_group("combat_debug","skill_box",global_position,heading,2*float(profile.get_meta("infection_radius")),.12,1.0,self)
 
 func _physics_process(delta: float):
 	var travel := float(profile.get_meta("infection_speed"))*delta

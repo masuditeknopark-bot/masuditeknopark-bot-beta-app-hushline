@@ -5,30 +5,69 @@ var guard: MeshInstance3D
 var focus := Node3D.new()
 var shot_prop := Node3D.new()
 
-func dress(profile: Resource):
-	build_body(profile)
+# Revolve a profile around the vertical axis. The brim curls up on one side.
+func millinery(rows: Array, height: float, tint: String, brim := false, pinch := false):
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var previous := PackedVector3Array()
+	for row in rows:
+		var ring := PackedVector3Array()
+		for i in 48:
+			var a := TAU*i/48
+			var x: float = row.x*sin(a)
+			var y: float = row.y
+			if brim:
+				var curl := smoothstep(.18,.48,-x)
+				y += .205*curl-.048*x-.055*smoothstep(.24,.47,x)
+				x += .114*curl
+			if pinch:
+				y -= .046*exp(-x*x/.0012)*smoothstep(.11,.19,y)
+			ring.append(Vector3(x,y,row.z*cos(a)))
+		if not previous.is_empty():
+			for i in 48:
+				var j := (i+1)%48
+				for v in [previous[i],ring[i],ring[j],previous[i],ring[j],previous[j]]:
+					surface.add_vertex(v)
+		previous = ring
+	surface.index()
+	surface.generate_normals()
+	var piece := block(Vector3.UP*height,Vector3.ONE,tint,false)
+	piece.mesh = surface.commit()
+
+func dress(_profile: Resource):
 	var strap := "252630"
 	var steel := "323c42"
 	var armor := "505c4e"
 	var trim := "d39258"
-	block(Vector3(0,1.912,0),Vector3(.507,.177,.485),armor,false)
-	block(Vector3(0,1.843,.036),Vector3(.544,.06,.523),steel,false)
-	block(Vector3(0,1.921,.25),Vector3(.058,.13,.02),trim,false)
-	block(Vector3(0,1.12,0),Vector3(.756,.562,.442),steel,false)
-	block(Vector3(0,1.18,.238),Vector3(.56,.295,.042),armor,false)
-	block(Vector3(0,1.15,-.257),Vector3(.603,.471,.09),armor,false)
-	block(Vector3(0,1.15,-.313),Vector3(.224,.075,.032),trim,false)
-	block(Vector3(0,.824,0),Vector3(.759,.132,.454),strap,false)
+	var skin := "e3ae7e"
+	block(Vector3(0,1.115,0),Vector3(.74,.73,.37),"705a40",false)
+	millinery([Vector3(0,-.211,0),Vector3(.16,-.21,.16),Vector3(.201,-.191,.201),
+		Vector3(.214,-.145,.214),Vector3(.214,.17,.214),Vector3(.18,.21,.18),Vector3(0,.21,0)],1.687,skin)
 	for side in [-1,1]:
-		block(Vector3(side*.25,1.369,0),Vector3(.109,.245,.462),strap,false)
-		block(Vector3(side*.25,1.298,.24),Vector3(.125,.081,.039),trim,false)
-		block(Vector3(side*.21,.974,.258),Vector3(.188,.192,.108),armor,false)
-	for i in limbs.size():
-		var arm := i%2!=0
-		var pad := block(Vector3(0,-.136 if arm else -.47,0),Vector3(.367,.197,.393),armor if arm else steel,false)
-		pad.reparent(limbs[i],false)
-		var cuff := block(Vector3(0,-.63,.006),Vector3(.366,.216,.404),strap,false)
-		cuff.reparent(limbs[i],false)
+		for arm in [false,true]:
+			var joint := Node3D.new()
+			joint.position = Vector3(side*(.563 if arm else .19),1.48 if arm else .74,0)
+			add_child(joint)
+			var part := block(Vector3(0,-.369,0),Vector3(.36,.736,.37),skin if arm else "493c33",false)
+			part.reparent(joint,false)
+			limbs.append(joint)
+		var brow := block(Vector3(side*.063,1.724,.205),Vector3(.075,.017,.012),"150e0c",false)
+		brow.rotation.z = side*.19
+		brow.rotation.y = side*.3
+		block(Vector3(side*.052,1.707,.21),Vector3(.016,.037,.012),"150e0c",false)
+	for i in 6:
+		var a := i*PI/10
+		var smile := block(Vector3(.044+.045*sin(a),1.588-.04*cos(a),.211-.016*sin(a)),Vector3(.021,.014,.012),"150e0c",false)
+		smile.rotation.z = a
+	millinery([Vector3(0,-.01,0),Vector3(.485,-.01,.39),Vector3(.49,0,.395),
+		Vector3(.484,.01,.39),Vector3(0,.01,0)],1.828,"60452f",true)
+	millinery([Vector3(.254,0,.248),Vector3(.231,.085,.221),Vector3(.165,.18,.16),
+		Vector3(.132,.201,.13),Vector3(0,.2,0)],1.83,"856446",false,true)
+	millinery([Vector3(.258,0,.252),Vector3(.245,.048,.239)],1.838,"fff1cf")
+	for i in range(-8,9):
+		var angle := i*.36
+		var stud := block(Vector3(.253*sin(angle),1.85,.248*cos(angle)),Vector3(.019,.016,.014),"503522",false)
+		stud.rotation.y = angle
 	blade = block(Vector3(.08,-.88,.15),Vector3(.1,.76,.065),"b9d0d2",false)
 	blade.reparent(limbs[3],false)
 	guard = block(Vector3(.08,-.55,.15),Vector3(.29,.065,.12),trim,false)
@@ -64,7 +103,19 @@ func dress(profile: Resource):
 
 	rig_survivor()
 
+	blade.hide()
+	guard.hide()
+
+func animate(speed: float, delta: float):
+	super.animate(speed,delta)
+	blade.hide()
+	guard.hide()
+	shot_prop.hide()
+	focus.hide()
+
 func pose_attack(progress: float):
+	if progress == 1.0:
+		return
 	var channeling := progress>=2
 	blade.visible = not channeling
 	guard.visible = not channeling

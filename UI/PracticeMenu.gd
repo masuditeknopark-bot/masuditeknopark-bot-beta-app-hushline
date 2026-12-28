@@ -22,7 +22,9 @@ func build_options():
 	title("PRACTICE")
 	option("Custom Practice",select.bind(true),true)
 	option("Default Practice",select.bind(false))
+	option("Minigame",open_modes)
 	option("Back",hide)
+	build_modes()
 
 func select(custom: bool):
 	hide()
@@ -54,3 +56,33 @@ func option(value: String, action: Callable, accent := false, parent: Control = 
 		button.add_theme_stylebox_override(state,style)
 	button.pressed.connect(action)
 	return button
+
+signal minigame(mode: int)
+var submenu: VBoxContainer
+
+func open_modes():
+	panel.hide()
+	submenu.show()
+
+func back_to_practice():
+	submenu.hide()
+	panel.show()
+
+func launch(mode: int):
+	hide()
+	back_to_practice()
+	minigame.emit(mode)
+
+func build_modes():
+	submenu = VBoxContainer.new()
+	panel.get_parent().add_child(submenu)
+	submenu.add_theme_constant_override("separation",14)
+	var heading := title("MINIGAME")
+	heading.reparent(submenu)
+	for i in 3:
+		var row := option(["Double Trouble     /     03:00","One Bounce     /     01:00","Hot Potato     /     02:30"][i],launch.bind(i+1),false,submenu)
+		row.custom_minimum_size = Vector2(530,84)
+		row.text += "\n"+["2 Killers   •   8 Survivors","8 Killers   •   1 Survivor   •   555 HP","8 Survivors   •   Oper kentang sebelum meledak"][i]
+		row.add_theme_color_override("font_color",[Color("ff95a8"),Color("88ddff"),Color("ffce77")][i])
+	option("Back",back_to_practice,true,submenu)
+	submenu.hide()

@@ -13,6 +13,7 @@ var refresh := 0.0
 var attack_left := 0.0
 
 func _ready():
+	get_tree().call_group("combat_debug","skill_zone",self,1.45,true)
 	add_to_group("network_effect")
 	add_to_group("entity_minion")
 	set_meta("effect","zombie")

@@ -27,6 +27,7 @@ func _ready():
 	collider.shape = capsule
 	add_child(collider)
 	add_child(shell)
+	get_tree().call_group("combat_debug","skill_zone",self,3.36,true)
 	add_to_group("network_effect")
 	set_meta("effect","courier")
 

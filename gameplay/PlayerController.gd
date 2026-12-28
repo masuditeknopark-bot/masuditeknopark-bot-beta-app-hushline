@@ -20,6 +20,7 @@ var pose_elapsed := 0.0
 var view_factor := 1.0
 var profile := preload("res://characters/survivors/dummy.tres")
 var ability
+var skills_disabled := false
 var avatar
 var pivot := Node3D.new()
 var boom: SpringArm3D
@@ -94,8 +95,8 @@ func _physics_process(delta):
 	if local_input:
 		axis = controls.movement()
 	var dir := Vector3(axis.x,0,axis.y).rotated(Vector3.UP,pivot.rotation.y)
-	var low: bool = controls.can_crouch and (controls.low or (local_input and Input.is_key_pressed(KEY_CTRL)))
-	var fast: bool = controls.fast or (local_input and Input.is_key_pressed(KEY_SHIFT))
+	var low: bool = controls.crouch_pressed() if local_input else controls.can_crouch and controls.low
+	var fast: bool = controls.sprint_pressed() if local_input else controls.fast
 	var stunned := condition.is_stunned()
 	if ability:
 		var requests := [controls.cast,controls.ghostcast,controls.colacast,controls.fourthcast]
@@ -110,7 +111,7 @@ func _physics_process(delta):
 			return
 		if not stunned:
 			for slot in requests.size():
-				if requests[slot]:
+				if requests[slot] and not skills_disabled:
 					ability.request(self,slot)
 		if local_input:
 			View.survivor_cooldowns(controls,ability.cooldowns())

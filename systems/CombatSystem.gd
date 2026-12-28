@@ -14,6 +14,8 @@ static func target_capsule(target: CharacterBody3D) -> CollisionShape3D:
 	return null
 
 static func melee_target(actor: CharacterBody3D, facing: Vector3, reach: float, team := "survivor_target", height_limit := 1.1):
+	if team == "survivor_target" or team == "killer_target":
+		actor.get_tree().call_group("combat_debug","melee",actor.global_position+Vector3.UP,facing,reach)
 	var closest: Node3D
 	var best := INF
 	for target in actor.get_tree().get_nodes_in_group(team):
@@ -45,6 +47,8 @@ static func line_targets(source: Node3D, start: Vector3, end: Vector3, radius: f
 	var attack_end := end+Vector3.UP*.85
 	if attack_start.distance_squared_to(attack_end)<.000001:
 		return hits
+	if team != "survivor_decoy":
+		source.get_tree().call_group("combat_debug","sweep",attack_start,attack_end,radius)
 	for target in source.get_tree().get_nodes_in_group(team):
 		var capsule := target_capsule(target)
 		if capsule == null or target.health.current == 0:

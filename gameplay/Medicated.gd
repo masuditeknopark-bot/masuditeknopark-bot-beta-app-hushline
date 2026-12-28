@@ -55,6 +55,7 @@ func fly():
 func pulse():
 	pulses += 1
 	var radius: float = profile.get_meta("heal_radius")
+	get_tree().call_group("combat_debug","skill_zone",self,radius)
 	for survivor in get_tree().get_nodes_in_group("survivor_target"):
 		var offset: Vector3 = survivor.global_position-global_position
 		if offset.y < -.4 or offset.length_squared() > radius*radius:

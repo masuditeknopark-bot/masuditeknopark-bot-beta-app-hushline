@@ -87,6 +87,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		if slot==0:
 			strike(Combat.melee_target(self,forward,profile.get_meta("tag_range"),"survivor_target",2.2),randi_range(10,25))
 		else:
+			get_tree().call_group("combat_debug","skill_zone",self,profile.get_meta("explode_radius"))
 			for target in get_tree().get_nodes_in_group("survivor_target"):
 				if global_position.distance_to(target.global_position)<=profile.get_meta("explode_radius"):
 					strike(target,30)

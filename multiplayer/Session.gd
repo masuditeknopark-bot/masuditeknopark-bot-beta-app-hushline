@@ -360,7 +360,8 @@ func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlo
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
 	skins[sender] = 3 if skin == 3 and killer == 5 and Wallet.AZURE_CLASSIC in unlocks and 5 in unlocks else (skin if skin in [0,1,2] else 0)
-	if killer == 1 and skin in [3,4]: skins[sender] = skin
+	if killer == 1 and (skin == 4 or (skin == 3 and Wallet.WHIMISCAL in unlocks)): skins[sender] = skin
+	if killer in [2,6] and killer in unlocks and skin == 3: skins[sender] = 3
 	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
 	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
 		survivor = 0
@@ -529,8 +530,8 @@ func _physics_process(delta: float):
 func send_inputs():
 	var touch = stage.hud
 	var yaw: float = stage.pivot.rotation.y
-	send_motion.rpc_id(SERVER,epoch,touch.movement(),touch.fast or Input.is_key_pressed(KEY_SHIFT),
-		touch.low or Input.is_key_pressed(KEY_CTRL),yaw,touch.shiftlock)
+	send_motion.rpc_id(SERVER,epoch,touch.movement(),touch.sprint_pressed(),
+		touch.crouch_pressed(),yaw,touch.shiftlock)
 	for slot in touch.take_killer_requests():
 		send_ability.rpc_id(SERVER,epoch,slot,yaw)
 	if touch.cast:
@@ -580,7 +581,7 @@ func begin_round(id: int, roles: Dictionary, selected_killer: int, selected_aren
 	if is_instance_valid(stage) or not roles.has(multiplayer.get_unique_id()):
 		return
 	epoch = id
-	arena_index = clampi(selected_arena,0,2)
+	arena_index = clampi(selected_arena,0,preload("res://maps/Arenas.gd").MAPS.size()-1)
 	open_match(roles,selected_killer)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)

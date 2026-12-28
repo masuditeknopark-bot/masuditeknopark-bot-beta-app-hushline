@@ -157,7 +157,7 @@ func _physics_process(delta):
 func swing_progress() -> float:
 	return minf(.5,(HOLD_SECONDS-grab_left)*2) if can_throw() else super.swing_progress()
 
-const ENSTRANGLE_RANGE := 76.5
+const ENSTRANGLE_RANGE := 38.25
 const UNEARTHING_RANGE := 18.0
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
@@ -305,6 +305,7 @@ func set_golem(active: bool):
 	controls.configure_killer(active_labels())
 
 func bloom():
+	get_tree().call_group("combat_debug","skill_zone",self,4.5)
 	Effects.azure_effect(self,&"azure_bloom",global_position,.45)
 	for target in get_tree().get_nodes_in_group("survivor_target"):
 		var distance: float = target.global_position.distance_to(global_position)
@@ -321,6 +322,7 @@ func inside_line(target: Node3D, origin: Vector3, direction: Vector3, reach: flo
 	return along >= 0 and along <= reach and (offset-direction*along).length() <= width
 
 func unearth(forward: Vector3):
+	get_tree().call_group("combat_debug","skill_box",global_position,forward,2.3,UNEARTHING_RANGE,5.0)
 	var origin := global_position
 	fissures.append(Effects.azure_trace(self,origin,origin+forward*UNEARTHING_RANGE,&"azure_fissure",5.0))
 	for target in get_tree().get_nodes_in_group("survivor_target"):

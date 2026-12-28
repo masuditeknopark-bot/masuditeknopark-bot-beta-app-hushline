@@ -74,6 +74,7 @@ func hit_at(point: Vector3, forward: Vector3):
 	query.shape = spike_shape
 	query.transform = Transform3D(Basis.IDENTITY,point+Vector3.UP*SPIKE_HEIGHT*.5)
 	query.collision_mask = 2
+	get_tree().call_group("combat_debug","spike",spike_shape,query.transform)
 	for hit in get_world_3d().direct_space_state.intersect_shape(query,32):
 		var survivor = hit.collider
 		var id: int = hit.collider_id

@@ -35,6 +35,7 @@ func perform(actor, slot: int, forward: Vector3):
 		2:
 			swing_left = SWING_DURATION
 			var radius: float = data.get_meta("slice_radius")
+			get_tree().call_group("combat_debug","skill_zone",actor,radius)
 			var ring := Effects.spawn(actor,&"slice",.36)
 			ring.global_position = actor.global_position
 			ring.scale = Vector3.ONE*radius

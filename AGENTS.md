@@ -9,3 +9,9 @@ Full hanya mengatur gaya percakapan. Pertahankan semua fakta teknis, batasan, da
 Pertahankan semua instruksi proyek yang berlaku dan standar kualitas kode. Tulis kode, komentar, dokumentasi, dan pesan commit dengan bahasa normal. Mode Full tidak mengurangi ketelitian implementasi atau verifikasi.
 
 Skill dipasang dari Caveman v3.0.0, commit `b33a39554ed06cbc7d7d3198ff90c171e8043b69`, yang menyediakan mode bernama Full.
+
+## Implementasi dan keluaran terminal
+
+Baca [Ponytail](.agents/skills/ponytail/SKILL.md) dan gunakan mode Full untuk tugas pemrograman secara default. Pilih perubahan sederhana yang menyelesaikan tugas sepenuhnya. Pertahankan validasi, keamanan, dan pengujian. Caveman Full tetap mengatur gaya percakapan.
+
+Gunakan RTK jika tersedia untuk meringkas keluaran perintah yang didukung, misalnya `rtk git status`. Gunakan perintah asli saat membutuhkan keluaran lengkap atau bila RTK tidak tersedia.

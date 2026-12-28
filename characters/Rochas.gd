@@ -116,3 +116,14 @@ func pose_attack(progress: float):
 	chest.rotation = rest_pose[0]+Vector3(-.18*wind+.34*strike,-.56*wind+.6*strike,.16*wind)*recover
 	limbs[1].rotation = rest_pose[1]+Vector3(.8*wind-1.36*strike,.36*strike,-.93*wind)*recover
 	limbs[3].rotation = rest_pose[2]+Vector3(-.54*wind+.67*strike,0,.32*draw)*recover
+
+var alternate: Node3D
+
+func apply_skin(index: int):
+	shell.visible = index != 3
+	if index == 3 and not alternate:
+		alternate = preload("res://characters/LinkedSkin.gd").new()
+		add_child(alternate)
+		alternate.build(false)
+	if alternate: alternate.visible = index == 3
+	super.apply_skin(0 if index == 3 else index)

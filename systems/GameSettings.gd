@@ -6,6 +6,7 @@ const DEFAULTS := {
 	"main_audio":100, "chase_audio":100, "lms_audio":100,
 	"high_render":-1, "processing":0, "higher_shadows":-1,
 	"render_distance":0, "resolution_percent":0, "potato":false,
+	"show_hitbox":false, "show_collision":false, "show_ping":false, "show_version":false,
 	"fps_show":false, "fps_limit":0, "layout":0, "button_size":1.0
 }
 static var data := {}

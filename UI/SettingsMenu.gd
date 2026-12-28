@@ -18,7 +18,7 @@ const OPTION_TEXT := {
 var page_names := [
 	["General","Umum","一般"],["Audio","Audio","オーディオ"],
 	["Graphics","Grafis","グラフィック"],["Customize","Kontrol","カスタマイズ"],
-	["Language","Bahasa","言語"]
+	["Language","Bahasa","言語"],["Devs","Devs","Devs"]
 ]
 
 func _ready():
@@ -54,6 +54,10 @@ func _ready():
 	choice(3,["Touch layout","Layout sentuh","タッチ配置"],"layout",["L joystick","R joystick"],[0,1])
 	choice(3,["Button size","Ukuran tombol","ボタンサイズ"],"button_size",["80%","100%","110%"],[.8,1.0,1.1])
 	choice(4,["Display language","Bahasa tampilan","表示言語"],"language",["English","Indonesia","日本語"],[0,1,2])
+	choice(5,["Show Hitbox","Tampilkan hitbox","ヒットボックス表示"],"show_hitbox",["OFF","ON"],[false,true])
+	choice(5,["Show Collision Hitbox","Tampilkan batas tabrakan","衝突判定表示"],"show_collision",["OFF","ON"],[false,true])
+	choice(5,["Show Ping","Tampilkan ping","Ping 表示"],"show_ping",["OFF","ON"],[false,true])
+	choice(5,["Show Game Version in Game","Tampilkan versi saat bermain","ゲーム中のバージョン表示"],"show_version",["OFF","ON"],[false,true])
 	refresh_text()
 
 func row(page: int, words: Array) -> HBoxContainer:

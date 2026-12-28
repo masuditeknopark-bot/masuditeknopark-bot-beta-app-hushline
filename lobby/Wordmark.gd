@@ -1,6 +1,7 @@
 extends Control
 
 var loading := false
+var map_title := "GLASS HOUSE"
 const INK := Color("f6ebe3")
 const BLOOD := Color("ff475c")
 
@@ -13,8 +14,8 @@ func _draw():
 	for i in 3:
 		var x := i*10
 		draw_colored_polygon([Vector2(x,21),Vector2(x+7,21),Vector2(x+13,2),Vector2(x+6,2)],BLOOD)
-	draw_string(font,Vector2(45,19),"NEW SURVIVOR ARRIVAL",HORIZONTAL_ALIGNMENT_LEFT,-1,18,BLOOD)
-	draw_string(font,Vector2(272,19),"0.2.41   BETA",HORIZONTAL_ALIGNMENT_RIGHT,176,14,Color("dbc2c4"))
+	draw_string(font,Vector2(45,19),"spend money🤑 💰 💸",HORIZONTAL_ALIGNMENT_LEFT,-1,18,BLOOD)
+	draw_string(font,Vector2(272,19),"0.2.0-preview   BETA",HORIZONTAL_ALIGNMENT_RIGHT,176,14,Color("dbc2c4"))
 	# Compact stencil letters fit the same footprint on every platform.
 	var x := 0.0
 	for letter in "HUSHLINE":
@@ -39,6 +40,6 @@ func _draw():
 		x += w+8
 	if loading:
 		return
-	draw_string(font,Vector2(0,166),"GLASS HOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,20,INK)
-	draw_line(Vector2(146,159),Vector2(369,159),Color("89525b"),1)
+	draw_string(font,Vector2(0,166),map_title,HORIZONTAL_ALIGNMENT_LEFT,-1,20,INK)
+	draw_line(Vector2(220,159),Vector2(369,159),Color("89525b"),1)
 	draw_string(font,Vector2(380,166),"03:25",HORIZONTAL_ALIGNMENT_RIGHT,65,20,INK)
