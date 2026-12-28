@@ -410,12 +410,12 @@ func enter_arena(custom := false, mode := 0):
 	var arena := preload("res://systems/MapManager.gd").new()
 	arena.custom = custom
 	arena.mode = mode
-	if mode: round_state.time_left = [0,180,60,150][mode]
+	if mode in [1,2,3]: round_state.time_left = [0,180,60,150][mode]
 	arena.profile = profiles[selection]
 	arena.round_state = round_state
 	arena.arena_index = map_picker.selected
 	arena.local_skin = skin_picker.selected
-	if mode >= 2 and profiles[selection].has_meta("controller"):
+	if mode in [2,3] and profiles[selection].has_meta("controller"):
 		arena.profile = profiles[0]
 		arena.local_skin = 0
 	arena.hunter_profile_index = practice_killer_override
@@ -455,6 +455,10 @@ func enter_arena(custom := false, mode := 0):
 func on_survivor_eliminated(is_local: bool):
 	if not active or round_state == null or round_state.ended:
 		return
+	if stage.mode == 4:
+		if stage.remaining_targets == 0:
+			round_state.finish()
+		return
 	if is_local or (stage.mode == 3 and stage.remaining_targets <= 1):
 		round_state.finish()
 	elif stage.mode:
@@ -466,6 +470,17 @@ func on_round_finished():
 	if active and stage.mode:
 		var won: bool = stage.remaining_targets == 0 if stage.profile.has_meta("controller") else stage.player.health.current > 0
 		status.text = "You win!" if won else "You lost!"
+		if stage.mode == 4:
+			var as_killer: bool = stage.player == stage.killers[0]
+			var killer_down: bool = stage.killers[0].health.current == 0
+			if not killer_down and stage.remaining_targets > 0:
+				status.text = "Draw"
+			elif as_killer != killer_down:
+				var reward := 155 if as_killer else 125
+				Wallet.add(reward)
+				status.text = "You win!  +%d PP" % reward
+			else:
+				status.text = "You lost!"
 		stage.survival_hud.banner.text = status.text
 		stage.process_mode = Node.PROCESS_MODE_DISABLED
 		round_state.queue_free()

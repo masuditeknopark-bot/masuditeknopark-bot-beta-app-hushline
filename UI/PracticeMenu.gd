@@ -84,5 +84,8 @@ func build_modes():
 		row.custom_minimum_size = Vector2(530,84)
 		row.text += "\n"+["2 Killers   •   8 Survivors","8 Killers   •   1 Survivor   •   555 HP","8 Survivors   •   Oper kentang sebelum meledak"][i]
 		row.add_theme_color_override("font_color",[Color("ff95a8"),Color("88ddff"),Color("ffce77")][i])
+	var juggernaut := option("Juggernaut     /     03:25\n1 Killer   •   2000 HP   •   8 Survivors + M1",launch.bind(4),false,submenu)
+	juggernaut.custom_minimum_size = Vector2(530,84)
+	juggernaut.add_theme_color_override("font_color",Color("90e6c6"))
 	option("Back",back_to_practice,true,submenu)
 	submenu.hide()

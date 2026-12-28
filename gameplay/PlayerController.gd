@@ -21,6 +21,9 @@ var view_factor := 1.0
 var profile := preload("res://characters/survivors/dummy.tres")
 var ability
 var skills_disabled := false
+var juggernaut := false
+var punch_left := 0.0
+const PUNCH_COOLDOWN := 1.1
 var avatar
 var pivot := Node3D.new()
 var boom: SpringArm3D
@@ -118,6 +121,8 @@ func _physics_process(delta):
 		if translucent != condition.is_invisible():
 			translucent = condition.is_invisible()
 			View.ghost(meshes,translucent)
+	if juggernaut:
+		step_punch(delta,stunned)
 	if ability and ability.get("spirit")!=null:
 		ability.fly(self,dir,fast,low,delta)
 		dir = Vector3.ZERO
@@ -174,6 +179,26 @@ func _physics_process(delta):
 	pose_elapsed = 0.0
 	if ability and avatar.has_method("pose_attack"):
 		avatar.pose_attack(pose)
+
+	if juggernaut and punch_left > PUNCH_COOLDOWN-.28 and not stunned:
+		var progress := (PUNCH_COOLDOWN-punch_left)/.28
+		avatar.limbs[3].rotation.x -= 1.6*sin(progress*PI)
+
+func step_punch(delta: float, stunned: bool):
+	punch_left = maxf(0.0,punch_left-delta)
+	var requested: bool = controls.punch_requested if local_input else true
+	if local_input:
+		controls.punch_requested = false
+	if requested and punch_left <= .00001 and not stunned and not skills_disabled and ability.casting < 0 and ability.get("spirit") == null:
+		var facing: Vector3 = -pivot.global_basis.z if controls.shiftlock else avatar.global_basis.z
+		var target = preload("res://systems/CombatSystem.gd").melee_target(self,facing.slide(Vector3.UP).normalized(),2.0,"killer_target")
+		if local_input or target:
+			punch_left = PUNCH_COOLDOWN
+		if target:
+			target.health.damage(20)
+	if local_input and controls.punch_seconds != ceili(punch_left):
+		controls.punch_seconds = ceili(punch_left)
+		controls.queue_redraw()
 
 func resolve_motion(direction: Vector3, speed: float, _delta: float) -> Vector3:
 	return direction*speed

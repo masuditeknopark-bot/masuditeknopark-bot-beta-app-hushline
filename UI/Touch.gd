@@ -8,6 +8,9 @@ const INK := Color("f4efe9")
 const ACCENT := Color("ff777d")
 const MINT := Color("94f4dc")
 
+var juggernaut_m1 := false
+var punch_requested := false
+var punch_seconds := 0
 var stick := Vector2.ZERO
 var low := false
 var fast := false
@@ -99,6 +102,9 @@ func killer_center(index: int) -> Vector2:
 		return control_point(size-Vector2(281+(index-4)*163,123))
 	return control_point(size-Vector2(118+(index%2)*163,290+(index >> 1)*157))
 
+func punch_center() -> Vector2:
+	return control_point(size-Vector2(470,185))
+
 func skill_center() -> Vector2:
 	return killer_center(0)
 
@@ -165,7 +171,7 @@ func _caption(point: Vector2, caption: String, points: int, ink: Color):
 	draw_string(font,point-Vector2(65,0),caption,HORIZONTAL_ALIGNMENT_CENTER,130,points,ink)
 
 func _skill(index: int, caption: String, key: String, seconds: int):
-	var point := killer_center(index)
+	var point := punch_center() if index == -1 else killer_center(index)
 	var ink := MINT if can_crouch else ACCENT
 	var fill := Color("0f292bd5") if can_crouch else Color("37111ad9")
 	if seconds>0:
@@ -200,6 +206,8 @@ func _draw():
 		var dir := Vector2.RIGHT.rotated(PI*.5*i)
 		draw_line(center()+dir*80,center()+dir*91,Color(INK,.75),4,true)
 	draw_circle(center()+stick*76,33,Color("ebe7e0cf"))
+	if juggernaut_m1:
+		_skill(-1,"M1","F",punch_seconds)
 	var cooldowns := [cooldown,ghost_cooldown,cola_cooldown,fourth_cooldown]
 	for i in survivor_labels.size():
 		_skill(i,survivor_labels[i],OS.get_keycode_string(HOTKEYS[i]),cooldowns[i])
@@ -225,6 +233,7 @@ func request_survivor(index: int):
 		3: fourthcast = fourth_cooldown==0
 
 func reset_input():
+	punch_requested = false
 	fingers.clear()
 	stick = Vector2.ZERO
 	fast = false
@@ -252,7 +261,9 @@ func _unhandled_input(event):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.pressed and press_button(event.position):
 			return
-		if event.pressed and not can_crouch:
+		if event.pressed and juggernaut_m1:
+			punch_requested = true
+		elif event.pressed and not can_crouch:
 			request_slot(0)
 	elif event is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or (can_crouch and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
@@ -279,7 +290,9 @@ func _input(e):
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var key = e.keycode if e.keycode != KEY_NONE else e.physical_keycode
-		if key == KEY_V:
+		if juggernaut_m1 and key == KEY_F:
+			punch_requested = true
+		elif key == KEY_V:
 			shiftlock = not shiftlock
 			queue_redraw()
 		elif key >= KEY_1 and key <= KEY_9:
@@ -309,6 +322,9 @@ func _input(e):
 			turned.emit(e.relative)
 
 func press_skill(location: Vector2) -> bool:
+	if juggernaut_m1 and location.distance_to(punch_center()) < 73*button_scale:
+		punch_requested = true
+		return true
 	for i in maxi(killer_labels.size(),survivor_labels.size()):
 		if location.distance_to(killer_center(i)) < 73*button_scale:
 			request_slot(i)

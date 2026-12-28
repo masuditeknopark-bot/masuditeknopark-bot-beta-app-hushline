@@ -51,7 +51,7 @@ func reroute():
 	# Favor running straight, turning only when a route ends at a wall.
 	for turn in [0.0, 1.25, -1.25, PI]:
 		var goal := global_position + heading.rotated(Vector3.UP,turn)*9
-		var candidate := NavigationServer3D.map_get_path(map,global_position,goal,true)
+		var candidate := Routes.find_path(map,global_position,goal)
 		if candidate.size() > 1 and candidate[-1].distance_to(global_position) > 3:
 			path = candidate
 			break
@@ -67,11 +67,14 @@ func _physics_process(delta: float):
 	var direction := Routes.heading(path,global_position)
 	if not direction.is_zero_approx():
 		heading = direction
+	elif global_position.y > .35:
+		next_route = 0
 	var running := stamina.step(delta,true,false)
 	var speed := float(profile.get_meta("run" if running else "walk"))
 	bars.set_values(health.current,health.maximum,stamina.current,stamina.maximum)
-	velocity.x = heading.x * speed
-	velocity.z = heading.z * speed
+	var travel := direction if global_position.y > .35 else heading
+	velocity.x = travel.x * speed
+	velocity.z = travel.z * speed
 	velocity.y -= 22*delta
 	move_and_slide()
 	if is_on_wall() and next_route < .75:

@@ -61,10 +61,11 @@ func nearest(actor,half: float,copying := false):
 
 func request(actor,slot: int):
 	if spirit:
-		if slot==3:
+		if slot==3 and actor.alive and actor.health.current > 0:
 			spirit.queue_free()
 			spirit = null
 			actor.pivot.position = Vector3.UP*1.56
+			timers[slot] = actor.profile.get_meta("cooldowns")[slot]
 		return
 	if casting>=0 or slot<0 or slot>=4 or timers[slot]>.00001 or not actor.alive or actor.condition.is_stunned():
 		return
@@ -128,6 +129,8 @@ func perform(actor,slot: int,forward: Vector3):
 		2:
 			borrowed.perform(actor,copied_slot,forward)
 		3:
+			# Keep the return action available until Deivy rejoins the body.
+			timers[slot] = 0.0
 			spirit = effect(actor,&"spirit")
 			spirit.global_position = actor.global_position+Vector3.UP*1.5
 

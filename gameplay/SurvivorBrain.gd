@@ -56,6 +56,19 @@ func steer(actor, delta: float) -> Vector3:
 			sense(actor,start,kit)
 		think_left = rng.randf_range(.12,.22)
 
+	if actor.juggernaut and not fooled:
+		var gap := start.distance_to(threat.global_position)
+		running = gap > 3.0
+		replan_left -= delta
+		if visible and gap < 1.7 and absf(start.y-threat.global_position.y)<1.0:
+			actor.pivot.rotation.y = atan2(start.x-threat.global_position.x,start.z-threat.global_position.z)
+			actor.controls.shiftlock = true
+			return Vector3.ZERO
+		actor.controls.shiftlock = false
+		if replan_left <= 0:
+			path = routes.route(start,threat.global_position)
+			replan_left = rng.randf_range(.22,.38)
+		return recovery.steer(actor,ArenaRoutes.heading(path,start),path,delta)
 	var distance := start.distance_to(danger)
 	var boosted: bool = actor.ability.boost_left > 0
 	# Save a last sprint for close contact, and rest in cover.
@@ -64,6 +77,9 @@ func steer(actor, delta: float) -> Vector3:
 	var cast: int = actor.ability.casting
 	var engaging := visible and ((kit == SOLDIER and cast in [0,1]) or (kit == CARETAKER and cast == 2))
 	var direction := ArenaRoutes.heading(path,start)
+	if juke_left > 0 and start.y > .35 and not recovery.has_floor(actor,juke*.85):
+		juke_left = 0
+		replan_left = 0
 	if juke_left > 0:
 		direction = juke
 	elif engaging or recovery.detour_time > 0:
@@ -138,6 +154,8 @@ func consider_juke(actor, distance: float):
 	for sign_value in [1,-1]:
 		var probe: Vector3 = (side*sign_value + away.normalized()*.32).normalized()
 		if actor.test_move(actor.global_transform.translated(Vector3.UP*.04),probe*2.0):
+			continue
+		if actor.global_position.y > .35 and not recovery.has_floor(actor,probe*.85):
 			continue
 		juke = probe
 		juke_left = rng.randf_range(.3,.5)

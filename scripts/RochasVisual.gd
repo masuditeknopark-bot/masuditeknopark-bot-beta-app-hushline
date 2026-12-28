@@ -1,5 +1,8 @@
 extends RefCounted
 
+const TREE_RADIUS := 2.0
+const TREE_HEIGHT := 16.0
+
 static func fit_model(asset: PackedScene, dimensions: Vector3) -> Node3D:
 	var root := Node3D.new()
 	var mount := Node3D.new()
@@ -32,14 +35,14 @@ static func mesh_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 static func build(kind: String) -> Node3D:
 	match kind:
 		"rochas_tree":
-			var tree := fit_model(preload("res://assets/rochas313_nosoi_tree.glb"),Vector3(15,60,15))
+			var tree := fit_model(preload("res://assets/rochas313_nosoi_tree.glb"),Vector3(TREE_RADIUS*2,TREE_HEIGHT,TREE_RADIUS*2))
 			var body := StaticBody3D.new()
 			var collider := CollisionShape3D.new()
 			var trunk := CylinderShape3D.new()
-			trunk.radius = 7.5
-			trunk.height = 60.0
+			trunk.radius = TREE_RADIUS
+			trunk.height = TREE_HEIGHT
 			collider.shape = trunk
-			collider.position.y = 30.0
+			collider.position.y = TREE_HEIGHT*.5
 			body.add_child(collider)
 			tree.add_child(body)
 			return tree

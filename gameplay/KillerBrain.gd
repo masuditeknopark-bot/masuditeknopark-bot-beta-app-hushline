@@ -79,7 +79,7 @@ func _physics_process(delta: float):
 		face = start.direction_to(target.global_position)
 		if distance <= 1.55:
 			direction = Vector3.ZERO
-		elif direction.is_zero_approx() and distance < 3:
+		elif direction.is_zero_approx() and distance < 3 and absf(start.y-target.global_position.y)<.35 and start.y<.35:
 			direction = Vector3(face.x,0,face.z).normalized()
 	if Vector2(face.x,face.z).length_squared()>.01:
 		actor.pivot.rotation.y = atan2(-face.x,-face.z)

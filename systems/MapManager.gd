@@ -115,6 +115,9 @@ func _process(_delta: float):
 			if mode:
 				survival_hud.banner.text = "DOUBLE TROUBLE" if mode == 1 else "ONE BOUNCE"
 				survival_hud.objective.text = "%d Killers   •   %d Survivors" % [killers.size(),remaining_targets]
+				if mode == 4:
+					survival_hud.banner.text = "JUGGERNAUT"
+					survival_hud.objective.text = "Killer HP %d / 2000   •   %d Survivors" % [killers[0].health.current,remaining_targets]
 				if hunter: opponents = killers+allies
 			View.local_marks(player,opponents,round_state.lms_reveal_left > 0)
 
@@ -177,6 +180,15 @@ func on_target_eliminated(survivor):
 	if custom and survivor != player:
 		allies.erase(survivor)
 		survivor.queue_free()
+	if mode == 4 and not player.alive and player.pivot.get_parent() == survivor:
+		# Follow a surviving teammate while the team can still win.
+		hud.hide()
+		for ally in allies:
+			if ally.alive and ally.health.current > 0:
+				player.pivot.reparent(ally,false)
+				player.pivot.position = Vector3.UP*1.56
+				player.boom.add_excluded_object(ally.get_rid())
+				break
 	remaining_targets -= 1
 	survivor_eliminated.emit(survivor == player)
 	if killer == player:
@@ -185,6 +197,24 @@ func on_target_eliminated(survivor):
 			practice_cleared.emit()
 
 func setup_minigame(as_killer: bool):
+	if mode == 4:
+		if not as_killer:
+			spawn_hunter(Roster.KILLERS.pick_random(),starts.killers[0])
+			hud.juggernaut_m1 = true
+			player.juggernaut = true
+		var boss = player if as_killer else hunter
+		killers.append(boss)
+		boss.health.maximum = 2000
+		boss.health.current = 2000
+		boss.health.changed.emit()
+		boss.health.depleted.connect(round_state.finish)
+		while remaining_targets < 8:
+			var ally = spawn_survivor(starts.survivors[remaining_targets],routes,boss,as_killer)
+			ally.juggernaut = true
+			ally.brain.replan_left = 0
+			allies.append(ally)
+		if as_killer: survival_hud.show_remaining_targets(remaining_targets)
+		return
 	if mode == 3:
 		potato = preload("res://gameplay/HotPotato.gd").new()
 		add_child(potato)

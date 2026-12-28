@@ -27,6 +27,8 @@ func bake_layout(arena: Node3D) -> NavigationMesh:
 	mesh.agent_radius = .5
 	mesh.agent_height = 2.0
 	mesh.agent_max_climb = mesh.cell_height
+	mesh.edge_max_error = .6
+	mesh.edge_max_length = 3.0
 	mesh.agent_max_slope = 43
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	NavigationServer3D.parse_source_geometry_data(mesh,source,arena)
@@ -36,11 +38,20 @@ func bake_layout(arena: Node3D) -> NavigationMesh:
 func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if NavigationServer3D.map_get_iteration_id(navigation_map)==0:
 		return PackedVector3Array()
-	return NavigationServer3D.map_get_path(navigation_map,from,to,true)
+	return find_path(navigation_map,from,to)
+
+static func find_path(map: RID, start: Vector3, goal: Vector3) -> PackedVector3Array:
+	# Follow polygon portals on climbs instead of cutting across stair corners.
+	var optimize := absf(start.y-goal.y) < .6
+	return NavigationServer3D.map_get_path(map,start,goal,optimize)
 
 static func heading(path: PackedVector3Array, position: Vector3) -> Vector3:
 	while not path.is_empty():
 		var offset := path[0]-position
+		# A bot knocked off a ledge must replan, not consume the upper waypoint.
+		if absf(offset.y) > .65 and Vector2(offset.x,offset.z).length_squared() < .18*.18:
+			path.clear()
+			return Vector3.ZERO
 		offset.y = 0
 		if offset.length_squared() >= .18*.18:
 			return offset.normalized()

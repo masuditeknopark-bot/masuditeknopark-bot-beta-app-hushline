@@ -3,7 +3,7 @@ extends "res://gameplay/KillerController.gd"
 const Visual := preload("res://scripts/RochasVisual.gd")
 const Spikes := preload("res://gameplay/RochasSpikes.gd")
 const TREE_LINK := 55.0
-const TREE_DIAMETER := 15.0
+const TREE_DIAMETER := Visual.TREE_RADIUS*2
 const WAVE_RADIUS := 7.5
 var trees: Array[Node3D] = []
 var waves: Array[Dictionary] = []
@@ -76,7 +76,7 @@ func choose_rochas_skill(distance: float, visible_target: bool) -> int:
 		return 0
 	if visible_target and distance<=7.5 and timers[4]<=0.0:
 		return 4
-	if visible_target and distance<=Spikes.COUNT*Spikes.STEP and timers[1]<=0.0:
+	if visible_target and distance<=Spikes.REACH and timers[1]<=0.0:
 		return 1
 	if trees.size()<3 and (trees.is_empty() or global_position.distance_to(trees[-1].global_position)>15.0):
 		return 2
@@ -100,7 +100,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		1:
 			var spikes := Spikes.new()
 			spikes.owner_fighter = self
-			spikes.cursor = global_position+forward*3.0
+			spikes.cursor = global_position
 			attach_effect(spikes,"rochas_spikes",Vector3.ZERO)
 		2:
 			if trees.size()>=3:
@@ -139,7 +139,7 @@ func floor_at(point: Vector3) -> Dictionary:
 
 func plant_tree(forward: Vector3) -> bool:
 	for angle in [0.0,.65,-.65,1.2,-1.2,PI]:
-		var point := global_position+forward.rotated(Vector3.UP,angle)*11.0
+		var point := global_position+forward.rotated(Vector3.UP,angle)*(Visual.TREE_RADIUS+3.5)
 		var ground := floor_at(point)
 		if ground.is_empty() or ground.normal.y<.6:
 			continue
@@ -148,7 +148,7 @@ func plant_tree(forward: Vector3) -> bool:
 			continue
 		if get_tree().get_nodes_in_group("survivor_target").any(func(target):
 			var delta: Vector3 = target.global_position-origin
-			return target.alive and Vector2(delta.x,delta.z).length()<8.0):
+			return target.alive and Vector2(delta.x,delta.z).length()<Visual.TREE_RADIUS+.5):
 			continue
 		if safe_exit(origin) == Vector3.INF:
 			continue
@@ -184,7 +184,7 @@ func safe_exit(origin: Vector3) -> Vector3:
 	start_direction.y = 0.0
 	start_direction = start_direction.normalized() if start_direction.length_squared()>.01 else Vector3.FORWARD
 	for i in 16:
-		var offset := start_direction.rotated(Vector3.UP,TAU*i/16.0)*8.5
+		var offset := start_direction.rotated(Vector3.UP,TAU*i/16.0)*(Visual.TREE_RADIUS+1.0)
 		var hit := floor_at(origin+offset+Vector3.UP*.05)
 		if hit.is_empty() or hit.normal.y<.6:
 			continue

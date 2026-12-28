@@ -1,7 +1,10 @@
 extends MultiMeshInstance3D
 
-const COUNT := 255
-const STEP := 1.0
+const COUNT := 50
+const REACH := COUNT * 1.0
+# Keep the first solid spike clear of the caster, inside the total reach.
+const FIRST := 4.0
+const STEP := (REACH-FIRST)/(COUNT-1)
 const SPIKE_RADIUS := 5.0/sqrt(3.0)
 const KNOCKBACK := 10.0
 const SPIKE_HEIGHT := 255.0
@@ -64,7 +67,7 @@ func _physics_process(delta: float):
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,owner_fighter.pivot.rotation.y)
 	while carry >= STEP and positions.size()<COUNT:
 		carry -= STEP
-		cursor += forward*STEP
+		cursor += forward*(FIRST if positions.is_empty() else STEP)
 		positions.append(cursor)
 		hit_at(cursor,forward)
 	show_positions(positions)

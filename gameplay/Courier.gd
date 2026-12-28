@@ -43,7 +43,7 @@ func pick_route():
 			continue
 		var end: Vector3 = survivor.global_position
 		var candidate: PackedVector3Array = routes.route(global_position,end)
-		if absf(end.y-global_position.y)<.35 and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,end+Vector3.UP*.4):
+		if maxf(end.y,global_position.y)<.35 and absf(end.y-global_position.y)<.35 and Combat.clear_ray(get_world_3d(),global_position+Vector3.UP*.4,end+Vector3.UP*.4):
 			candidate = PackedVector3Array([end])
 		elif candidate.is_empty():
 			continue
