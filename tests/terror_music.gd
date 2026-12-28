@@ -12,6 +12,9 @@ func _initialize():
 		[32.0,"Azure","","azure_chase.mp3"],
 		[1.0,"Azure","Caretaker","lms_caretaker.mp3"],
 		[1.0,"c00lkidd","Noob","lms_noob.mp3"],
+		[INF,"c00lkidd","007n7","lms_plead.mp3"],
+		[INF,"Azure","007n7","lms_default.mp3"],
+		[INF,"c00lkidd","Deivy","lms_default.mp3"],
 		[1.0,"1x1x1x1","Soldier","lms_soldier.mp3"],
 	]
 	for item in cases:

@@ -306,7 +306,27 @@ func apply_settings():
 	fps_readout.visible = not potato and bool(Prefs.value("fps_show"))
 	update_play_button()
 
+const LMS_SKIES := {
+	"res://audio/lms_default.mp3": "res://assets/lms_storm.jpg",
+	"res://audio/lms_plead.mp3": "res://assets/lms_plead.jpg",
+}
+var lms_panorama := ""
+var enhanced_sky := false
+var storm_sky: Sky
+
 func configure_sky(enabled: bool):
+	enhanced_sky = enabled
+	if not lms_panorama.is_empty():
+		if not storm_sky:
+			var panorama := PanoramaSkyMaterial.new()
+			panorama.panorama = load(lms_panorama)
+			storm_sky = Sky.new()
+			storm_sky.radiance_size = Sky.RADIANCE_SIZE_32
+			storm_sky.sky_material = panorama
+		environment.sky = storm_sky
+		environment.background_mode = Environment.BG_SKY
+		environment.fog_sky_affect = .09
+		return
 	environment.background_mode = Environment.BG_SKY if enabled else Environment.BG_COLOR
 	environment.fog_sky_affect = .48 if enabled else 1.0
 	if not enabled:
@@ -543,6 +563,14 @@ func _process(delta: float):
 	var arena = network.stage if is_instance_valid(network.stage) else stage
 	var is_night: bool = is_instance_valid(arena) and "night" in arena and arena.night
 	var red: bool = is_instance_valid(arena) and arena.has_method("has_red_sky") and arena.has_red_sky()
+	var track: String = arena.terror.current_track if is_instance_valid(arena) and "terror" in arena else ""
+	var panorama: String = LMS_SKIES.get(track,"")
+	if panorama != lms_panorama:
+		lms_panorama = panorama
+		environment.sky = null
+		storm_sky = null
+		configure_sky(enhanced_sky)
+	red = red or not panorama.is_empty()
 	var state := 2 if red else (1 if is_night else 0)
 	if sky_material and sky_state != state:
 		sky_state = state

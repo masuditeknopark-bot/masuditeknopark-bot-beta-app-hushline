@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Hushline"
-config/version="0.2.2-preview"
+config/version="0.2.3-preview"
 config/icon="res://assets/icon/hushline.svg"
 run/main_scene="res://scenes/Loading.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

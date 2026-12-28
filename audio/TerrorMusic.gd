@@ -59,6 +59,8 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 		chase_left = 0.0
 		volume_db = 0.0
 		var theme: String = "" if lms == "silent" else LMS_TRACKS.get(lms,"lms_default")
+		if killer == "c00lkidd" and lms == "007n7":
+			theme = "lms_plead"
 		set_track("res://audio/"+theme+".mp3" if not theme.is_empty() else "")
 		return
 	chase_left = 3.0 if chase else maxf(0.0,chase_left-delta)
