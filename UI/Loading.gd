@@ -2,7 +2,7 @@ extends "res://UI/LoadingPanel.gd"
 
 const MAIN := "res://scenes/Main.tscn"
 const SHADERS := ["ground_studs", "reveal", "rochas_wood"]
-var preview := SubViewport.new()
+var preview: SubViewport
 var cache: Array[Resource] = []
 var failed := false
 
@@ -50,10 +50,28 @@ func start():
 		fail(MAIN)
 	if failed:
 		return
+	# Android loads models on demand to avoid holding the whole roster at lobby startup.
+	if not OS.has_feature("android"):
+		await warm_up()
+		if failed:
+			return
+	update_progress("Opening lobby",95)
+	await frame()
+	var lobby := scene.instantiate()
+	if not cache.is_empty():
+		lobby.set_meta("startup_assets",cache)
+	get_tree().root.add_child(lobby)
+	get_tree().current_scene = lobby
+	update_progress("Ready",100)
+	await frame()
+	queue_free()
+
+func warm_up():
+	preview = SubViewport.new()
+	add_child(preview)
 	preview.size = Vector2i(192,192)
 	preview.own_world_3d = true
 	preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(preview)
 	var camera := Camera3D.new()
 	preview.add_child(camera)
 	camera.position = Vector3(0,1.2,3.3)
@@ -99,13 +117,3 @@ func start():
 		sample.position.y = 1.2
 		await render_sample(sample)
 	preview.free()
-	update_progress("Opening lobby",95)
-	await frame()
-	var lobby := scene.instantiate()
-	# Keep dynamically loaded models available while the lobby owns the match.
-	lobby.set_meta("startup_assets",cache)
-	get_tree().root.add_child(lobby)
-	get_tree().current_scene = lobby
-	update_progress("Ready",100)
-	await frame()
-	queue_free()
