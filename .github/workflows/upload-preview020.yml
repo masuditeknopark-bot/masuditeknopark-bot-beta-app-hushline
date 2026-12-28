@@ -1,7 +1,7 @@
 name: Attach Hushline Preview 0.2.0
 on:
   push:
-    branches: [upload-preview-020]
+    branches: [upload-apk-preview-020]
 permissions:
   contents: write
 jobs:
