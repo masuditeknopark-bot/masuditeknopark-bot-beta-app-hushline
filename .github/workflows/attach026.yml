@@ -1,0 +1,25 @@
+name: Publish signed Preview 0.2.6
+on:
+  push:
+    branches: [attach-preview-026]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /Hushline-Preview-0.2.6*.part*
+            /preview026.sha256
+          sparse-checkout-cone-mode: false
+      - run: |
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="Hushline-Preview-0.2.6-$abi.apk"
+            cat "$apk".part* > "$apk"
+          done
+          sha256sum -c preview026.sha256
+          gh release create v0.2.6-preview Hushline-Preview-0.2.6*.apk --target preview-0.2.6 --prerelease --title 'HUSHLINE Preview 0.2.6 — Android 7+' --notes 'Hacklord animation and skill visual rework. Minions use animated green glitches. Version code 80, Android 7+. ARM64 and ARMv7 available. Not tested on physical devices.'
+        env:
+          GH_TOKEN: ${{ github.token }}
