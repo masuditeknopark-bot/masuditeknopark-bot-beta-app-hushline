@@ -1,0 +1,73 @@
+name: Publish Hushline to itch.io
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  # Releases created with GITHUB_TOKEN do not trigger release workflows.
+  schedule:
+    - cron: '23 */4 * * *'
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hushline-itch
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find newest published Android preview
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api "repos/$GH_REPO/releases?per_page=100" | jq -ec '
+            map(select(.draft == false and (.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+-preview$"))))
+            | max_by(.published_at) // empty')
+          tag=$(jq -r .tag_name <<<"$release")
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            last=$(gh api "repos/$GH_REPO/actions/workflows/itch.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].created_at // ""')
+            if [[ "$last" > "$(jq -r .published_at <<<"$release")" ]]; then exit 0; fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing $tag"
+      - name: Check itch.io configuration
+        if: steps.preview.outputs.tag
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          test -n "$BUTLER_API_KEY" || { echo "::error::Missing repository secret BUTLER_API_KEY"; exit 1; }
+      - name: Download and verify both Android packages
+        if: steps.preview.outputs.tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.preview.outputs.tag }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/itchio/butler/releases/download/v15.32.0/butler-linux-amd64.zip -o butler.zip
+          echo '5db7b053fc9b578b86ffaf3520a12b952eb95c9225171cc5720dfbc9fe4574b3  butler.zip' | sha256sum -c -
+          unzip -q butler.zip -d tools
+          chmod +x tools/butler
+          version=${TAG#v}
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="Hushline-Preview-${version%-preview}-$abi.apk"
+            gh release download "$TAG" -p "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | grep -F 'Signer #1 certificate SHA-256 digest: 379e626352d943871365f95a30b5e7429eb83cfdc4e5d70eb29d8a24eff57af0'
+          done
+      - name: Publish both Android channels
+        if: steps.preview.outputs.tag
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          TAG: ${{ steps.preview.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          for abi in arm64-v8a armeabi-v7a; do
+            tools/butler push "Hushline-Preview-${version%-preview}-$abi.apk" "aymandevs/hushline-forsakened-by-death:android-$abi" --userversion "$version"
+          done
