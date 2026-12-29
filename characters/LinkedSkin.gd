@@ -89,26 +89,29 @@ func build(hack: bool, noir := false, asset := ""):
 func make_chains():
 	var flare := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(.62,.38)
+	quad.size = Vector2(.76,.43)
 	var glow := ShaderMaterial.new()
 	glow.shader = Shader.new()
 	glow.shader.code = """shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never;
 void fragment() {
 	vec2 p = UV - vec2(0.5);
-	float energy = exp(-24.0*dot(p,p)) + exp(-10.0*abs(p.x)-90.0*abs(p.y));
-	ALBEDO = vec3(1.8,0.035,0.012)*energy;
+	float pulse = 0.9 + 0.1*sin(6.0*TIME);
+	float halo = exp(-19.0*dot(p,p));
+	float streak = exp(-4.0*abs(p.x)-92.0*abs(p.y+0.12*p.x));
+	ALBEDO = pulse*(vec3(2.2,0.012,0.005)*halo + vec3(1.8,0.14,0.03)*streak);
 	ALPHA = 1.0;
 }"""
 	quad.material = glow
 	flare.name = "EyeFlare"
 	flare.mesh = quad
-	flare.position = Vector3(-.083,1.424,.229)
+	flare.position = Vector3(-.079,1.49,.296)
+	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flare)
 	# Stretch a round tube into a rounded rectangle, preserving its thickness.
 	var tube := TorusMesh.new()
-	tube.outer_radius = .046
-	tube.inner_radius = .022
+	tube.outer_radius = .039
+	tube.inner_radius = .017
 	tube.rings = 16
 	tube.ring_segments = 8
 	var arrays := tube.get_mesh_arrays()
@@ -116,7 +119,7 @@ void fragment() {
 	for i in vertices.size():
 		var v := vertices[i].rotated(Vector3.UP,PI/16)
 		v.x += signf(v.x)*.061
-		v.z += signf(v.z)*.012
+		v.z += signf(v.z)*.009
 		vertices[i] = v
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -133,7 +136,7 @@ void fragment() {
 		ALBEDO = vec3(0.007,0.065,0.016);
 		METALLIC = 0.7;
 		ROUGHNESS = 0.33;
-		EMISSION = vec3(0.01,0.94,0.07)*(0.09+smoothstep(0.08,0.57,rim));
+		EMISSION = vec3(0.01,0.94,0.07)*(0.12+smoothstep(0.05,0.49,rim));
 	}"""
 	link.surface_set_material(0,mat)
 	chains = MultiMesh.new()
@@ -151,9 +154,9 @@ void fragment() {
 		for i in 97:
 			var a := TAU*i/96
 			if upper:
-				path.add_point(Vector3(.767*sin(a),1.39-.175*cos(a)+.073*sin(a),.5*cos(a)))
+				path.add_point(Vector3(.47*sin(a),1.43-.176*cos(a)+.122*sin(a),.368*cos(a)))
 			else:
-				path.add_point(Vector3(.825*sin(a),.79-.142*cos(a)-.095*sin(a),.61*cos(a)))
+				path.add_point(Vector3(.816*sin(a),.91-.054*cos(a)-.03*sin(a),.565*cos(a)*(1.0+.48*sin(a)*sin(a))))
 		loops.append(path)
 	move_links()
 
@@ -167,7 +170,7 @@ func move_links():
 		var pitch := length/count
 		var phase := elapsed*(.48 if row == 0 else -.62)
 		var sway := Basis(Vector3.BACK,.065*sin(elapsed*1.7+row*PI))
-		var center := Vector3.UP*(1.39 if row == 0 else .79)
+		var center := Vector3.UP*(1.43 if row == 0 else .89)
 		for i in count:
 			var at := fposmod(i*pitch+phase,length)
 			var before := path.sample_baked(fposmod(at-pitch*.5,length))
@@ -175,7 +178,7 @@ func move_links():
 			var tangent := (after-before).normalized()
 			var outward := tangent.cross(Vector3.UP).normalized()
 			var axes := Basis(tangent,outward.cross(tangent),outward)
-			var twist := .32+.14*sin(4.0*at+elapsed)+PI*.5*(i%2)
+			var twist := .32+.14*sin(TAU*3.0*at/length+elapsed)+PI*.5*(i%2)
 			axes = sway*axes*Basis(Vector3.RIGHT,twist-PI*.5)
 			axes.x *= pitch/.165
 			var pos := center+sway*((before+after)*.5-center)

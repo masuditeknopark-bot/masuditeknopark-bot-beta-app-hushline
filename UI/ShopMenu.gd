@@ -37,10 +37,10 @@ func _ready():
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := PanelContainer.new()
 	backdrop.add_child(frame)
-	frame.anchor_left = .12
-	frame.anchor_right = .88
-	frame.anchor_top = .065
-	frame.anchor_bottom = .935
+	frame.anchor_left = .07
+	frame.anchor_right = .93
+	frame.anchor_top = .045
+	frame.anchor_bottom = .955
 	frame.add_theme_stylebox_override("panel",surface(Color("111620"),Color("45566c")))
 	var panel := VBoxContainer.new()
 	panel.add_theme_constant_override("separation",12)
@@ -59,20 +59,27 @@ func _ready():
 	close_button.custom_minimum_size = Vector2(108,48)
 	close_button.pressed.connect(hide)
 	header.add_child(close_button)
+	close_button.add_theme_stylebox_override("normal",surface(Color("232c3a"),Color("425065")))
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation",16)
+	panel.add_child(columns)
+	var sidebar := VBoxContainer.new()
+	sidebar.add_theme_constant_override("separation",10)
+	columns.add_child(sidebar)
 	var teams := HBoxContainer.new()
-	panel.add_child(teams)
+	sidebar.add_child(teams)
 	team_buttons = [
 		tab(teams,"Survivors",Color("ead998"),func(): select_team(false)),
 		tab(teams,"Killers",Color("ead998"),func(): select_team(true))
 	]
-	var columns := HBoxContainer.new()
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation",12)
-	panel.add_child(columns)
+	for team in team_buttons:
+		team.custom_minimum_size.x = 118
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 220
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columns.add_child(scroll)
+	sidebar.add_child(scroll)
+	characters.add_theme_constant_override("separation",8)
 	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(characters)
 	var catalog := PanelContainer.new()
@@ -80,15 +87,22 @@ func _ready():
 	catalog.add_theme_stylebox_override("panel",surface(Color("111e21"),Color("395d54")))
 	columns.add_child(catalog)
 	catalog.add_child(details)
+	details.add_theme_constant_override("separation",10)
 	character_title.add_theme_color_override("font_color",MINT)
 	character_title.add_theme_font_size_override("font_size",24)
 	details.add_child(character_title)
 	setup_preview()
 	cards.columns = 3
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cards.add_theme_constant_override("h_separation",12)
+	cards.add_theme_constant_override("h_separation",10)
+	cards.add_theme_constant_override("v_separation",10)
 	details.add_child(cards)
-	buy_button.custom_minimum_size.y = 56
+	buy_button.custom_minimum_size.y = 52
+	buy_button.add_theme_font_size_override("font_size",19)
+	buy_button.add_theme_color_override("font_color",Color("102420"))
+	buy_button.add_theme_color_override("font_disabled_color",Color("c1ccd9"))
+	buy_button.add_theme_stylebox_override("normal",surface(MINT,MINT))
+	buy_button.add_theme_stylebox_override("disabled",surface(Color("25313e"),Color("405368")))
 	buy_button.pressed.connect(buy_selected)
 	details.add_child(buy_button)
 	visibility_changed.connect(update_preview_rendering)
@@ -108,9 +122,10 @@ func tab(parent: Control, label: String, accent: Color, selected_action: Callabl
 	button.text = label
 	button.custom_minimum_size = Vector2(145,48)
 	button.toggle_mode = true
-	button.add_theme_color_override("font_pressed_color",accent)
 	button.add_theme_stylebox_override("normal",surface(Color("1a202c"),Color("30384b")))
-	button.add_theme_stylebox_override("pressed",surface(Color("243447"),accent))
+	for state in ["pressed","hover_pressed"]:
+		button.add_theme_stylebox_override(state,surface(Color("243447"),accent))
+		button.add_theme_color_override("font_"+state+"_color",accent)
 	button.pressed.connect(selected_action)
 	parent.add_child(button)
 	return button
@@ -177,16 +192,21 @@ func show_character():
 		model.queue_free()
 	var profile := Roster.PROFILES[selected]
 	for card in cards.get_children():
+		# Detach meshes before their viewport releases the material overrides.
+		for part in card.find_children("*","MeshInstance3D",true,false):
+			part.mesh = null
 		cards.remove_child(card)
 		card.queue_free()
 	if skins_open:
 		var extras: Array = Wallet.EXTRA_SKINS.get(selected,[])
-		cards.columns = 3 if extras.size() >= 3 else extras.size()+2
+		cards.columns = 2 if extras.size() in [0,2] else 3
 		skin_id = 1 if extras.is_empty() else 3
 		var colors := {0:["492039"],1:["543064","7a354e"],2:["12352a","204037","5b1d34","413447"],
-			3:["334755","384866"],4:["633427","754327","345036"],5:["493165","844321"],6:["322451","39404c","53432d","275170"]}
+			3:["334755","384866"],4:["633427","754327","345036"],5:["493165","844321"],6:["322451","39404c","53432d","275170"],8:["473359"]}
+		var palette: Array = colors.get(selected,[])
 		for i in extras.size():
-			add_card(profile,i+3,extras[i],Color(colors[selected][i]))
+			var color := Color(palette[i]) if i < palette.size() else Color("304459")
+			add_card(profile,i+3,extras[i],color)
 		add_card(profile,1,"Ice",Color("21546b"))
 		add_card(profile,2,"Dusk",Color("653435"))
 		refresh()
@@ -205,21 +225,21 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	var card := Button.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size.y = 200
+	card.custom_minimum_size.y = 154
 	card.set_meta("skin",index)
 	card.toggle_mode = true
 	card.clip_contents = true
 	cards.add_child(card)
 	for state in ["normal","hover","pressed","hover_pressed"]:
 		var active: bool = state.contains("pressed")
-		var style := surface(backdrop.darkened(.55),AMBER if active else backdrop.lightened(.22))
-		style.set_border_width_all(4 if active else 1)
+		var style := surface(backdrop,AMBER if active else backdrop.lightened(.23))
+		style.set_border_width_all(3 if active else 1)
 		card.add_theme_stylebox_override(state,style)
 	card.pressed.connect(func():
 		skin_id = index
 		refresh())
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(300,420)
+	viewport.size = Vector2i(380,320)
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if selected == 2 and index == 3 else SubViewport.UPDATE_ONCE
 	card.add_child(viewport)
@@ -229,7 +249,7 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	portrait.environment.ambient_light_energy = .85
 	portrait.projection = Camera3D.PROJECTION_ORTHOGONAL
 	var height := float(profile.get_meta("visual_height",2.05))
-	portrait.size = height*(1.35 if selected == 1 else 1.22)
+	portrait.size = height*(1.48 if selected in [1,5] else (1.37 if selected == 2 else 1.27))
 	portrait.position = Vector3(0,height*.55,6)
 	viewport.add_child(portrait)
 	viewport.add_child(preview.get_child(2).duplicate())
@@ -238,31 +258,49 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	actor.dress(profile)
 	actor.apply_skin(index)
 	actor.rotation.y = -.22
+	if selected == 2 and index == 3:
+		actor.rotation.y = 0
+		portrait.size = 2.85
+		portrait.position.y = 1.08
 	var image := TextureRect.new()
 	image.texture = viewport.get_texture()
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if selected in [2,4,6] else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(image)
 	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	image.offset_left = 6
 	image.offset_right = -6
 	image.offset_top = 6
-	image.offset_bottom = -52
+	image.offset_bottom = -40
+	var strip := ColorRect.new()
+	strip.color = backdrop.darkened(.62)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(strip)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	strip.offset_left = 4
+	strip.offset_right = -4
+	strip.offset_top = -40
+	strip.offset_bottom = -4
 	var label := Label.new()
+	label.name = "Label"
 	label.text = caption
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size",22)
+	label.add_theme_font_size_override("font_size",18)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(label)
 	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	label.offset_top = -45
-	label.offset_bottom = -7
+	label.offset_top = -40
+	label.offset_bottom = -4
 	var price := Label.new()
 	price.name = "Price"
 	price.add_theme_color_override("font_color",AMBER)
-	price.add_theme_constant_override("outline_size",6)
-	price.add_theme_font_size_override("font_size",18)
-	price.position = Vector2(14,10)
+	var badge := surface(Color("0e1524ef"),Color("675139"))
+	badge.set_content_margin_all(5)
+	price.add_theme_stylebox_override("normal",badge)
+	price.add_theme_font_size_override("font_size",15)
+	price.position = Vector2(9,9)
 	card.add_child(price)
 
 func update_preview_rendering():
@@ -306,7 +344,12 @@ func refresh():
 		var id: int = card.get_meta("skin")
 		card.set_pressed_no_signal(id == skin_id)
 		var product := shop_item(id)
-		card.get_node("Price").text = "%d PP" % Wallet.PRICES[product] if product != selected and not Wallet.owns(product) else ""
+		var price_tag := card.get_node("Price") as Label
+		price_tag.visible = product != selected and not Wallet.owns(product)
+		if price_tag.visible:
+			price_tag.text = "%d PP" % Wallet.PRICES[product]
+		if id == skin_id:
+			character_title.text += "   /   " + card.get_node("Label").text
 	var owned := Wallet.owns(item)
 	var price: int = Wallet.PRICES.get(item,0)
 	buy_button.disabled = owned or Wallet.balance < price
