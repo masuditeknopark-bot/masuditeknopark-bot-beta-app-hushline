@@ -1,5 +1,8 @@
 name: Publish Hushline to itch.io
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/itch.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -31,7 +34,7 @@ jobs:
             map(select(.draft == false and (.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+-preview$"))))
             | max_by(.published_at) // empty')
           tag=$(jq -r .tag_name <<<"$release")
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
             last=$(gh api "repos/$GH_REPO/actions/workflows/itch.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].created_at // ""')
             if [[ "$last" > "$(jq -r .published_at <<<"$release")" ]]; then exit 0; fi
           fi
