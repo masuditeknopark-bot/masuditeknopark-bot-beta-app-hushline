@@ -73,6 +73,9 @@ func animate(speed: float, delta: float):
 	cape.rotation.x = .19*sprint+.045*sin(breath)+.095*sin(gait-.55)*moving
 
 func pose_attack(progress: float):
+	if get_meta("hacklord",false):
+		alternates[3].action = progress
+		return
 	var time := clampf(progress,0.0,1.0)
 	var swing := strike_weight(time)
 	var windup := smoothstep(0,.2,time)*(1.0-smoothstep(.2,.375,time))
@@ -121,7 +124,7 @@ func apply_skin(index: int):
 		classic_model.visible = index == 4
 		_process(0)
 	if index in [3,5,6] and not alternates.has(index):
-		var outfit := preload("res://characters/LinkedSkin.gd").new()
+		var outfit = preload("res://characters/Hacklord.gd").new() if index == 3 else preload("res://characters/LinkedSkin.gd").new()
 		add_child(outfit)
 		outfit.build(index == 3,false,{5:"opera_gx_1x1x1x1_digital_rider",6:"toon_1x1x1x1"}.get(index,""))
 		alternates[index] = outfit

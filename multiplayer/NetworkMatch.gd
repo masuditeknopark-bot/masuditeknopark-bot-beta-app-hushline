@@ -348,7 +348,7 @@ func world_effects() -> Array:
 	var rows: Array = []
 	for node in get_tree().get_nodes_in_group("network_effect"):
 		if is_ancestor_of(node) and not node.is_queued_for_deletion():
-			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect")=="zombie" else node.get_meta("profile_index",0)])
+			rows.append([node.get_instance_id(),node.get_meta("effect"),node.global_transform,node.health.current if node.get_meta("effect") in ["zombie","hack_zombie"] else node.get_meta("profile_index",0)])
 			if node.get_meta("effect") == "decoy":
 				rows[-1].append([node.health.current,node.health.maximum,node.stamina.current,node.stamina.maximum])
 			elif node.get_meta("effect") == "rochas_spikes":
@@ -483,7 +483,7 @@ func apply_effects(rows: Array):
 			effects[id] = effect
 		if row[1] != "ragdoll":
 			effects[id].global_transform = row[2]
-		if row[1] == "zombie":
+		if row[1] in ["zombie","hack_zombie"]:
 			effects[id].set_hp(row[3])
 		if row[1] == "decoy" and row.size() > 4:
 			var values: Array = row[4]

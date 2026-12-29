@@ -1,6 +1,7 @@
 extends Node3D
 
 var joints := []
+var sword_grips: Array[Node3D] = []
 var chains: MultiMesh
 var elapsed := 0.0
 
@@ -25,6 +26,12 @@ func build(hack: bool, noir := false, asset := ""):
 		add_child(pivot)
 		pivot.position = Vector3.UP*unit*3 + offset*unit
 		joints.append(pivot)
+	if hack:
+		for i in 2:
+			var wrist := Node3D.new()
+			joints[2+i].add_child(wrist)
+			wrist.position = Vector3(-.49 if i==0 else .49,.73,.28)-joints[2+i].position
+			sword_grips.append(wrist)
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		var key: String = part.name.get_slice("_",0)
 		var local: Transform3D = part.transform
@@ -67,9 +74,12 @@ func build(hack: bool, noir := false, asset := ""):
 				var side := 1 if key == "Haxxedbladel21" else -1
 				target = joints[3 if side == 1 else 2]
 				var grip := Vector3(0 if side == 1 else -.96,.96,0)
+				if hack:
+					target = sword_grips[1 if side > 0 else 0]
 				var turn := Basis(Vector3.RIGHT,.65)*Basis(Vector3.UP,side*.46)
 				local = Transform3D(turn,Vector3(side*.49,.73,.28)-turn*grip)*local
 		if target != self: local.origin -= target.position
+		if target in sword_grips: local.origin -= target.get_parent().position
 		part.owner = null
 		part.reparent(target,false)
 		part.transform = local
@@ -91,6 +101,7 @@ void fragment() {
 	ALPHA = 1.0;
 }"""
 	quad.material = glow
+	flare.name = "EyeFlare"
 	flare.mesh = quad
 	flare.position = Vector3(-.083,1.424,.229)
 	add_child(flare)
@@ -185,6 +196,3 @@ func _process(delta):
 			joints[leg].position.y = .78 + actor.limbs[leg*2].position.y - .76
 		return
 	transform = actor.rig.transform
-	if not chains: return
-	elapsed += delta
-	move_links()

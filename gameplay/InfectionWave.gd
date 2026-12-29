@@ -4,12 +4,14 @@ const Visuals := preload("res://scripts/EffectVisuals.gd")
 const House := preload("res://maps/GlassHouse.gd")
 var profile: Resource
 var heading: Vector3
+var hacklord := false
 var victims := {}
 
 func _ready():
 	add_to_group("network_effect")
-	set_meta("effect","wave")
-	add_child(Visuals.build(&"wave"))
+	var kind := "hack_wave" if hacklord else "wave"
+	set_meta("effect",kind)
+	add_child(Visuals.build(kind))
 	rotation.y = atan2(heading.x,heading.z)
 	scale.x = float(profile.get_meta("infection_radius"))/1.63
 	scale.y = .48

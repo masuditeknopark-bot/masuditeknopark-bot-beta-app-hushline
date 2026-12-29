@@ -16,7 +16,7 @@ func _ready():
 	get_tree().call_group("combat_debug","skill_zone",self,1.45,true)
 	add_to_group("network_effect")
 	add_to_group("entity_minion")
-	set_meta("effect","zombie")
+	set_meta("effect","hack_zombie" if model.hacklord else "zombie")
 	collision_layer = 0
 	collision_mask = 1
 	floor_snap_length = .35
