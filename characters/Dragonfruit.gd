@@ -94,7 +94,7 @@ func animate_idle_preview(delta: float):
 func preview_wave():
 	wave_left = 1.2
 
-var alternate: Node3D
+var alternates := {}
 var classic_model: Node3D
 var classic_rig: Skeleton3D
 var classic_bones: Array[int] = []
@@ -120,9 +120,11 @@ func apply_skin(index: int):
 	if classic_model:
 		classic_model.visible = index == 4
 		_process(0)
-	if index == 3 and not alternate:
-		alternate = preload("res://characters/LinkedSkin.gd").new()
-		add_child(alternate)
-		alternate.build(true)
-	if alternate: alternate.visible = index == 3
+	if index in [3,5,6] and not alternates.has(index):
+		var outfit := preload("res://characters/LinkedSkin.gd").new()
+		add_child(outfit)
+		outfit.build(index == 3,false,{5:"opera_gx_1x1x1x1_digital_rider",6:"toon_1x1x1x1"}.get(index,""))
+		alternates[index] = outfit
+	for id in alternates:
+		alternates[id].visible = index == id
 	super.apply_skin(0 if index >= 3 else index)

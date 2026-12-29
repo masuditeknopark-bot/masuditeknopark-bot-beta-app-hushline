@@ -182,8 +182,8 @@ func animate(speed: float, delta: float):
 	visual_rig.rotation.x = -(.025*gait_weight+.085*run_blend)-.16*reach_pose
 	visual_rig.rotation.y = (.095*stride+.038*sin(tentacle_time))*(1.0-reach_pose)
 	visual_rig.rotation.z = stride*lerpf(.05,.035,run_blend)
-	if classic and classic.visible:
-		classic.pose(stride,tentacle_time,reach_pose,run_blend)
+	if active_outfit and active_outfit.visible:
+		active_outfit.pose(stride,tentacle_time,reach_pose,run_blend)
 		return
 	for i in model_limbs.size():
 		var direction := 1.0 if i in [0,3] else -1.0
@@ -215,13 +215,13 @@ func pose_attack(progress: float):
 	visual_rig.rotation.x -= .12*swing
 	visual_rig.rotation.y -= swing*.25
 	limbs[3].rotation.x -= swing*1.8
-	if classic and classic.visible: classic.swing(1.5*swing)
+	if active_outfit and active_outfit.visible: active_outfit.swing(1.5*swing)
 	if model_limbs.size() == 4:
 		model_limbs[3].rotation.z -= swing*.78
 
 func animate_idle_preview(delta: float):
 	super.animate_idle_preview(delta)
-	if classic and classic.visible and wave_time>0: classic.swing(2.2*sin(PI*wave_time/1.2))
+	if active_outfit and active_outfit.visible and wave_time>0: active_outfit.swing(2.2*sin(PI*wave_time/1.2))
 	if wave_time>0 and model_limbs.size()==4:
 		model_limbs[3].rotation.z -= 2.2*sin(PI*wave_time/1.2)
 
@@ -239,16 +239,20 @@ func set_golem(active: bool):
 	scale.x = 1.27 if active else 1.0
 	scale.z = scale.x
 
-var classic: Node3D
+var active_outfit: Node3D
+
+var outfits := {}
 
 func apply_skin(index: int):
-	if index == 3 and not classic:
-		classic = preload("res://characters/AzureClassic.gd").new()
-		visual_rig.add_child(classic)
-		classic.setup()
-		classic.pose(0,tentacle_time,0,0)
-	if classic:
+	if index in [3,4] and not outfits.has(index):
+		var outfit: Node3D = preload("res://characters/AzureClassic.gd").new() if index == 3 else preload("res://characters/Traffic.gd").new()
+		visual_rig.add_child(outfit)
+		outfit.setup()
+		outfit.pose(0,tentacle_time,0,0)
+		outfits[index] = outfit
+	active_outfit = outfits.get(index)
+	if not outfits.is_empty():
 		for child in visual_rig.get_children():
 			if child != golem_armor:
-				child.visible = (child == classic) == (index == 3)
-	super.apply_skin(0 if index == 3 else index)
+				child.visible = child == active_outfit if active_outfit else child not in outfits.values()
+	super.apply_skin(0 if active_outfit else index)

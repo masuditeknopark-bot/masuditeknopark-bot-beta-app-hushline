@@ -356,17 +356,9 @@ func apply_camera_distance():
 		camera.far = render_far
 
 func refresh_skin_picker():
-	var extra := []
-	if selection == 1:
-		extra = ["Whimiscal","P4rtypwny"]
-	elif selection == 5 and Wallet.owns(5) and Wallet.owns(Wallet.AZURE_CLASSIC):
-		extra = ["Azure Classic"]
-	elif selection == 2:
-		extra = ["Hacklord","Classic"]
-	elif selection in [0,4,6,8]:
-		extra = [{0:"Sixer",4:"Elliot",6:"Geometry",8:"Hacker"}[selection]]
+	var extra: Array = Wallet.EXTRA_SKINS.get(selection,[])
 	if skin_picker.item_count == 3+extra.size() and (extra.is_empty() or skin_picker.get_item_text(3) == extra[0]):
-		if selection == 1: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL))
+		if selection in [1,5]: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL if selection == 1 else Wallet.AZURE_CLASSIC))
 		return
 	if skin_picker.selected >= 3:
 		skin_picker.select(0)
@@ -374,7 +366,7 @@ func refresh_skin_picker():
 		skin_picker.remove_item(skin_picker.item_count-1)
 	for title in extra:
 		skin_picker.add_item(title)
-	if selection == 1: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL))
+	if selection in [1,5]: skin_picker.set_item_disabled(3,not Wallet.owns(Wallet.WHIMISCAL if selection == 1 else Wallet.AZURE_CLASSIC))
 
 func switch_role(direction := 1):
 	selection = posmod(selection+direction,profiles.size())

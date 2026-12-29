@@ -99,7 +99,7 @@ func dress(profile: Resource):
 			disk.scale = Vector3(diameter,.008,diameter)
 		cross_mark(patch,Vector3(0,0,.017),.081,mint)
 	rig_survivor()
-	register_outfit("res://assets/elliot.glb")
+	register_outfit("res://assets/elliot.glb","res://assets/dued1_skin.glb","res://assets/monster_elliot.glb")
 
 	setup_gear()
 

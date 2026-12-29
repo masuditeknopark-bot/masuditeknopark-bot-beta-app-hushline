@@ -32,6 +32,8 @@ var host_button := Button.new()
 var join_button := Button.new()
 var leave_button := Button.new()
 var ready_button := Button.new()
+var survivor_skin := Button.new()
+var killer_skin := Button.new()
 var survivor_button := Button.new()
 var start_button := Button.new()
 var killer_button := Button.new()
@@ -110,6 +112,15 @@ func _ready():
 		room_buttons.append(button)
 		button.pressed.connect(public_pressed.emit.bind(index))
 	for button in [host_button,join_button,killer_button,character_button,survivor_button,ready_button,start_button,leave_button]:
+		if button in [character_button,survivor_button]:
+			var row := HBoxContainer.new()
+			box.add_child(row)
+			add_button(row,button)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var skin := killer_skin if button == character_button else survivor_skin
+			add_button(row,skin)
+			skin.custom_minimum_size.x = 330
+			continue
 		add_button(box,button,button in [join_button,ready_button,start_button])
 	host_button.text = "Buat Room"
 	join_button.text = "Gabung Room"
@@ -125,7 +136,7 @@ func _ready():
 	character_button.pressed.connect(func(): character_pressed.emit())
 	start_button.pressed.connect(func(): start_pressed.emit())
 
-func add_button(box: VBoxContainer, button: Button, accent := false):
+func add_button(box: BoxContainer, button: Button, accent := false):
 	box.add_child(button)
 	button.custom_minimum_size.y = 52
 	button.add_theme_font_size_override("font_size",22)
@@ -161,7 +172,7 @@ func switch_page(next: Page, title: String, message: String, waiting := false):
 	public_endpoint.visible = public_transport.visible and internet and configured_host.is_empty()
 	for button in room_buttons:
 		button.visible = page == Page.PUBLIC and not pending
-	for control in [killer_button,character_button,ready_button,survivor_button,start_button]:
+	for control in [killer_skin,survivor_skin,killer_button,character_button,ready_button,survivor_button,start_button]:
 		control.hide()
 	leave_button.text = Prefs.phrase("Cancel","Batal","キャンセル") if pending else Prefs.phrase("Back","Kembali","戻る")
 	leave_button.visible = page != Page.WAIT
@@ -224,6 +235,8 @@ func show_room(is_host: bool, members: Dictionary, own_id: int, killer: int, cha
 	character_button.visible = is_host or public
 	ready_button.visible = not is_host or public
 	survivor_button.visible = own_id!=killer or public
+	survivor_skin.visible = survivor_button.visible
+	killer_skin.visible = public or own_id == killer
 	survivor_button.text = "Survivor  /  "+Roster.PROFILES[survivor].resource_name+"    ›"
 	start_button.visible = is_host and not public
 	start_button.disabled = members.size()<2 or not members.values().all(func(value): return value)

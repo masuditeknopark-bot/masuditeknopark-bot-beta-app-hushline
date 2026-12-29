@@ -40,8 +40,7 @@ var killer_profile := 1
 var stage: Node3D
 var arena_index := 0
 var local_skin := 0
-var skin_character := -1
-const SURVIVOR_OUTFIT := 5
+var local_skins := {}
 var skins := {}
 var epoch := 0
 var snapshot_left := 0.0
@@ -65,6 +64,8 @@ func _ready():
 	panel.killer_pressed.connect(next_killer)
 	panel.character_pressed.connect(next_character)
 	panel.survivor_pressed.connect(next_survivor)
+	panel.survivor_skin.pressed.connect(next_skin.bind(false))
+	panel.killer_skin.pressed.connect(next_skin.bind(true))
 	panel.start_pressed.connect(start_match)
 	multiplayer.peer_connected.connect(on_peer_join)
 	multiplayer.peer_disconnected.connect(on_peer_leave)
@@ -82,7 +83,8 @@ func _ready():
 		start_host(PublicRooms.BASE_PORT+public_index)
 
 func open(default_character: int):
-	skin_character = default_character
+	Wallet.load_wallet()
+	local_skins = {default_character:local_skin}
 	killer_profile = default_character if default_character in Roster.KILLERS and Wallet.owns(default_character) else 1
 	local_survivor = default_character if default_character in Roster.SURVIVORS and Wallet.owns(default_character) else 0
 	local_preference = PublicRooms.Preference.RANDOM
@@ -324,15 +326,20 @@ func next_killer():
 func next_survivor():
 	if not in_room or is_instance_valid(stage):
 		return
-	if skin_character in Roster.SURVIVORS and local_skin >= 3: local_skin = 0
 	local_survivor = Wallet.next_owned(local_survivor,Roster.SURVIVORS)
 	change_loadout()
 
 func next_character():
 	if not in_room or is_instance_valid(stage) or (public_index < 0 and not host):
 		return
-	if skin_character in Roster.KILLERS and local_skin >= 3: local_skin = 0
 	killer_profile = Wallet.next_owned(killer_profile,Roster.KILLERS)
+	change_loadout()
+
+func next_skin(killer: bool):
+	if not in_room or is_instance_valid(stage): return
+	var character := killer_profile if killer else local_survivor
+	var ids := Wallet.available_skins(character,Wallet.purchased).keys()
+	local_skins[character] = ids[(ids.find(local_skins.get(character,0))+1)%ids.size()]
 	change_loadout()
 
 func change_loadout():
@@ -347,8 +354,8 @@ func change_loadout():
 
 func send_loadout():
 	Wallet.load_wallet()
-	var skin := SURVIVOR_OUTFIT if local_skin == 3 and skin_character == local_survivor else local_skin
-	choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,skin,Wallet.purchased)
+	choose_loadout.rpc_id(SERVER,local_survivor,killer_profile,local_preference,
+		local_skins.get(local_survivor,0),local_skins.get(killer_profile,0),Wallet.purchased)
 
 func store_loadout(id: int, survivor: int, killer: int, preference: int):
 	survivor_choices[id] = survivor
@@ -358,17 +365,16 @@ func store_loadout(id: int, survivor: int, killer: int, preference: int):
 		members[id] = false
 
 @rpc("any_peer","call_remote","reliable")
-func choose_loadout(survivor: int, killer: int, preference: int, skin: int, unlocks: Array):
+func choose_loadout(survivor: int, killer: int, preference: int, survivor_skin: int, killer_skin: int, unlocks: Array):
 	var sender := multiplayer.get_remote_sender_id()
 	if not host or is_instance_valid(stage) or not members.has(sender):
 		return
 	if survivor not in Roster.SURVIVORS or killer not in Roster.KILLERS or preference not in PublicRooms.Preference.values():
 		return
-	skins[sender] = 3 if skin == 3 and killer == 5 and Wallet.AZURE_CLASSIC in unlocks and 5 in unlocks else (skin if skin in [0,1,2] else 0)
-	if killer == 1 and (skin == 4 or (skin == 3 and Wallet.WHIMISCAL in unlocks)): skins[sender] = skin
-	if killer in [2,6] and killer in unlocks and skin == 3: skins[sender] = 3
-	if killer == 2 and killer in unlocks and skin == 4: skins[sender] = 4
-	if skin == SURVIVOR_OUTFIT and survivor in [0,4,8]: skins[sender] = skin
+	skins[sender] = {
+		survivor:survivor_skin if Wallet.available_skins(survivor,unlocks).has(survivor_skin) else 0,
+		killer:killer_skin if Wallet.available_skins(killer,unlocks).has(killer_skin) else 0
+	}
 	guest_unlocks[sender] = Wallet.PRICES.keys().filter(func(id): return id in unlocks)
 	if Wallet.PRICES.has(survivor) and survivor not in guest_unlocks[sender]:
 		survivor = 0
@@ -402,6 +408,10 @@ func guest_connected(id: int) -> bool:
 
 func update_room(message := ""):
 	if not dedicated:
+		for character in [local_survivor,killer_profile]:
+			var button = panel.survivor_skin if character == local_survivor else panel.killer_skin
+			var options := Wallet.available_skins(character,Wallet.purchased)
+			button.text = "Skin  /  %s    ›" % options.get(local_skins.get(character,0),"Default")
 		panel.show_room(host,members,multiplayer.get_unique_id(),killer_id,killer_profile,address_text,
 			message,local_survivor,public_index,local_preference,preferences)
 
@@ -435,13 +445,9 @@ func open_match(roles: Dictionary, selected_killer: int):
 	match_stage.local_peer = 0 if dedicated else multiplayer.get_unique_id()
 	match_stage.roles = roles
 	match_stage.arena_index = arena_index
-	match_stage.local_skin = local_skin if local_skin < 3 or roles.get(multiplayer.get_unique_id()) == skin_character else 0
-	match_stage.skins = skins.duplicate()
-	for peer in match_stage.skins:
-		if match_stage.skins[peer] == SURVIVOR_OUTFIT:
-			match_stage.skins[peer] = 3 if roles.get(peer) == survivor_choices.get(peer) else 0
-		elif match_stage.skins[peer] >= 3 and roles.get(peer) != killer_choices.get(peer):
-			match_stage.skins[peer] = 0
+	match_stage.local_skin = local_skins.get(roles.get(match_stage.local_peer,-1),0)
+	for peer in skins:
+		match_stage.skins[peer] = skins[peer].get(roles.get(peer,-1),0)
 	match_stage.killer_peer = selected_killer
 	stage = match_stage
 	add_child(match_stage)
@@ -571,17 +577,18 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 		connection_problem.call_deferred("Pilih mode dan server yang sama dengan host.")
 		return
 	var new_member := not in_room
+	var killer_changed := public_index < 0 and killer_profile != character
 	members = roster
 	preferences = choices
 	killer_id = selected_killer
 	if public_index < 0:
-		if killer_profile != character and skin_character in Roster.KILLERS and local_skin >= 3: local_skin = 0
 		killer_profile = character
 	if new_member:
 		connecting = false
 		in_room = true
 		if internet_attempt and public_address.is_empty():
 			PublicRooms.remember_host(attempted_host)
+	if new_member or killer_changed:
 		send_loadout()
 	update_room(message)
 

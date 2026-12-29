@@ -4,15 +4,26 @@ var joints := []
 var chains: MultiMesh
 var elapsed := 0.0
 
-func build(hack: bool):
-	var model = load("res://assets/hacklord.glb" if hack else "res://assets/geometry.glb").instantiate()
+var dragon := false
+
+func build(hack: bool, noir := false, asset := ""):
+	dragon = hack or asset in ["opera_gx_1x1x1x1_digital_rider","toon_1x1x1x1"]
+	var opera := asset.begins_with("opera")
+	var toon := asset.begins_with("toon")
+	if asset.is_empty():
+		asset = "hacklord" if hack else ("noir_john_doe" if noir else "geometry")
+	var model = load("res://assets/"+asset+".glb").instantiate()
 	add_child(model)
-	var unit := .32 if hack else .39
-	var mount := Transform3D(Basis(Vector3.UP,PI if hack else PI/2)*unit*100,Vector3.UP*unit*3)
+	var unit := .32 if hack else (.34 if dragon else .39)
+	var mount := Transform3D(Basis(Vector3.UP,PI if hack or toon else PI/2)*unit*(100.0/1.21 if noir else 100.0),Vector3.UP*unit*3)
+	if asset == "obby_john_doe":
+		mount.basis = Basis(Vector3.UP,PI/2)*unit*(100.0/1.3)
+	if opera:
+		mount = Transform3D(Basis(Vector3.UP,PI/2)*unit,Vector3(0,.06,-.6*unit))
 	for offset in [Vector3(-.5,-1,0),Vector3(.5,-1,0),Vector3(-1.5,.8,0),Vector3(1.5,.8,0)]:
 		var pivot := Node3D.new()
 		add_child(pivot)
-		pivot.position = mount.origin + offset*unit
+		pivot.position = Vector3.UP*unit*3 + offset*unit
 		joints.append(pivot)
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		var key: String = part.name.get_slice("_",0)
@@ -23,7 +34,31 @@ func build(hack: bool):
 			ancestor = ancestor.get_parent()
 		local = mount*local
 		var target: Node3D = self
+		if toon:
+			var center: Vector3 = local * part.get_aabb().get_center()
+			if center.x < -2.5*unit:
+				var side := -1 if center.x < -3.2*unit else 1
+				target = joints[2 if side < 0 else 3]
+				var grip := Vector3(-3.6 if side < 0 else -2.9,3,-1.32)*unit
+				var turn := Basis(Vector3.RIGHT,.52)*Basis(Vector3.UP,side*.48)
+				local = Transform3D(turn,Vector3(side*1.5,1.42,.1)*unit-turn*grip)*local
+			elif absf(center.x)>unit:
+				target = joints[2 if center.x<0 else 3]
+			elif center.y < 1.6*unit:
+				target = joints[0 if center.x<0 else 1]
 		match key:
+			"Rightleg1": target = joints[0]
+			"Leftleg1": target = joints[1]
+			"Rightarm1": target = joints[2]
+			"Leftarm1": target = joints[3]
+			"Rider1": target = joints[1]
+			"Rider2": target = joints[0]
+			"Rider3": target = joints[3]
+			"Rider4": target = joints[2]
+			"Pantssleevelow0011","Shoeslow0011": target = joints[0]
+			"Leglow1","Pantssleevelow1","Shoeslow1": target = joints[1]
+			"Corruptedarmlow1","Gunlow1": target = joints[2]
+			"Armlow1","Brasslow1","Sleevelow1": target = joints[3]
 			"Rpants1","Geometryjohndoe1": target = joints[0]
 			"Lpants1","Geometryjohndoe2": target = joints[1]
 			"Hacklord1x1x1x11","Meshpart9","Meshpart10","Meshpart11","Scaryarm1","Tree1","Tree2": target = joints[2]
@@ -35,6 +70,7 @@ func build(hack: bool):
 				var turn := Basis(Vector3.RIGHT,.65)*Basis(Vector3.UP,side*.46)
 				local = Transform3D(turn,Vector3(side*.49,.73,.28)-turn*grip)*local
 		if target != self: local.origin -= target.position
+		part.owner = null
 		part.reparent(target,false)
 		part.transform = local
 	model.queue_free()
@@ -138,16 +174,17 @@ func _process(delta):
 	if not is_visible_in_tree(): return
 	var actor = get_parent()
 	for i in 4:
-		if chains:
+		if dragon:
 			joints[i].rotation = actor.limbs[[1,0,3,2][i]].rotation * Vector3(-1,-1,1)
 		else:
 			joints[i].rotation = actor.limbs[[0,2,1,3][i]].rotation
-	if not chains:
+	if not dragon:
 		rotation = actor.chest.rotation
 		position = actor.shell.position
 		for leg in 2:
 			joints[leg].position.y = .78 + actor.limbs[leg*2].position.y - .76
 		return
 	transform = actor.rig.transform
+	if not chains: return
 	elapsed += delta
 	move_links()

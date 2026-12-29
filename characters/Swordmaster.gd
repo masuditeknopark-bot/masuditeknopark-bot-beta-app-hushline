@@ -68,6 +68,7 @@ func dress(_profile: Resource):
 		var angle := i*.36
 		var stud := block(Vector3(.253*sin(angle),1.85,.248*cos(angle)),Vector3(.019,.016,.014),"503522",false)
 		stud.rotation.y = angle
+	register_outfit("res://assets/guard_guest_1337.glb","res://assets/guest_1337_milestone_lv.glb")
 	blade = block(Vector3(.08,-.88,.15),Vector3(.1,.76,.065),"b9d0d2",false)
 	blade.reparent(limbs[3],false)
 	guard = block(Vector3(.08,-.55,.15),Vector3(.29,.065,.12),trim,false)

@@ -180,20 +180,13 @@ func show_character():
 		cards.remove_child(card)
 		card.queue_free()
 	if skins_open:
-		cards.columns = 4 if selected in [1,2] else 3
-		skin_id = 3 if selected in [0,1,2,4,5,6,8] else 1
-		if selected == 0: add_card(profile,3,"Sixer",Color("492039"))
-		if selected == 4: add_card(profile,3,"Elliot",Color("633427"))
-		if selected == 8: add_card(profile,3,"Hacker",Color("203454"))
-		if selected == 2:
-			add_card(profile,3,"Hacklord",Color("12352a"))
-			add_card(profile,4,"Classic",Color("204037"))
-		if selected == 6: add_card(profile,3,"Geometry",Color("322451"))
-		if selected == 1:
-			add_card(profile,3,"Whimiscal",Color("543064"))
-			add_card(profile,4,"P4rtypwny",Color("7a354e"))
-		if selected == 5:
-			add_card(profile,3,"Classic",Color("493165"))
+		var extras: Array = Wallet.EXTRA_SKINS.get(selected,[])
+		cards.columns = 3 if extras.size() >= 3 else extras.size()+2
+		skin_id = 1 if extras.is_empty() else 3
+		var colors := {0:["492039"],1:["543064","7a354e"],2:["12352a","204037","5b1d34","413447"],
+			3:["334755","384866"],4:["633427","754327","345036"],5:["493165","844321"],6:["322451","39404c","53432d","275170"]}
+		for i in extras.size():
+			add_card(profile,i+3,extras[i],Color(colors[selected][i]))
 		add_card(profile,1,"Ice",Color("21546b"))
 		add_card(profile,2,"Dusk",Color("653435"))
 		refresh()
@@ -248,7 +241,7 @@ func add_card(profile: Resource, index: int, caption: String, backdrop: Color):
 	var image := TextureRect.new()
 	image.texture = viewport.get_texture()
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if selected in [2,4,6] else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(image)
 	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

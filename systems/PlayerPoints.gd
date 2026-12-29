@@ -57,3 +57,19 @@ static func next_owned(current: int, roster: Array) -> int:
 		if owns(id):
 			return id
 	return roster[0]
+
+const EXTRA_SKINS := {
+	0:["Sixer"], 1:["Whimiscal","P4rtypwny"], 2:["Hacklord","Classic","Opera GX","Toon 1x1x1x1"],
+	3:["Guard Guest 1337","Guest 1337 MS4"], 4:["Elliot","Dued1","Monster Elliot"], 5:["Azure Classic","Traffic"], 6:["Geometry","Noir","Toon John Doe","Obby John Doe"], 8:["Hacker"]
+}
+
+static func available_skins(character: int, unlocks: Array) -> Dictionary:
+	var options := {0:"Default",1:"Ice",2:"Dusk"}
+	if PRICES.has(character) and character not in unlocks:
+		return options
+	var extra: Array = EXTRA_SKINS.get(character,[])
+	for i in extra.size():
+		if character == 1 and i == 0 and WHIMISCAL not in unlocks: continue
+		if character == 5 and i == 0 and AZURE_CLASSIC not in unlocks: continue
+		options[i+3] = extra[i]
+	return options

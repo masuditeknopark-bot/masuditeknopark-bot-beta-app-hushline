@@ -146,7 +146,7 @@ func make_fighter(id: int, profile_index: int, at: Vector3):
 	if id>0:
 		actor.points_earned.connect(func(amount): points_for.emit(amount,id))
 	skins[id] = local_skin if actor.local_input else int(skins.get(id,0))
-	var max_skin := 4 if profile_index in [1,2] else (3 if profile_index in [0,4,5,6,8] else 2)
+	var max_skin: int = 2 + preload("res://systems/PlayerPoints.gd").EXTRA_SKINS.get(profile_index,[]).size()
 	if skins[id] < 0 or skins[id] > max_skin: skins[id] = 0
 	actor.avatar.apply_skin(skins[id])
 	if skins[id] >= 3: actor.meshes = actor.avatar.find_children("*","MeshInstance3D",true,false)

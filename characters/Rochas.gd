@@ -118,13 +118,15 @@ func pose_attack(progress: float):
 	limbs[1].rotation = rest_pose[1]+Vector3(.8*wind-1.36*strike,.36*strike,-.93*wind)*recover
 	limbs[3].rotation = rest_pose[2]+Vector3(-.54*wind+.67*strike,0,.32*draw)*recover
 
-var alternate: Node3D
+var outfits := {}
 
 func apply_skin(index: int):
-	shell.visible = index != 3
-	if index == 3 and not alternate:
-		alternate = preload("res://characters/LinkedSkin.gd").new()
-		add_child(alternate)
-		alternate.build(false)
-	if alternate: alternate.visible = index == 3
-	super.apply_skin(0 if index == 3 else index)
+	shell.visible = index < 3
+	if index in [3,4,5,6] and not outfits.has(index):
+		var outfit := preload("res://characters/LinkedSkin.gd").new()
+		add_child(outfit)
+		outfit.build(false,index == 4,{5:"toon_john_doe",6:"obby_john_doe"}.get(index,""))
+		outfits[index] = outfit
+	for id in outfits:
+		outfits[id].visible = id == index
+	super.apply_skin(0 if index >= 3 else index)

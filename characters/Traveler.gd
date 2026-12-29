@@ -99,23 +99,31 @@ func animate_stun(stunned: bool, delta: float):
 	rotation.z = (.13+sin(stun_sway)*.12)*stun_blend
 
 var cosmetic_materials: Dictionary = {}
-var outfit_path := ""
+var outfit_paths := {}
 var base_parts := []
-var outfit_parts := []
+var outfit_parts := {}
 
-func register_outfit(path: String):
-	outfit_path = path
+func register_outfit(path: String, extra := "", third := ""):
+	outfit_paths[3] = path
+	if extra != "": outfit_paths[4] = extra
+	if third != "": outfit_paths[5] = third
 	base_parts = find_children("*","MeshInstance3D",true,false)
 
-func build_outfit():
+func build_outfit(index: int):
+	var outfit_path: String = outfit_paths[index]
+	outfit_parts[index] = []
 	var model = load(outfit_path).instantiate()
 	add_child(model)
-	var hacker := outfit_path.ends_with("hacker.glb")
+	var dued := outfit_path.ends_with("dued1_skin.glb")
+	var faces_left := dued or outfit_path.ends_with("monster_elliot.glb") or outfit_path.ends_with("hacker.glb") or outfit_path.ends_with("guard_guest_1337.glb")
 	var unit: float = limbs[0].position.y / 2.0
-	var mount := Transform3D(Basis(Vector3.UP, PI/2 if hacker else PI)*unit*100, Vector3.UP*unit*3)
+	var mount := Transform3D(Basis(Vector3.UP, PI/2 if faces_left else PI)*unit*100, Vector3.UP*unit*3)
+	if outfit_path.ends_with("guest_1337_milestone_lv.glb"):
+		mount = Transform3D(Basis.IDENTITY*(unit/.932),Vector3(.013,0,0))
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
 		var local := mount * preload("res://characters/MilestoneModel.gd").relative_transform(mesh,self)
 		var center: Vector3 = local * mesh.get_aabb().get_center()
+		if dued and absf(center.x) > unit*3: continue
 		var joint := torso_pivot
 		if center.y > unit*4.0:
 			joint = neck_pivot
@@ -132,18 +140,19 @@ func build_outfit():
 		mesh.owner = null
 		mesh.reparent(joint,false)
 		mesh.transform = local
-		outfit_parts.append(mesh)
+		outfit_parts[index].append(mesh)
 	model.free()
 
 func apply_skin(index: int):
-	if not outfit_path.is_empty():
-		if index == 3 and outfit_parts.is_empty():
-			build_outfit()
+	if not outfit_paths.is_empty():
+		if outfit_paths.has(index) and not outfit_parts.has(index):
+			build_outfit(index)
 		for part in base_parts:
-			part.visible = index != 3
-		for part in outfit_parts:
-			part.visible = index == 3
-		if index == 3:
+			part.visible = not outfit_paths.has(index)
+		for id in outfit_parts:
+			for part in outfit_parts[id]:
+				part.visible = index == id
+		if outfit_paths.has(index):
 			index = 0
 	const PALETTES := [Color.WHITE,Color("84e7ee"),Color("efa58c")]
 	for mesh in find_children("*","MeshInstance3D",true,false):
