@@ -1,0 +1,25 @@
+name: Publish signed Preview 0.2.5
+on:
+  push:
+    branches: [attach-preview-025]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            /Hushline-Preview-0.2.5*.part*
+            /preview025.sha256
+          sparse-checkout-cone-mode: false
+      - run: |
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="Hushline-Preview-0.2.5-$abi.apk"
+            cat "$apk".part* > "$apk"
+          done
+          sha256sum -c preview025.sha256
+          gh release create v0.2.5-preview Hushline-Preview-0.2.5*.apk --target bba9e68c2f87f7caae70902db152301ea18e6e00 --prerelease --title 'HUSHLINE Preview 0.2.5 — Android 7+' --notes '10 skin baru, pilihan skin Survivor dan Killer di multiplayer, serta perbaikan tentakel Azure Traffic. Gunakan versi yang sama untuk host dan pemain. Kode versi 79, Android 7+. Pilih arm64-v8a untuk Android 64-bit atau armeabi-v7a untuk Android 32-bit. Belum diuji langsung di HP.'
+        env:
+          GH_TOKEN: ${{ github.token }}
