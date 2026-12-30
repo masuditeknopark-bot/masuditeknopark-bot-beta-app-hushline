@@ -197,6 +197,7 @@ var preview_blade := false
 
 func apply_skin(index: int):
 	set_meta("p4rtypwny", index == 4)
+	set_meta("ready_or_not", index != 0 and index != 4)
 	if original_parts.is_empty():
 		for part_node in get_children():
 			if part_node is MeshInstance3D:
