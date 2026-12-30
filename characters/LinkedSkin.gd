@@ -93,19 +93,19 @@ func make_chains():
 	var glow := ShaderMaterial.new()
 	glow.shader = Shader.new()
 	glow.shader.code = """shader_type spatial;
-render_mode blend_add, unshaded, depth_draw_never;
+render_mode blend_mix, unshaded, depth_draw_never;
 void fragment() {
 	vec2 p = UV - vec2(0.5);
 	float pulse = 0.9 + 0.1*sin(6.0*TIME);
-	float halo = exp(-19.0*dot(p,p));
+	float halo = exp(-32.0*dot(p,p));
 	float streak = exp(-4.0*abs(p.x)-92.0*abs(p.y+0.12*p.x));
-	ALBEDO = pulse*(vec3(2.2,0.012,0.005)*halo + vec3(1.8,0.14,0.03)*streak);
-	ALPHA = 1.0;
+	ALBEDO = vec3(1.0,0.009,0.002) + vec3(0.5,0.15,0.04)*streak*halo;
+	ALPHA = clamp(pulse*(1.45*halo + 0.75*streak),0.0,1.0);
 }"""
 	quad.material = glow
 	flare.name = "EyeFlare"
 	flare.mesh = quad
-	flare.position = Vector3(-.079,1.49,.296)
+	flare.position = Vector3(-.123,1.49,.296)
 	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flare)
 	# Stretch a round tube into a rounded rectangle, preserving its thickness.
@@ -154,9 +154,9 @@ void fragment() {
 		for i in 97:
 			var a := TAU*i/96
 			if upper:
-				path.add_point(Vector3(.47*sin(a),1.43-.176*cos(a)+.122*sin(a),.368*cos(a)))
+				path.add_point(Vector3(.47*sin(a),1.43-.119*cos(a)+.155*sin(a),.368*cos(a)))
 			else:
-				path.add_point(Vector3(.816*sin(a),.91-.054*cos(a)-.03*sin(a),.565*cos(a)*(1.0+.48*sin(a)*sin(a))))
+				path.add_point(Vector3(.767*sin(a),.946-.054*cos(a)-.062*sin(a),.565*cos(a)*(1.0+.48*sin(a)*sin(a))))
 		loops.append(path)
 	move_links()
 

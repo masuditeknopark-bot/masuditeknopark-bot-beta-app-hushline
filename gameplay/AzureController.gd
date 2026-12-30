@@ -94,14 +94,14 @@ func cast_skill(slot: int):
 		points_earned.emit(10)
 		return
 	if windups[slot] > 0:
-		timers[slot] = cooldowns[slot]
+		timers[slot] = maxf(cooldowns[slot],minimum_attack_cooldown) if slot == 0 else cooldowns[slot]
 		casting = slot
 		windup_left = windups[slot]
 		if not golem and slot == 3:
 			grab_preview = Effects.azure_effect(self,&"azure_cone",global_position,1.0)
 	elif perform_skill(slot,forward):
 		if slot != 3:
-			timers[slot] = cooldowns[slot]
+			timers[slot] = maxf(cooldowns[slot],minimum_attack_cooldown) if slot == 0 else cooldowns[slot]
 		if slot>0:
 			points_earned.emit(10)
 
@@ -241,7 +241,7 @@ func finish_grab(forward: Vector3):
 	release_grab()
 	swing_heading = forward
 	swing_left = SWING_RECOVERY
-	timers[0] = profile.get_meta("cooldowns")[0]
+	timers[0] = maxf(profile.get_meta("cooldowns")[0],minimum_attack_cooldown)
 	target.move_and_collide(Vector3.UP*.05)
 	target.move_and_collide(forward*3.6)
 	target.reset_physics_interpolation()

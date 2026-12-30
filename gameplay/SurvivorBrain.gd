@@ -56,19 +56,15 @@ func steer(actor, delta: float) -> Vector3:
 			sense(actor,start,kit)
 		think_left = rng.randf_range(.12,.22)
 
-	if actor.juggernaut and not fooled:
-		var gap := start.distance_to(threat.global_position)
-		running = gap > 3.0
-		replan_left -= delta
-		if visible and gap < 1.7 and absf(start.y-threat.global_position.y)<1.0:
-			actor.pivot.rotation.y = atan2(start.x-threat.global_position.x,start.z-threat.global_position.z)
+	# Counterattack only at close range, then use the normal escape AI.
+	if actor.juggernaut and not fooled and visible and actor.punch_left <= .00001:
+		var offset: Vector3 = start-threat.global_position
+		if offset.length() < 1.7 and absf(offset.y)<1.0:
+			actor.pivot.rotation.y = atan2(offset.x,offset.z)
 			actor.controls.shiftlock = true
+			running = false
+			replan_left = 0
 			return Vector3.ZERO
-		actor.controls.shiftlock = false
-		if replan_left <= 0:
-			path = routes.route(start,threat.global_position)
-			replan_left = rng.randf_range(.22,.38)
-		return recovery.steer(actor,ArenaRoutes.heading(path,start),path,delta)
 	var distance := start.distance_to(danger)
 	var boosted: bool = actor.ability.boost_left > 0
 	# Save a last sprint for close contact, and rest in cover.

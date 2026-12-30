@@ -23,7 +23,7 @@ var ability
 var skills_disabled := false
 var juggernaut := false
 var punch_left := 0.0
-const PUNCH_COOLDOWN := 1.1
+const PUNCH_COOLDOWN := 2.0
 var avatar
 var pivot := Node3D.new()
 var boom: SpringArm3D

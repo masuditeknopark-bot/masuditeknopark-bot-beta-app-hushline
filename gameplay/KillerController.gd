@@ -115,6 +115,8 @@ func resolve_swing():
 			target.condition.glitch.emit(glitch_seconds,.5)
 		target.health.damage(int(profile.get_meta("tag_damage"))*damage_multiplier(),true)
 
+var minimum_attack_cooldown := 0.0
+
 func cast_skill(slot: int):
 	if condition.is_stunned() or casting >= 0 or dash_left > .00001:
 		return
@@ -130,6 +132,8 @@ func cast_skill(slot: int):
 	elif slot>0:
 		points_earned.emit(10)
 	timers[slot] = profile.get_meta("cooldowns")[slot]
+	if slot == 0:
+		timers[slot] = maxf(timers[slot],minimum_attack_cooldown)
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
 	match slot:

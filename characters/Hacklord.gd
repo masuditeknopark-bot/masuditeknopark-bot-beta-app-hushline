@@ -7,9 +7,9 @@ func _process(delta):
 	var actor = get_parent()
 	var run: float = actor.sprint
 	var stride: float = sin(actor.gait)*actor.moving
-	var lift: float = cos(actor.gait)*actor.moving
+	var lift: float = cos(actor.gait-.12)*actor.moving
 	var idle: float = sin(actor.breath)*(1.0-actor.moving)
-	var chest := Vector3(.055+.24*run+.025*idle,.13*stride+.055*idle,.045*lift)
+	var chest := Vector3(.055+.28*run+.025*idle,.13*stride+.055*idle,.045*lift)
 	var swing := sin(actor.gait-.18)*float(actor.moving)*lerpf(.34,.78,run)
 	var spread := .08+.035*run+.018*idle
 	# Joint 2 is Hacklord’s right arm (screen left in the front view).
@@ -22,7 +22,7 @@ func _process(delta):
 	var rest := (1.0-float(actor.moving))*(1.0-combat)
 	var shift := cos(actor.breath)*rest
 	chest += Vector3(.075*rest,-.23*rest-.035*shift,-.035*rest+.018*shift)
-	carry += Vector3(-.125,.04,.135)*rest
+	carry += Vector3(-.125+.024*shift,.04,.135+.016*idle)*rest
 	var arm := Basis.from_euler(chest)*Basis.from_euler(carry)
 	var left := Vector3(.13-.42*stride,.08,.13+.05*idle)
 	var right := Vector3(-.16+.42*stride,-.12,-.14-.05*idle)
@@ -59,11 +59,11 @@ func _process(delta):
 			eye += hit
 	# Keep the weapon arm steadier than the free arm during locomotion.
 	left = carry.lerp(left,combat)
-	right = Vector3(-.12-.24*run-swing-.035*idle-.13*rest,-.09,spread+.025*rest).lerp(right,combat)
+	right = Vector3(-.12-.24*run-swing-.048*idle-.13*rest+.028*shift,-.09,spread+.025*rest).lerp(right,combat)
 	if actor.wave_left > 0:
 		left = actor.limbs[3].rotation * Vector3(-1,-1,1)
 	# Counter the shoulder swing so the carried blade trails above the right hand.
-	var trail := Basis(Vector3.UP,-PI+.24+.018*stride+.025*rest)*Basis(Vector3.RIGHT,-.06-.018*idle-.028*lift+.101*rest)*Basis(Vector3.BACK,-.23+1.74*rest)
+	var trail := Basis(Vector3.UP,-PI+.24+.018*stride+.025*rest)*Basis(Vector3.RIGHT,-.06-.018*idle-.028*lift+.164*rest)*Basis(Vector3.BACK,-.23+1.74*rest)
 	var strike := Basis(Vector3.RIGHT,.65)*Basis(Vector3.UP,-.46)
 	var blade := sword_grips[0]
 	blade.basis = (arm.inverse()*trail*strike.inverse()).slerp(Basis.IDENTITY,combat)
@@ -85,7 +85,7 @@ func _process(delta):
 		joints[i].basis = basis.inverse()*Basis(Vector3.UP,side*.22*rest)*Basis(Vector3.RIGHT,side*stride*lerpf(.45,.84,run))
 	# Lower the pivot to the elbow so the upright fist stays at shoulder height.
 	var shoulder := Vector3(-.48,1.216,0)
-	var elbow := Vector3(-.5,.8+.018*idle-.036*rest,.16+.04*rest)
+	var elbow := Vector3(-.5,.8+.018*idle-.012*rest,.16+.04*rest)
 	var tucked := 0.0 if actor.wave_left > 0 else 1.0-combat
 	joints[2].position = shoulder.lerp(elbow,tucked)
 	joints[2].rotation = left

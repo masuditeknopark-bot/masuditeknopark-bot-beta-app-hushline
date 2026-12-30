@@ -181,16 +181,34 @@ void fragment() {
 	cosmetics.add_child(wave_button)
 	wave_button.pressed.connect(func(): stage.model.preview_wave())
 	var credits := AcceptDialog.new()
-	credits.title = "Kredit"
-	credits.dialog_text = "\"milestone 4 azure\" (https://skfb.ly/pLUAQ)\noleh amogusstrikesback2\nCreative Commons Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/\nAdaptasi Hushline: skala dan animasi tentakel."
-	credits.dialog_text += "\n\n\"1x4 milestone 4\" oleh amogusstrikesback2, CC BY 4.0\nhttps://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67\nAdaptasi Hushline: posisi pedang dan animasi."
-	credits.dialog_text += "\n\nRochas313 (parasite) dan nosoi tree oleh amogusstrikesback2, CC BY 4.0.\nTautan model dan detail adaptasi ada di README."
-	credits.dialog_text += "\n\nFlowers - [ROBLOX] by Joseph, CC BY 4.0. Adapted rig, material and animation.\nhttps://sketchfab.com/3d-models/flowers-roblox-ff63f4d6c1cd43339af6edbb0f441ccf\nhttps://creativecommons.org/licenses/by/4.0/"
+	var credit_text := RichTextLabel.new()
+	credit_text.custom_minimum_size = Vector2(660,340)
+	credit_text.bbcode_enabled = true
+	credits.add_child(credit_text)
 	add_child(credits)
 	var credits_button := Button.new()
-	credits_button.text = "Kredit"
 	cosmetics.add_child(credits_button)
-	credits_button.pressed.connect(func(): credits.popup_centered(Vector2i(620,255)))
+	var refresh_credits := func():
+		credits_button.text = Prefs.phrase("Credits","Kredit","クレジット")
+		credits.title = credits_button.text
+		credits.get_ok_button().text = Prefs.phrase("Close","Tutup","閉じる")
+		var notice := Prefs.phrase(
+			"This is a fanmade game. I don't steal someone else's copyright. All assets are credited.",
+			"Ini game buatan penggemar. Saya menghormati hak cipta orang lain. Semua aset mencantumkan kredit.",
+			"これはファン制作のゲームです。他者の著作権を尊重し、すべての素材のクレジットを記載しています。")
+		credit_text.text = "[center][font_size=30]%s[/font_size]\n\n[font_size=25]Forsaken  •  Die of Death[/font_size][/center]\n\n" % notice
+		credit_text.text += "milestone 4 azure — amogusstrikesback2 (CC BY 4.0)\nhttps://skfb.ly/pLUAQ\n"
+		credit_text.text += Prefs.phrase("Adapted scale and tentacle animations.","Adaptasi skala dan animasi tentakel.","スケールと触手アニメーションを調整。")
+		credit_text.text += "\n\n1x4 milestone 4 — amogusstrikesback2 (CC BY 4.0)\nhttps://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67\n"
+		credit_text.text += Prefs.phrase("Adapted sword placement and animation.","Adaptasi posisi pedang dan animasi.","剣の位置とアニメーションを調整。")
+		credit_text.text += "\n\nRochas313 (parasite) & nosoi tree — amogusstrikesback2 (CC BY 4.0)\n"
+		credit_text.text += Prefs.phrase("See the README for model links and adaptation details.","Tautan model dan detail adaptasi ada di README.","モデルのリンクと変更の詳細はREADMEを参照してください。")
+		credit_text.text += "\n\nFlowers - [lb]ROBLOX[rb] — Joseph (CC BY 4.0)\nhttps://sketchfab.com/3d-models/flowers-roblox-ff63f4d6c1cd43339af6edbb0f441ccf\n"
+		credit_text.text += Prefs.phrase("Adapted rig, material and animation.","Adaptasi rig, material, dan animasi.","リグ、マテリアル、アニメーションを調整。")
+		credit_text.text += "\n\nhttps://creativecommons.org/licenses/by/4.0/"
+	settings.changed.connect(refresh_credits)
+	refresh_credits.call()
+	credits_button.pressed.connect(func(): credits.popup_centered(Vector2i(720,430)))
 	map_picker.custom_minimum_size.y = 44
 	var versions := preload("res://UI/GameVersion.gd").new()
 	add_child(versions)

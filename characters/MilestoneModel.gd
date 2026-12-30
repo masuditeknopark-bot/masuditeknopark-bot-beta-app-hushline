@@ -42,10 +42,17 @@ static func attach(actor: Node3D, scene: PackedScene, killer: bool) -> Array:
 		mesh.owner = null
 		mesh.reparent(joint, false)
 		mesh.transform = local
-		if killer and key.contains("outline"):
+		# The GLB already reverses the outline shells. Keep their back faces hidden.
+		var outline := key.contains("outline")
+		if killer and (outline or key == "Firebrand1" or key.to_lower().contains("gui") or key == "Wings1"):
 			for surface in mesh.mesh.get_surface_count():
 				var material := mesh.get_active_material(surface).duplicate() as BaseMaterial3D
-				material.cull_mode = BaseMaterial3D.CULL_FRONT
+				if outline:
+					material.cull_mode = BaseMaterial3D.CULL_BACK
+				material.emission_enabled = true
+				material.emission_texture = material.albedo_texture
+				material.emission = Color("452d31") if key == "Firebrand1" else Color.BLACK
+				material.emission_energy_multiplier = 2.6 if key == "Firebrand1" else (1.55 if outline else 1.05)
 				mesh.set_surface_override_material(surface, material)
 		parts.append(mesh)
 	model.free()

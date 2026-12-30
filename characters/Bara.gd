@@ -61,12 +61,24 @@ func _process(delta: float):
 
 func animate(speed: float, delta: float):
 	super.animate(speed,delta)
-	limbs[1].rotation.z -= .03
+	var sprint := smoothstep(3.6,6.3,pace)
+	var recoil := sin(phase-.32)*gait_mix
+	limbs[1].rotation.x -= .17*recoil
+	limbs[3].rotation.y -= .12*recoil
+	limbs[1].rotation.z -= .03+.13*sprint
 	limbs[3].rotation.z += .05
 	limbs[3].rotation.x -= .13
 	face.position.y = 1.68+.016*sin(breathing)-.035*pow(sin(phase)*gait_mix,2)
-	face.rotation.x = .14*gait_mix+.045*sin(breathing)
-	cape.rotation.z = .105*sin(phase-.6)*gait_mix
+	face.rotation.x = .11*gait_mix+.075*sprint+.045*sin(breathing-.33)
+	cape.rotation.z = .14*sin(phase-.8)*gait_mix+.024*sin(breathing-.65)
+
+func animate_idle_preview(delta: float):
+	super.animate_idle_preview(delta)
+	if preview_blade:
+		# Turn the blade out of the camera axis while posing on the lobby platform.
+		limbs[3].rotation.y += .43
+		limbs[3].rotation.x += .27
+		limbs[3].rotation.z += .08
 
 func pose_attack(progress: float):
 	var strike := smoothstep(.25,.375,progress)*(1.0-smoothstep(.375,1.0,progress))
@@ -181,6 +193,7 @@ func mantle(b: Builder):
 const SKIN_PATHS := {3:"res://assets/whimiscal.glb",4:"res://assets/p4rtypwny.glb"}
 var original_parts := {}
 var costumes := {}
+var preview_blade := false
 
 func apply_skin(index: int):
 	set_meta("p4rtypwny", index == 4)
@@ -194,6 +207,7 @@ func apply_skin(index: int):
 	for part_node in original_parts:
 		part_node.mesh = original_parts[part_node]
 	var costume_index := index if SKIN_PATHS.has(index) else 0
+	preview_blade = costume_index == 0
 	if not costumes.has(costume_index):
 		costumes[costume_index] = preload("res://characters/MilestoneModel.gd").attach(self, preload("res://assets/milestone_4_c00lkidd_new.glb"), true) if costume_index == 0 else attach_costume(costume_index)
 	super.apply_skin(index if costume_index == 0 else 0)

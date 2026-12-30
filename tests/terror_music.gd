@@ -8,7 +8,7 @@ func _initialize():
 		[22.0,"1x1x1x1","","1x1x1x1_phase3.mp3"],
 		[40.9,"c00lkidd","","c00lkidd_phase2.mp3"],
 		[22.0,"c00lkidd","","c00lkidd_phase3.mp3"],
-		[16.0,"c00lkidd","","c00lkidd_chase.mp3"],
+		[16.0,"c00lkidd","","c00lkidd_chase.ogg"],
 		[55.0,"p4rtypwny","","p4rtypwny_phase1.mp3"],
 		[40.9,"p4rtypwny","","p4rtypwny_phase2.mp3"],
 		[22.0,"p4rtypwny","","p4rtypwny_phase3.mp3"],

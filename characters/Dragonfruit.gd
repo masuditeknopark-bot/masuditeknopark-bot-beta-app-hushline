@@ -59,8 +59,8 @@ func animate(speed: float, delta: float):
 	var idle := sin(breath)*(1.0-moving)
 	rig.position.y = .014*idle-step*step*lerpf(.022,.055,sprint)
 	rig.position.x = .024*cos(gait)*moving
-	rig.rotation.x = -.11*sprint
-	rig.rotation.z = .03*step
+	rig.rotation.x = -.035*moving-.13*sprint
+	rig.rotation.z = .048*step+.012*idle
 	rig.rotation.y = .12*step+.035*sin(breath)
 	limbs[0].rotation.x = step*lerpf(.37,.65,sprint)
 	limbs[1].rotation.x = -limbs[0].rotation.x
@@ -68,8 +68,8 @@ func animate(speed: float, delta: float):
 	limbs[2].rotation.x = -.10-swing+.035*idle
 	arm_pitch = .10+swing-.035*idle
 	limbs[3].rotation.x = arm_pitch
-	limbs[3].rotation.y = 0.0
-	limbs[3].rotation.z = 0.0
+	limbs[3].rotation.y = -.12*step
+	limbs[3].rotation.z = .10+.09*sprint+.025*idle
 	cape.rotation.x = .19*sprint+.045*sin(breath)+.095*sin(gait-.55)*moving
 
 func pose_attack(progress: float):

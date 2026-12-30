@@ -179,9 +179,9 @@ func animate(speed: float, delta: float):
 	var breath := sin(tentacle_time)*.018*(1.0-gait_weight)
 	visual_rig.position.x = .024*cos(gait_phase)*gait_weight*(1.0-reach_pose)
 	visual_rig.position.y = breath-stride*stride*lerpf(.022,.044,run_blend)
-	visual_rig.rotation.x = -(.025*gait_weight+.085*run_blend)-.16*reach_pose
+	visual_rig.rotation.x = -(.025*gait_weight+.125*run_blend)-.16*reach_pose
 	visual_rig.rotation.y = (.095*stride+.038*sin(tentacle_time))*(1.0-reach_pose)
-	visual_rig.rotation.z = stride*lerpf(.05,.035,run_blend)
+	visual_rig.rotation.z = (stride*lerpf(.065,.043,run_blend)+breath*.65)*(1.0-reach_pose)
 	if active_outfit and active_outfit.visible:
 		active_outfit.pose(stride,tentacle_time,reach_pose,run_blend)
 		return

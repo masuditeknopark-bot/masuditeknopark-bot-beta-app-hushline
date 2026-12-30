@@ -89,7 +89,8 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 		layer = "phase2"
 	else:
 		volume_db = linear_to_db(clampf((PHASE_1_RADIUS-normalized)/8.4,.001,1.0))
-	set_track("res://audio/"+prefix+"_"+layer+".mp3")
+	var extension := ".ogg" if killer == "c00lkidd" and layer == "chase" else ".mp3"
+	set_track("res://audio/"+prefix+"_"+layer+extension)
 
 func set_track(path: String):
 	if current_track == path:

@@ -204,6 +204,8 @@ func setup_minigame(as_killer: bool):
 			player.juggernaut = true
 		var boss = player if as_killer else hunter
 		killers.append(boss)
+		boss.condition.stun_duration_multiplier = .5
+		boss.minimum_attack_cooldown = 2.0
 		boss.health.maximum = 2000
 		boss.health.current = 2000
 		boss.health.changed.emit()

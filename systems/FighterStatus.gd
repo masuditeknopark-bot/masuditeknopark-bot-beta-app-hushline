@@ -66,10 +66,12 @@ func slow_after_stun(seconds: float, factor: float):
 	pending_slow = seconds
 	pending_factor = factor
 
+var stun_duration_multiplier := 1.0
+
 func stun(seconds: float) -> bool:
 	if stun_immune or seconds <= 0 or control_immunity_left > 0 or stun_immunity_left > .00001 or is_stunned():
 		return false
-	stun_left = seconds
+	stun_left = seconds*stun_duration_multiplier
 	return true
 
 func blind(seconds: float):

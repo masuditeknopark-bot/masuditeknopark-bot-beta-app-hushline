@@ -44,6 +44,10 @@ func cast_skill(slot: int):
 		return
 	if disguised:
 		if slot in [0,1]:
+			if slot == 0 and minimum_attack_cooldown > 0:
+				if timers[0] > .00001:
+					return
+				timers[0] = minimum_attack_cooldown
 			casting = slot
 			windup_left = .1 if slot==0 else .5
 		return

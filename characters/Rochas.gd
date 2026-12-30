@@ -95,14 +95,14 @@ func animate(speed: float, delta: float):
 	var lift := cos(stride)*moving
 	shell.position = Vector3(.032*lift,-.055*swing*swing,0)
 	chest.position.y = .77+.014*breath
-	chest.rotation = Vector3(.24*moving+.035*breath,.19*swing,.055*lift)
+	chest.rotation = Vector3(.24*moving+.035*breath,.23*swing,.072*lift)
 	head.rotation = Vector3(-.16*moving-.05*sin(phase-.4),.12*sin(phase)-.12*swing,.055*breath)
 	for side in [0,2]:
 		var sign_side := 1.0 if side==0 else -1.0
 		limbs[side].rotation.x = sign_side*.71*swing
 		limbs[side].position.y = .76+.105*maxf(0.0,-sign_side*lift)
-	var heavy_arm := sin(stride-.32)*moving
-	limbs[1].rotation = Vector3(-.28-.46*heavy_arm+.09*sin(phase-.65),-.1,-.16-.07*breath)
+	var heavy_arm := sin(stride-.58)*moving
+	limbs[1].rotation = Vector3(-.32-.34*heavy_arm+.07*sin(phase-.65),-.1-.16*swing,-.16-.07*breath-.09*moving)
 	limbs[3].rotation = Vector3(-.18+.68*swing-.06*breath,.05,.11+.04*sin(phase+.5))
 	rest_pose = [chest.rotation,limbs[1].rotation,limbs[3].rotation]
 
