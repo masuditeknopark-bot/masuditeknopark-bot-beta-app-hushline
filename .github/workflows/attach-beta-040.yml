@@ -1,0 +1,43 @@
+name: Publish Hushline 0.4.0 Beta
+on:
+  push:
+    branches: [attach-beta-040]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: /Hushline-0.4.0-beta.apk.part*
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify signed APK and attach to GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=Hushline-0.4.0-beta.apk
+          cat "$apk".part* > "$apk"
+          echo "5a3be57fd18068028ca36e96843ce6f6dcfc0668c3b81b0b8c1790f3efea89b0  $apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          if ! gh release view v0.4.0-beta --json assets --jq '.assets[].name' | grep -Fx "$apk"; then
+            gh release upload v0.4.0-beta "$apk"
+          fi
+      - name: Verify itch.io uploader
+        run: |
+          curl -fsSL --retry 3 https://github.com/itchio/butler/releases/download/v15.32.0/butler-linux-amd64.zip -o butler.zip
+          echo '5db7b053fc9b578b86ffaf3520a12b952eb95c9225171cc5720dfbc9fe4574b3  butler.zip' | sha256sum -c -
+          unzip -qj butler.zip -d bin
+          chmod +x bin/butler
+      - name: Publish universal APK to existing Android channels
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a; do
+            bin/butler push Hushline-0.4.0-beta.apk "aymandevs/hushline-forsakened-by-death:android-$abi" --userversion 0.4.0-beta
+          done
+          bin/butler status aymandevs/hushline-forsakened-by-death
