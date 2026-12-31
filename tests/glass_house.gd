@@ -1,12 +1,18 @@
 extends "res://tests/killer.gd"
 
+func start_default(game):
+	game.play.pressed.emit()
+	var menu = game.get_children().filter(func(child): return child.get_script() == preload("res://UI/PracticeMenu.gd"))[0]
+	check(menu.visible,"Practice opens the mode selector")
+	menu.select(false)
+
 func run():
 	var game = preload("res://scenes/Main.tscn").instantiate()
 	root.add_child(game)
 	game.practice_killer_override = 1
 	await process_frame
-	check(game.play.text=="Mulai Bertahan Hidup","lobby presents survival as the primary mode")
-	game.play.pressed.emit()
+	check(game.play.text=="Practice","lobby offers Practice")
+	start_default(game)
 	await advance(12)
 	var stage = game.stage
 	var player = stage.player
@@ -22,6 +28,7 @@ func run():
 	check(not route.is_empty() and route[-1].y>1.8,"AI route reaches the deck by the south ramp")
 	route = hunter.routes.route(Vector3(17,0,-6),Vector3(17,2.1,7))
 	check(not route.is_empty() and route[-1].y>1.8,"AI route reaches the deck by the north ramp")
+	stage.objectives.machines[0].progress = 2
 	var initial: float = hunter.position.distance_to(player.position)
 	await advance(210)
 	check(hunter.position.distance_to(player.position)<initial-10,"c00lkidd pursues Noob from its spawn")
@@ -51,20 +58,23 @@ func run():
 	check(game.menu.visible and not game.active and game.status.text=="The Killer wins","c00lkidd eliminates Noob and automatically returns to lobby")
 	check(game.round_state==null and not is_instance_valid(first_round),"solo death clears the old round and timer")
 	check(not game.play.disabled and not game.multiplayer_button.disabled,"solo death immediately unlocks both modes")
-	check(game.play.text=="Mulai Bertahan Hidup","solo lobby has no waiting countdown")
-	game.play.pressed.emit()
+	check(game.play.text=="Practice","solo lobby has no waiting countdown")
+	start_default(game)
 	await advance(3)
 	check(game.active and game.stage.survival_hud.timer.text=="03:25","immediate replay starts a fresh round")
+	check(game.stage.objectives.machines.size()==5 and game.stage.objectives.machines.all(func(m): return m.progress == 0),"replay starts with five fresh generators")
 	game.stage.player.health.kill()
 	await advance(185)
 	check(game.menu.visible and game.round_state==null and not game.play.disabled,"repeat solo deaths allow immediate replay")
-	game.play.pressed.emit()
+	start_default(game)
 	await advance(12)
 	stage = game.stage
 	player = stage.player
 	hunter = stage.hunter
 	hud = stage.survival_hud
 	check(player.health.current==100 and game.round_state.time_left>88,"new round resets arena, timer and health")
+	# Spawns are randomized. Keep the distraction within the 12 m detection radius.
+	player.position = Vector3(0,.05,12)
 	hunter.position = Vector3(0,0,16)
 	stage.hunter_brain.refresh_left = 0
 	stage.hunter_brain.skills_enabled = false
@@ -86,7 +96,7 @@ func run():
 	await advance(3)
 	check(game.status.text=="The Survivors wins" and game.menu.visible and not game.active and not game.play.disabled,"surviving the full timer returns to lobby and enables Play")
 	game.role.pressed.emit()
-	game.play.pressed.emit()
+	start_default(game)
 	await advance(12)
 	check(game.stage.remaining_targets==4 and game.stage.survival_hud.timer.text=="03:25","killer practice has a round timer")
 	game.round_state.time_left = .01

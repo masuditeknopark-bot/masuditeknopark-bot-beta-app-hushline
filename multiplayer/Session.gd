@@ -30,6 +30,9 @@ var local_survivor := 0
 var public_index := -1
 var public_address := PublicRooms.public_host()
 var internet_attempt := false
+var dns_id := IP.RESOLVER_INVALID_ID
+var target_port := 0
+var awaiting_roster := false
 var attempted_host := ""
 var dedicated := false
 var discovery: Discovery
@@ -77,7 +80,7 @@ func _ready():
 		dedicated = true
 		public_index = PublicRooms.NAMES.find(requested.capitalize())
 		if public_index < 0:
-			push_error("Use --public-server=alpha, beta or ultra")
+			push_error("Use --public-server=alpha, beta, ultra or termos")
 			get_tree().quit(1)
 			return
 		start_host(PublicRooms.BASE_PORT+public_index)
@@ -95,22 +98,66 @@ func open(default_character: int):
 	panel.show_modes()
 
 func select_public(index: int):
-	if peer != null or discovery != null or index < 0 or index >= PublicRooms.NAMES.size():
+	if connecting or peer != null or discovery != null or index < 0 or index >= PublicRooms.NAMES.size():
 		return
 	public_index = index
 	internet_attempt = panel.internet
 	if internet_attempt:
 		var endpoint := public_address if not public_address.is_empty() else panel.public_endpoint.text.strip_edges()
-		if not PublicRooms.valid_host(endpoint):
-			connection_problem("Masukkan domain atau IP server internet tanpa port.")
+		var address := endpoint
+		var port := PublicRooms.BASE_PORT + index
+		if endpoint.count(":") == 1:
+			address = endpoint.get_slice(":", 0)
+			var digits := endpoint.get_slice(":", 1)
+			if digits.length() > 5 or not digits.is_valid_int() or digits.begins_with("+") or digits.to_int() < 1 or digits.to_int() > 65535:
+				connection_problem("Port UDP harus 1–65535.")
+				return
+			port = digits.to_int()
+		if not PublicRooms.valid_host(address):
+			connection_problem("Masukkan domain atau IP, misalnya server.example:12345.")
 			return
 		attempted_host = endpoint
-		join_host(endpoint,PublicRooms.BASE_PORT+index)
+		target_port = port
+		if address.is_valid_ip_address():
+			join_host(address,port)
+		else:
+			dns_id = IP.resolve_hostname_queue_item(address, IP.TYPE_ANY)
+			if dns_id == IP.RESOLVER_INVALID_ID:
+				connection_problem("DNS: " + address)
+				return
+			connecting = true
+			connection_deadline = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
+			panel.show_public("DNS: " + address, true)
 		return
 	panel.show_public("Mencari %s di jaringan ini…" % PublicRooms.NAMES[index],true)
 	discovery = Discovery.new()
 	if not discovery.search(index):
 		connection_problem("Pencarian server gagal. Periksa koneksi Wi-Fi.")
+
+func _exit_tree():
+	clear_lookup()
+
+func clear_lookup():
+	if dns_id != IP.RESOLVER_INVALID_ID:
+		IP.erase_resolve_item(dns_id)
+		dns_id = IP.RESOLVER_INVALID_ID
+
+func poll_lookup():
+	var status := IP.get_resolve_item_status(dns_id)
+	if status == IP.RESOLVER_STATUS_WAITING and Time.get_ticks_msec() < connection_deadline:
+		return
+	var address := ""
+	if status == IP.RESOLVER_STATUS_DONE:
+		for candidate in IP.get_resolve_item_addresses(dns_id):
+			address = candidate
+			if not address.contains(":"):
+				break
+	clear_lookup()
+	connecting = false
+	if address.is_empty():
+		connection_problem(Menu.Prefs.phrase("DNS failed. Try IP:port.", "DNS gagal. Coba IP:port.", "DNS失敗。IP:ポートを入力してください。"))
+	else:
+		join_host(address, target_port)
 
 func poll_discovery():
 	discovery.poll(host,is_instance_valid(stage),members.size() >= PublicRooms.MAX_PLAYERS)
@@ -211,12 +258,18 @@ func connection_problem(reason: String):
 		panel.show_connection(reason)
 
 func on_client_connected():
-	# Wait for the authoritative room roster before enabling Ready.
+	if internet_attempt and connecting:
+		awaiting_roster = true
+		panel.show_public(Menu.Prefs.phrase("Connected. Waiting for lobby…", "Terhubung. Menunggu lobi…", "接続済み。ロビーを待っています…"), true)
 	connection_deadline = Time.get_ticks_msec()+CONNECT_TIMEOUT_MS
 
 func on_connection_failed():
 	if not host and peer != null:
-		if public_index >= 0:
+		if internet_attempt and awaiting_roster:
+			connection_problem(Menu.Prefs.phrase("Connected, but no lobby data.", "Terhubung, tapi data lobi belum diterima.", "接続済みですがロビー情報が届きません。"))
+		elif internet_attempt:
+			connection_problem("UDP %d — " % target_port + Menu.Prefs.phrase("No server response", "Server tidak menjawab", "サーバー応答なし"))
+		elif public_index >= 0:
 			connection_problem("Server tidak dapat dijangkau atau sudah penuh.")
 		else:
 			connection_problem("Gagal terhubung. Periksa alamat dan port UDP host.")
@@ -268,6 +321,8 @@ func leave():
 		online_closed.emit()
 
 func reset_connection():
+	clear_lookup()
+	awaiting_roster = false
 	internet_attempt = false
 	attempted_host = ""
 	stop_discovery()
@@ -515,6 +570,9 @@ func end_host_round(killer_won: bool):
 		room_layer.show()
 
 func _physics_process(delta: float):
+	if dns_id != IP.RESOLVER_INVALID_ID:
+		poll_lookup()
+		return
 	if discovery != null:
 		poll_discovery()
 	if connecting and Time.get_ticks_msec() >= connection_deadline:
@@ -584,6 +642,7 @@ func receive_room(roster: Dictionary, selected_killer: int, character: int, mess
 	if public_index < 0:
 		killer_profile = character
 	if new_member:
+		awaiting_roster = false
 		connecting = false
 		in_room = true
 		if internet_attempt and public_address.is_empty():

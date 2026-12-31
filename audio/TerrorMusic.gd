@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 const PHASE_1_RADIUS := 59.1
 const CHASE_RADIUS := 16.0
 
-const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "whimsical":"whimsical", "p4rtypwny":"p4rtypwny", "1x1x1x1":"1x1x1x1", "Hacklord":"hacklord", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower"}
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "whimsical":"whimsical", "p4rtypwny":"p4rtypwny", "1x1x1x1":"1x1x1x1", "Hacklord":"hacklord", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower", "Noli":"noli"}
 const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
 var current_track := ""
 var chase_left := 0.0

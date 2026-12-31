@@ -197,6 +197,8 @@ void fragment() {
 			"Ini game buatan penggemar. Saya menghormati hak cipta orang lain. Semua aset mencantumkan kredit.",
 			"これはファン制作のゲームです。他者の著作権を尊重し、すべての素材のクレジットを記載しています。")
 		credit_text.text = "[center][font_size=30]%s[/font_size]\n\n[font_size=25]Forsaken  •  Die of Death[/font_size][/center]\n\n" % notice
+		credit_text.text += "Generator Forsaken — anthonymiguel5858 (Sketchfab Standard)\nhttps://sketchfab.com/3d-models/generator-forsaken-709a31e9389a4fadbe1bebc07fbafcfe\n\n"
+		credit_text.text += "Milestone 4 Noli — amogusstrikesback2 (CC BY 4.0) · Adapted rig and animation\nhttps://sketchfab.com/3d-models/milestone-4-noli-18c66822611e4ec7b24460d0a7d47b1c\n\n"
 		credit_text.text += "milestone 4 azure — amogusstrikesback2 (CC BY 4.0)\nhttps://skfb.ly/pLUAQ\n"
 		credit_text.text += Prefs.phrase("Adapted scale and tentacle animations.","Adaptasi skala dan animasi tentakel.","スケールと触手アニメーションを調整。")
 		credit_text.text += "\n\n1x4 milestone 4 — amogusstrikesback2 (CC BY 4.0)\nhttps://sketchfab.com/3d-models/1x4-milestone-4-83e416aaa88c4409a80856a193aafd67\n"

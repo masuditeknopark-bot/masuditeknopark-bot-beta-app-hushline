@@ -48,12 +48,17 @@ func _ready():
 	add_child(objectives)
 	var arena: Node3D = prepared_map if prepared_map else Arenas.MAPS[arena_index].new()
 	add_child(arena)
+	var killer := profile.has_meta("controller")
+	if not mode and not custom:
+		if not killer and hunter_profile_index not in Roster.KILLERS:
+			hunter_profile_index = Roster.KILLERS.pick_random()
+		var opponent = profile if killer else Roster.PROFILES[hunter_profile_index]
+		objectives.install(arena,true,opponent.resource_name == "Noli",not killer)
 	routes = ArenaRoutes.new(arena)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
 	layer.add_child(survival_hud)
-	var killer := profile.has_meta("controller")
 	if killer:
 		player = load(profile.get_meta("controller")).new()
 		player.routes = routes
@@ -91,9 +96,10 @@ func _physics_process(delta: float):
 					var first: float = bot.position.distance_squared_to(killers[0].position)
 					bot.brain.threat = killers[0] if first < bot.position.distance_squared_to(killers[1].position) else killers[1]
 		return
-	if not custom and is_instance_valid(hunter):
-		objectives.step(delta,[player],round_state)
+	if objectives.panel and is_instance_valid(hunter):
+		objectives.update_player(delta)
 		survival_hud.objective.text = objectives.caption()
+		survival_hud.objective.visible = not objectives.panel.active
 
 func _process(_delta: float):
 	if mode == 3:
@@ -123,8 +129,8 @@ func _process(_delta: float):
 
 func start_survival(routes: RefCounted):
 	if not custom and not mode:
-		var chosen := hunter_profile_index if hunter_profile_index in Roster.KILLERS else int(Roster.KILLERS.pick_random())
-		spawn_hunter(chosen,starts.killers[0])
+		spawn_hunter(hunter_profile_index,starts.killers[0])
+		if round_state: objectives.bind_player(player,round_state,survival_hud)
 	player.add_to_group("survivor_target")
 	remaining_targets = 1
 	for point in ([] if custom or mode else starts.survivors.slice(1,4)):

@@ -10,7 +10,8 @@ const NOTES := [
 	["Serang untuk 30 damage dan Darkness I.","Arahkan hingga 50 duri solid dengan kamera sepanjang lintasan maksimal 50 m. Tiap survivor kena 25 damage dan terdorong ke samping hingga 10 m sekali per gelombang.","Tanam maksimal tiga pohon berdiameter 4 m dan tinggi 16 m. Tiap pohon dalam jarak 55 m menambah kecepatan dan damage.","Bidik pohon tujuan dalam jarak 55 m. Masuk 1 detik dan keluar 1 detik.","Ubah area diameter 15 m menjadi kayu selama 10 detik. Damage dasar 20 saat muncul dan 10 tiap kali masuk.","Sekali pakai saat LMS. Kecepatan III selama 10 detik. Langit merah dan Darkness I sampai ronde berakhir."],
 	["Tebas 20–28 damage.","Sorot semua survivor selama 5 detik.","Pilih tubuh korban selama 10 detik. Stun membatalkan penyamaran. Hit (1) memberi 10–25 damage atau Explode (2) memberi 30 damage dalam radius 18 m."],
 	["Tandai satu rekan terdekat dalam area 4×4 m. Maksimal 4 rekan.", "Panggil rekan bertanda ke sisimu.", "Kejutan 5×5 m di setiap tanda. Stun killer 2 detik dan kilatan 1 detik.", "Pulihkan 2 HP per detik selama 5 detik untuk semua rekan bertanda."],
-	["Lentera mengikuti Deivy. Selama 10 detik, rekan terdekat di area 5×5 m menerima heal dan percepatan cooldown. Satu hit menghapus satu lentera.", "Pasang dua obor. Masuk kembali untuk berpindah dan mempercepat cooldown sendiri.", "Tiru skill terakhir rekan terdekat dalam area 10×10 m, termasuk cooldown dan windup.", "Terbang dengan joystick. Lari untuk naik, jongkok untuk turun. Tekan lagi untuk kembali. Jaga tubuhmu tetap hidup."]
+	["Lentera mengikuti Deivy. Selama 10 detik, rekan terdekat di area 5×5 m menerima heal dan percepatan cooldown. Satu hit menghapus satu lentera.", "Pasang dua obor. Masuk kembali untuk berpindah dan mempercepat cooldown sendiri.", "Tiru skill terakhir rekan terdekat dalam area 10×10 m, termasuk cooldown dan windup.", "Terbang dengan joystick. Lari untuk naik, jongkok untuk turun. Tekan lagi untuk kembali. Jaga tubuhmu tetap hidup."],
+	["Tebasan 22 damage dan glitch singkat.","Terjang ke depan. Target pertama menerima 30 damage.","Tembakkan energi sejauh 16 m untuk 15 damage dan glitch selama 2 detik.","Sorot semua survivor selama 5 detik."]
 ]
 
 func open_for(index: int, profile: Resource):
@@ -23,7 +24,37 @@ func open_for(index: int, profile: Resource):
 		var cooldown := "  ·  %s dtk" % str(snappedf(cooldowns[i],.01)) if i<cooldowns.size() and cooldowns[i]>0 else ""
 		lines.append("%d. %s%s\n%s" % [i+1,labels[i],cooldown,description])
 	title = "Ability  /  "+profile.resource_name
-	dialog_text = "\n\n".join(lines)
+	match_text = "\n\n".join(lines)
+	wiki_button.visible = profile.resource_name == "Noli"
+	min_size = Vector2i(590,460) if wiki_button.visible else Vector2i.ZERO
+	show_reference(false)
 	dialog_autowrap = true
-	ok_button_text = "Tutup"
+	ok_button_text = Prefs.phrase("Close","Tutup","閉じる")
 	popup_centered(Vector2i(590,460))
+
+const Prefs := preload("res://systems/GameSettings.gd")
+var wiki_button: Button
+var wiki_text: RichTextLabel
+var match_text := ""
+
+func _ready():
+	wiki_button = add_button("Forsaken Wiki",true,"wiki")
+	wiki_button.visible = false
+	wiki_text = RichTextLabel.new()
+	wiki_text.bbcode_enabled = true
+	wiki_text.add_theme_font_size_override("normal_font_size",18)
+	wiki_text.hide()
+	add_child(wiki_text)
+	custom_action.connect(func(action):
+		if action == "wiki":
+			show_reference(not wiki_text.visible)
+	)
+
+func show_reference(enabled: bool):
+	wiki_text.visible = enabled
+	dialog_text = "" if enabled else match_text
+	get_label().visible = not enabled
+	wiki_button.text = "Hushline" if enabled else "Forsaken Wiki"
+	if enabled:
+		wiki_text.text = preload("res://UI/NoliReference.gd").details()
+		wiki_text.scroll_to_line(0)

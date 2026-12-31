@@ -85,8 +85,8 @@ func _ready():
 	public_transport.add_item("Wi-Fi Lokal")
 	public_transport.custom_minimum_size.y = 46
 	box.add_child(public_transport)
-	public_endpoint.placeholder_text = "Domain atau IP server internet"
-	public_endpoint.max_length = 253
+	public_endpoint.placeholder_text = "Domain atau IP (host:port)"
+	public_endpoint.max_length = 259
 	public_endpoint.custom_minimum_size.y = 48
 	public_endpoint.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	box.add_child(public_endpoint)
@@ -102,7 +102,7 @@ func _ready():
 	port.get_line_edit().add_theme_font_size_override("font_size",23)
 	box.add_child(port)
 	private_button.text = "Private Server    /    IP dan port sendiri"
-	public_button.text = "Public Server    /    Alpha, Beta, Ultra"
+	public_button.text = "Public Server    /    Alpha, Beta, Ultra, Termos"
 	add_button(box,private_button)
 	add_button(box,public_button,true)
 	for index in PublicRooms.NAMES.size():
@@ -179,10 +179,10 @@ func switch_page(next: Page, title: String, message: String, waiting := false):
 
 func show_modes():
 	address.placeholder_text = Prefs.phrase("Host IP address","Alamat IP host","ホストのIPアドレス")
-	public_endpoint.placeholder_text = Prefs.phrase("Server domain or IP","Domain atau IP server internet","サーバーのドメインまたはIP")
+	public_endpoint.placeholder_text = Prefs.phrase("Domain or IP (host:port)","Domain atau IP (host:port)","ドメインまたはIP (host:port)")
 	public_transport.set_item_text(1,Prefs.phrase("Local Wi-Fi","Wi-Fi Lokal","ローカルWi-Fi"))
 	private_button.text = Prefs.phrase("Private Server / Custom IP and port","Private Server    /    IP dan port sendiri","プライベートサーバー / IPとポート指定")
-	public_button.text = Prefs.phrase("Public Server / Alpha, Beta, Ultra","Public Server    /    Alpha, Beta, Ultra","公開サーバー / Alpha、Beta、Ultra")
+	public_button.text = Prefs.phrase("Public Server / Alpha, Beta, Ultra, Termos","Public Server    /    Alpha, Beta, Ultra, Termos","公開サーバー / Alpha、Beta、Ultra、Termos")
 	host_button.text = Prefs.phrase("Create Room","Buat Room","部屋を作る")
 	join_button.text = Prefs.phrase("Join Room","Gabung Room","部屋に入る")
 	start_button.text = Prefs.phrase("Start Round","Mulai Ronde","ラウンド開始")

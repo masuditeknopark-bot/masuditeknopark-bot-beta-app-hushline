@@ -3,6 +3,10 @@ extends SceneTree
 func _initialize():
 	var music := preload("res://audio/TerrorMusic.gd").new()
 	var cases := [
+		[55.0,"Noli","","noli_phase1.mp3"],
+		[40.9,"Noli","","noli_phase2.mp3"],
+		[22.0,"Noli","","noli_phase3.mp3"],
+		[16.0,"Noli","","noli_chase.mp3"],
 		[55.0,"c00lkidd","","c00lkidd_phase1.mp3"],
 		[40.9,"1x1x1x1","","1x1x1x1_phase2.mp3"],
 		[22.0,"1x1x1x1","","1x1x1x1_phase3.mp3"],

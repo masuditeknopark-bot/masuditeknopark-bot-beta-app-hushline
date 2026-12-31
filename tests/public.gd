@@ -48,7 +48,7 @@ func run():
 	if args[0] in ["host","guest"]:
 		panel.public_transport.item_selected.emit(1)
 	if args[0]=="host":
-		check(panel.room_buttons.size()==3 and not panel.address.visible and not panel.port.visible,"public has three rooms and no IP or port controls")
+		check(panel.room_buttons.size()==4 and panel.room_buttons[3].text=="Termos" and not panel.address.visible and not panel.port.visible,"public has four rooms and no IP or port controls")
 		panel.room_buttons[2].pressed.emit()
 		panel.leave_button.pressed.emit()
 		check(not net.discovery and not net.peer and panel.room_buttons[0].visible,"Ultra scan cancellation closes discovery")
@@ -128,6 +128,13 @@ func dedicated_case(index: String):
 	net.panel.configured_host = ""
 	net.panel.show_public()
 	check(net.panel.public_endpoint.visible,"Internet page exposes server address without requiring a custom port")
+	net.panel.public_endpoint.text = "localhost:65536"
+	net.panel.room_buttons[3].pressed.emit()
+	check(not net.connecting and net.peer == null, "reject invalid UDP port")
+	net.panel.public_endpoint.text = "localhost:7781"
+	net.panel.room_buttons[3].pressed.emit()
+	net.panel.leave_button.pressed.emit()
+	check(not net.connecting and net.dns_id == IP.RESOLVER_INVALID_ID and net.peer == null, "cancel Termos DNS lookup")
 	net.panel.public_endpoint.text = preload("res://multiplayer/PublicRooms.gd").argument("public-host")
 	net.panel.room_buttons[1].pressed.emit()
 	if not await until(func(): return net.in_room and net.members.size()==9,"Beta dedicated room accepts nine players"):

@@ -15,12 +15,25 @@ func run():
 		game.enter_arena()
 		await physics_frame
 		assert(game.stage.get_children().any(func(child): return child.get_script()==preload("res://maps/Arenas.gd").MAPS[map_index]))
-		var relay = game.stage.objectives
-		game.stage.player.position = relay.POINTS[0]+Vector3(1,0,0)
+		var objectives = game.stage.objectives
+		var panel = objectives.panel
+		var machine = objectives.machines.filter(func(m): return not m.fake and m.kind == panel.LOCKS)[0]
+		game.stage.player.position = machine.position+Vector3(0,0,1.5)
 		var prior: float = game.round_state.time_left
-		relay.step(4,[game.stage.player],game.round_state)
-		assert(relay.repaired==1 and is_equal_approx(game.round_state.time_left,prior-12))
-		print("PASS arena selection and playable relay ",map_index)
+		objectives.update_player(4)
+		assert(not panel.active and machine.progress == 0)
+		var key := InputEventKey.new()
+		key.keycode = KEY_T
+		key.pressed = true
+		panel._input(key)
+		objectives.update_player(1)
+		assert(panel.active)
+		key.keycode = KEY_SPACE
+		for i in 35:
+			panel.needle = panel.target
+			panel._input(key)
+		assert(objectives.repaired==1 and is_equal_approx(game.round_state.time_left,prior-12))
+		print("PASS arena selection and playable generator ",map_index)
 		game.stage.player.health.kill()
 		assert(game.stage.find_children("*","RigidBody3D",true,false).size()>=5)
 		assert(game.active and game.round_state==null)

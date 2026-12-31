@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Roster := preload("res://characters/Roster.gd")
-const NAMES := ["Alpha", "Beta", "Ultra"]
+const NAMES := ["Alpha", "Beta", "Ultra", "Termos"]
 const BASE_PORT := 7778
 const HOST_SETTINGS := "user://public-server.cfg"
 const MAX_PLAYERS := 9

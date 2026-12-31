@@ -70,6 +70,7 @@ func _ready():
 	add_child(objectives)
 	var map: Node3D = Arenas.MAPS[arena_index].new()
 	add_child(map)
+	objectives.install(map)
 	if local_peer != 0:
 		var dev := preload("res://UI/DevOverlay.gd").new()
 		dev.online = true

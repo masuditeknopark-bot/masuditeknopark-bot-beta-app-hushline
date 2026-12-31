@@ -11,14 +11,16 @@ func _init(arena: Node3D):
 	var baked_meshes: Dictionary = root.get_meta("hushline_navmesh")
 	var map_layout: Script = arena.get_script()
 	var mesh: NavigationMesh = baked_meshes.get(map_layout)
-	if mesh == null:
+	var sites: Array = arena.get_meta("generator_sites",[])
+	if mesh == null or mesh.get_meta("generator_sites",[]) != sites:
 		mesh = bake_layout(arena)
+		mesh.set_meta("generator_sites",sites)
 		baked_meshes[map_layout] = mesh
 	var region := NavigationRegion3D.new()
 	region.navigation_mesh = mesh
 	arena.add_child(region)
 
-# Layouts are static and identical across rounds. Each world gets its own region.
+# Keep only the most recent layout per map.
 func bake_layout(arena: Node3D) -> NavigationMesh:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	var mesh := NavigationMesh.new()

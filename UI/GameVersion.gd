@@ -15,7 +15,7 @@ func _ready():
 	add_child(box)
 	box.add_theme_constant_override("separation",16)
 	var current := Label.new()
-	current.text = "HUSHLINE   /   " + str(ProjectSettings.get_setting(CURRENT))
+	current.text = "HUSHLINE   /   " + str(ProjectSettings.get_setting(CURRENT)) + "\n" + str(ProjectSettings.get_setting("hushline/update_name"))
 	current.add_theme_font_size_override("font_size",24)
 	box.add_child(current)
 	box.add_child(picker)

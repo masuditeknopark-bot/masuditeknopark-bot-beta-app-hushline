@@ -54,7 +54,9 @@ Gunakan versi game yang sama di semua perangkat. Server menghitung gerakan, hit,
 
 **Private Server** menerima 2–5 pemain. Host memilih port UDP (awal 7777), menekan **Buat Room**, lalu membagikan IP dan port. Tamu memasukkannya dan menekan **Gabung Room**. Host menentukan killer dan memulai setelah tamu siap. Slot survivor kosong diisi bot hingga total lima karakter.
 
-**Public Server** memiliki Alpha, Beta, dan Ultra. Pilih **Internet**, isi domain atau IP server, lalu pilih room. Semua pemain memilih alamat dan room yang sama, termasuk jika memakai Wi-Fi yang berbeda atau data seluler. Alamat tersimpan setelah koneksi berhasil. Pilih **Wi-Fi Lokal** untuk membuka atau mencari room otomatis pada jaringan yang sama.
+**Public Server** memiliki Alpha, Beta, Ultra, dan Termos. Pilih **Internet**, isi domain atau IP server, lalu pilih room. Semua pemain memilih alamat dan room yang sama, termasuk jika memakai Wi-Fi yang berbeda atau data seluler. Alamat tersimpan setelah koneksi berhasil. Pilih **Wi-Fi Lokal** untuk membuka atau mencari room otomatis pada jaringan yang sama.
+
+Termos disiapkan untuk uji Termux. Jalankan terpisah dengan argumen `--public-server=termos` pada server Godot headless (UDP 7781). Tiga layanan bawaan tetap berjalan seperti semula.
 
 - Tiap orang memilih karakter survivor dan killer serta preferensi peran. Sistem mengundi satu killer dari peminat. Jika tak ada peminat, undian mencakup pemain yang memilih Acak dan bot. Jika semua memilih Survivor, killer dimainkan bot.
 - Setelah semua siap, hitung mundur 3 detik dimulai. Mengubah pilihan membatalkan kesiapan. Batas 9 manusia dan total 10 karakter berarti 2 pemain mendapat 8 bot, 9 pemain mendapat 1 bot.
@@ -91,7 +93,21 @@ Untuk build Linux lain, siapkan Godot 4.7.2 dengan Android Export Templates vers
 
 Azure dapat dipilih sebagai killer di lobi dan ruang multiplayer. Di mode Azure, tombol 1–5 mengaktifkan Perforating, Seeker's Bulb, Stigmatize, Enstrangle, dan Inflorescence. M1 yang mengenai survivor menambah 0,5 Oblation, hit Bulb menambah 0,2 dan hit Stigmatize menambah 1, dan setiap eliminasi menambah 5. Atropa menambah damage Perforating. Seeker’s Bulb mendeteksi survivor hingga 6,75 m lewat pandangan dan 3,375 m lewat suara. Stigmatize mendeteksi dan menjerat hingga 12 m. Enstrangle menarik survivor hingga sekitar 25,5 m dalam kerucut bidik dengan garis pandang terbuka lalu menahannya hingga 5 detik. Tekan M1 untuk melempar dan memberi 20 damage. Cooldown Enstrangle 20 detik. Inflorescence memakai 15 Oblation untuk memanggil Golem. Mode Golem memakai tombol 1–4 untuk Pummeling, Blooming, Unearthing, dan Burrowing. Burrowing mengembalikan kendali ke Azure dan menghentikan penghitungan waktu Golem. Tekan Inflorescence lagi untuk melanjutkan kendali setelah jeda 2,5 detik. Gunakan versi yang sama di server dan semua perangkat.
 
-Pilih Glass House, Dark Forest, atau Abandoned Facility di lobi. Host memakai pilihan map yang sama untuk semua pemain. Survivor dapat mengaktifkan tiga relai opsional. Dekati tiap relai selama empat detik untuk mengurangi waktu ronde 12 detik. Tombol Info Ability menampilkan fungsi skill dan cooldown karakter terpilih.
+Pilih Glass House atau New Glass Houses di lobi. Tombol Info Ability menampilkan fungsi skill dan cooldown karakter terpilih.
+
+### Generator
+
+Di ronde solo sebagai survivor, dekati sisi depan, kiri, atau kanan generator. Tahan tombol perbaikan di layar atau tombol **T** selama satu detik. Bergerak, terkena serangan, atau menekan × akan membatalkan percobaan. Tahap yang sudah selesai tetap tersimpan.
+
+- **Jalur titik**. Sambungkan angka kembar mengikuti kisi 7 × 7 tanpa memotong jalur lain.
+- **Jalur bebas**. Seret dari satu angka ke pasangannya tanpa menyilangkan garis.
+- **Roda gigi**. Ambil roda gigi di map lalu putar sesuai petunjuk. Setiap tahap membutuhkan satu roda.
+- **Kunci**. Ketuk atau tekan Spasi saat jarum menyentuh garis putih. Tujuh ketukan tepat berturut-turut menyelesaikan satu tahap.
+
+Lima generator asli masing-masing punya lima tahap. Setiap tahap memberi 2 PP dan memangkas 2,4 detik dari waktu ronde. Saat melawan Noli ada dua generator palsu dengan kabel bernoda dan indikator berbeda. Mesin palsu mengganggu tampilan waktu, tidak memberi PP, dan kembali ke nol setelah tahap kelima.
+
+Mekanik diadaptasi dari [Setup Generators](https://forsaken.wiki/Setup_Generators). Mode jaringan lama tetap memakai perbaikan otomatis berdasarkan jarak.
+
 
 Setelah stun berakhir, karakter kebal terhadap stun baru selama dua detik. Serangan selama stun aktif tidak memperpanjang durasinya. Pose sempoyongan tampil di arena dan ikut disinkronkan ke klien.
 

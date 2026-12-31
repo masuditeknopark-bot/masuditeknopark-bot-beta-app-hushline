@@ -45,11 +45,6 @@ func _ready():
 	var shape := CollisionShape3D.new()
 	shape.shape = solid
 	body.add_child(shape)
-	for point in preload("res://gameplay/RelayObjectives.gd").POINTS:
-		block(point+Vector3.UP*.48,Vector3(.75,.96,.55),"2f4249")
-		block(point+Vector3.UP*.99,Vector3(.78,.1,.59),"6ae5ff",false,true)
-		signboard(point+Vector3.UP*1.45,"RELAI")
-		lamp(point+Vector3.UP*1.1,"6ae5ff",4.5)
 
 # Cover the vertical risers with walkable faces, keeping the visible steps.
 static func add_ramp(faces: PackedVector3Array, start: Vector3, end: Vector3, width: float):

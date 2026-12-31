@@ -53,11 +53,6 @@ func _ready():
 		block(Vector3(0,2.44,side*extent.y*.5),Vector3(extent.x,.09,.66),"779995",false)
 
 	build_layout()
-	for point in preload("res://gameplay/RelayObjectives.gd").POINTS:
-		block(point+Vector3.UP*.48,Vector3(.75,.96,.55),"2f4249")
-		block(point+Vector3.UP*.99,Vector3(.78,.1,.59),"6ae5ff",false,true)
-		signboard(point+Vector3.UP*1.45,"RELAI")
-		lamp(point+Vector3.UP*1.1,"6ae5ff",4.5)
 	if DisplayServer.get_name() != "headless":
 		preload("res://maps/GroundLighting.gd").bake(self,ground,extent)
 		preload("res://maps/StaticBatches.gd").build(self)
