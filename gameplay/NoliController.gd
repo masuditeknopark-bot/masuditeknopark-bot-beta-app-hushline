@@ -1,7 +1,8 @@
 extends "res://gameplay/KillerController.gd"
 
 const Station := preload("res://gameplay/GeneratorStation.gd")
-const NOVA_RADIUS := .85 * 1.5
+const RUSH_DAMAGE := 30
+const Nova := preload("res://gameplay/Nova.gd")
 const MIN_TELEPORT_DISTANCE := 5.0
 var stations: Array[Station] = []
 var destination: Station
@@ -81,13 +82,27 @@ func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 		var turn := dash_heading.signed_angle_to(facing,Vector3.UP)
 		var limit := deg_to_rad(150.0 if dash_left > 6.5 else 85.0) * delta
 		dash_heading = dash_heading.rotated(Vector3.UP,clampf(turn,-limit,limit)).normalized()
-	return super.resolve_motion(direction,speed,delta)
+	var motion := super.resolve_motion(direction,speed,delta)
+	if dash_moved:
+		# Pass through fighters during move_and_slide, keeping world collisions.
+		set_collision_mask_value(2,false)
+	return motion
 
 func damage_dash_contacts(start: Vector3):
 	var hits := Combat.line_targets(self,start,global_position+dash_heading*.1,.65)
-	if not hits.is_empty():
-		hits[0].health.damage(30,true)
-		dash_left = 0
+	# A second hit requires leaving the sweep and entering it again.
+	for target in dash_victims:
+		if target not in hits:
+			dash_victims[target] = false
+	for target in hits:
+		if dash_victims.get(target,false) or target.health.invulnerable_left > 0:
+			continue
+		var slam := dash_victims.has(target)
+		dash_victims[target] = true
+		target.health.damage(RUSH_DAMAGE * (3 if slam else 1),true)
+		if slam:
+			dash_left = 0
+			break
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
 	if slot < 2:
@@ -104,29 +119,17 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 		return true
 	if slot != 2:
 		return false
-	var origin := global_position+Vector3.UP*.85
-	var ray := PhysicsRayQueryParameters3D.create(origin,origin+forward*16,1)
+	# Sample the center of the view at release, including shift lock and pitch.
+	var origin := global_position + Vector3.UP*.85
+	var eye := camera.global_position if camera else pivot.global_position
+	var aim := -camera.global_basis.z if camera else -pivot.global_basis.z
+	var ray := PhysicsRayQueryParameters3D.create(eye,eye+aim*(Nova.RANGE+eye.distance_to(origin)),3,[get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	var end: Vector3 = hit.get("position",ray.to)
-	for target in Combat.line_targets(self,global_position,end-Vector3.UP*.85,NOVA_RADIUS):
-		target.health.damage(15,true)
-		target.condition.glitch.emit(2.0,.5)
-	if DisplayServer.get_name() != "headless":
-		var beam := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(.42,.42,maxf(.01,origin.distance_to(end)))
-		var light := StandardMaterial3D.new()
-		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		light.albedo_color = Color("cd80ff")
-		box.material = light
-		beam.mesh = box
-		add_child(beam)
-		beam.top_level = true
-		beam.global_position = (origin+end)*.5
-		beam.look_at(beam.global_position+forward)
-		var fade := beam.create_tween()
-		fade.tween_property(beam,"scale",Vector3(.01,.01,1),.24)
-		fade.tween_callback(beam.queue_free)
+	var point: Vector3 = hit.get("position",ray.to)
+	if (point-origin).dot(aim) <= 0: point = ray.to
+	var nova := Nova.new()
+	add_child(nova)
+	nova.launch(origin,point)
 	return true
 
 var release := 0.0
@@ -134,7 +137,10 @@ var release_pose := 0
 
 func _physics_process(delta):
 	var previous := casting
+	var original_mask := collision_mask
 	super._physics_process(delta)
+	collision_mask = original_mask
+	if dash_left <= .00001: dash_victims.clear()
 	if casting != 3: destination = null
 	update_markers()
 	if condition.is_stunned():

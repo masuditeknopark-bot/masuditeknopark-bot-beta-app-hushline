@@ -13,19 +13,44 @@ func run():
 	await frames(10)
 	var hp: int = victim.health.current
 	victim.position.x += 1.45
+	noli.pivot.rotation.x = -.14
 	noli.cast_skill(2)
 	check(is_equal_approx(noli.windup_left,1.5),"Nova charges for 1.5 seconds")
 	await frames(89)
 	check(victim.health.current == hp,"Nova cannot hit during windup")
 	await frames(2)
+	check(victim.health.current == hp,"Nova must travel before hitting")
+	await frames(25)
 	check(victim.health.current == hp-15,"Nova hits in expanded radius")
-	victim.position.x -= 1.45
+	check(absf(victim.position.x-57)<.1,"Nova pulls survivor to impact center")
+	victim.position = Vector3(57,.05,7)
+	var other = server.fighters[3]
+	var other_hp: int = other.health.current
+	other.position = Vector3(57,.05,4)
+	var mask: int = noli.collision_mask
+	victim.health.maximum = 250
+	victim.health.current = 250
 	noli.perform_skill(1,Vector3.FORWARD)
 	check(noli.dash_left == 8.0,"Rush lasts up to eight seconds")
 	await frames(1)
 	check(is_equal_approx(noli.velocity.length(),noli.profile.get_meta("run")*2.0),"Rush uses double sprint speed")
 	await frames(17)
-	check(victim.health.current == hp-45 and noli.dash_left == 0,"Rush hits once and stops")
+	check(victim.health.current == 220 and noli.dash_left > 0,"One hit during continuous contact")
+	await frames(10)
+	check(other.health.current == other_hp-30 and noli.dash_left > 0,"Rush chains to another survivor")
+	check(noli.collision_mask == mask,"Restore fighter collision mask")
+	victim.position = noli.position + Vector3.FORWARD*2
+	await frames(5)
+	check(victim.health.current == 130 and noli.dash_left == 0,"A-B-A deals triple damage on return and ends Rush")
+	other.position = Vector3(52,.05,4)
+	victim.position = noli.position + Vector3.FORWARD*2
+	noli.perform_skill(1,Vector3.FORWARD)
+	await frames(5)
+	check(victim.health.current == 100 and noli.dash_left > 0,"New Rush resets combo")
+	noli.dash_left = 0
+	noli.position = Vector3(57,.05,8.5)
+	victim.position = Vector3(57,.05,7)
+	victim.health.current = hp-45
 	noli.perform_skill(0,Vector3.FORWARD)
 	check(victim.health.current == hp-67,"Slash")
 	noli.pivot.rotation.y = -PI/2
