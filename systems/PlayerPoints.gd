@@ -4,6 +4,7 @@ const WHIMISCAL := 1001
 const AZURE_CLASSIC := 1005
 const PRICES := {WHIMISCAL:1000,AZURE_CLASSIC:1000,2:1560,5:2280,6:2640,7:2300,10:2500,4:600,3:600,9:700,8:800}
 const FILE := "user://player_points.cfg"
+static var infinite := false
 static var balance := 0
 static var purchased: Array = []
 static var active := false
@@ -13,6 +14,15 @@ static func load_wallet():
 	if loaded:
 		return
 	loaded = true
+	# Keep the local developer entitlement independent of wallet saves and updates.
+	const DEV_FILE := "user://infinite_money.cfg"
+	infinite = FileAccess.file_exists(DEV_FILE)
+	if OS.has_feature("infinite_money") and not infinite:
+		var marker := ConfigFile.new()
+		marker.set_value("dev", "enabled", true)
+		infinite = marker.save(DEV_FILE) == OK
+		if not infinite:
+			push_error("Failed to persist developer mode")
 	var config := ConfigFile.new()
 	if config.load(FILE) == OK:
 		balance = maxi(0,int(config.get_value("shop","balance",0)))
@@ -39,9 +49,10 @@ static func add(amount: int):
 		save_wallet()
 
 static func buy(id: int):
-	if owns(id) or balance < PRICES[id]:
+	if owns(id) or (not infinite and balance < PRICES[id]):
 		return
-	balance -= PRICES[id]
+	if not infinite:
+		balance -= PRICES[id]
 	purchased.append(id)
 	save_wallet()
 

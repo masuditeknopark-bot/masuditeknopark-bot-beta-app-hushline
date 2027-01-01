@@ -329,7 +329,7 @@ func buy_selected():
 func refresh():
 	Wallet.load_wallet()
 	close_button.text = Prefs.phrase("Close","Tutup","閉じる")
-	balance_label.text = "%d PP" % Wallet.balance
+	balance_label.text = "∞ PP" if Wallet.infinite else "%d PP" % Wallet.balance
 	mode_buttons[int(skins_open)].set_pressed_no_signal(true)
 	mode_buttons[int(not skins_open)].set_pressed_no_signal(false)
 	team_buttons[int(killers_open)].set_pressed_no_signal(true)
@@ -352,7 +352,7 @@ func refresh():
 			character_title.text += "   /   " + card.get_node("Label").text
 	var owned := Wallet.owns(item)
 	var price: int = Wallet.PRICES.get(item,0)
-	buy_button.disabled = owned or Wallet.balance < price
+	buy_button.disabled = owned or (not Wallet.infinite and Wallet.balance < price)
 	buy_button.tooltip_text = Prefs.phrase("Not enough points","Poin belum cukup","ポイント不足") if not owned and buy_button.disabled else ""
 	buy_button.text = Prefs.phrase("Owned","Sudah dimiliki","購入済み") if owned else "%s   ·   %d PP" % [Prefs.phrase("Buy","Beli","購入"),price]
 	if skins_open and (item == selected or owned):

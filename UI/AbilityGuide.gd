@@ -11,7 +11,20 @@ const NOTES := [
 	["Tebas 20–28 damage.","Sorot semua survivor selama 5 detik.","Pilih tubuh korban selama 10 detik. Stun membatalkan penyamaran. Hit (1) memberi 10–25 damage atau Explode (2) memberi 30 damage dalam radius 18 m."],
 	["Tandai satu rekan terdekat dalam area 4×4 m. Maksimal 4 rekan.", "Panggil rekan bertanda ke sisimu.", "Kejutan 5×5 m di setiap tanda. Stun killer 2 detik dan kilatan 1 detik.", "Pulihkan 2 HP per detik selama 5 detik untuk semua rekan bertanda."],
 	["Lentera mengikuti Deivy. Selama 10 detik, rekan terdekat di area 5×5 m menerima heal dan percepatan cooldown. Satu hit menghapus satu lentera.", "Pasang dua obor. Masuk kembali untuk berpindah dan mempercepat cooldown sendiri.", "Tiru skill terakhir rekan terdekat dalam area 10×10 m, termasuk cooldown dan windup.", "Terbang dengan joystick. Lari untuk naik, jongkok untuk turun. Tekan lagi untuk kembali. Jaga tubuhmu tetap hidup."],
-	["Tebasan 22 damage dan glitch singkat.","Terjang ke depan. Target pertama menerima 30 damage.","Tembakkan energi sejauh 16 m untuk 15 damage dan glitch selama 2 detik.","Sorot semua survivor selama 5 detik."]
+	["Tebasan 22 damage dan glitch singkat.","Arahkan dengan kamera hingga 8 detik pada 2× kecepatan sprint. Target pertama menerima 30 damage.","Siapkan 1,5 detik, lalu tembak sejauh 16 m. Radius 1,275 m, 15 damage dan glitch 2 detik.","Bidik GEN kuning minimal 5 m lalu tekan Observant. Teleport setelah 1,45 detik dan sorot survivor selama 5 detik."]
+]
+
+const NOLI_EN := [
+	"Slash for 22 damage and a brief glitch.",
+	"Steer with the camera for up to 8 s at twice sprint speed. The first target takes 30 damage.",
+	"Charge for 1.5 s, then fire up to 16 m with a 1.275 m radius. Deals 15 damage and glitches targets for 2 s.",
+	"Aim at a yellow GEN at least 5 m away and press Observant. Teleport after 1.45 s and reveal survivors for 5 s."
+]
+const NOLI_JA := [
+	"斬撃で22ダメージを与え、短時間グリッチを起こす。",
+	"カメラで方向を変えながらダッシュ速度の2倍で最長8秒突進。最初の相手に30ダメージ。",
+	"1.5秒溜めて射程16m、半径1.275mのビームを放つ。15ダメージと2秒間のグリッチ。",
+	"5m以上離れた黄色のGENを狙い、Observantを押す。1.45秒後に転移し、生存者を5秒間表示。"
 ]
 
 func open_for(index: int, profile: Resource):
@@ -22,6 +35,9 @@ func open_for(index: int, profile: Resource):
 	for i in labels.size():
 		var description: String = NOTES[index][i]
 		var cooldown := "  ·  %s dtk" % str(snappedf(cooldowns[i],.01)) if i<cooldowns.size() and cooldowns[i]>0 else ""
+		if profile.resource_name == "Noli":
+			description = Prefs.phrase(NOLI_EN[i],description,NOLI_JA[i])
+			cooldown = "  ·  %s %s" % [str(snappedf(cooldowns[i],.01)),Prefs.phrase("s","dtk","秒")]
 		lines.append("%d. %s%s\n%s" % [i+1,labels[i],cooldown,description])
 	title = "Ability  /  "+profile.resource_name
 	match_text = "\n\n".join(lines)

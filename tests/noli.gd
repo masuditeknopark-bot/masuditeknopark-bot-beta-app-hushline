@@ -12,15 +12,47 @@ func run():
 	victim.position = Vector3(57,.05,7)
 	await frames(10)
 	var hp: int = victim.health.current
-	noli.perform_skill(2,Vector3.FORWARD)
-	check(victim.health.current == hp-15,"Nova")
-	noli.perform_skill(3,Vector3.FORWARD)
-	check(victim.reveal_left == 5,"Observant")
+	victim.position.x += 1.45
+	noli.cast_skill(2)
+	check(is_equal_approx(noli.windup_left,1.5),"Nova charges for 1.5 seconds")
+	await frames(89)
+	check(victim.health.current == hp,"Nova cannot hit during windup")
+	await frames(2)
+	check(victim.health.current == hp-15,"Nova hits in expanded radius")
+	victim.position.x -= 1.45
 	noli.perform_skill(1,Vector3.FORWARD)
-	await frames(18)
-	check(victim.health.current == hp-45,"Rush hits once")
+	check(noli.dash_left == 8.0,"Rush lasts up to eight seconds")
+	await frames(1)
+	check(is_equal_approx(noli.velocity.length(),noli.profile.get_meta("run")*2.0),"Rush uses double sprint speed")
+	await frames(17)
+	check(victim.health.current == hp-45 and noli.dash_left == 0,"Rush hits once and stops")
 	noli.perform_skill(0,Vector3.FORWARD)
 	check(victim.health.current == hp-67,"Slash")
+	noli.pivot.rotation.y = -PI/2
+	noli.cast_skill(3)
+	check(noli.casting == -1 and noli.timers[3] == 0,"Empty aim keeps Observant ready")
+	var station = server.objectives.machines[4]
+	noli.pivot.rotation.y = Vector3.FORWARD.signed_angle_to((station.position-noli.position).slide(Vector3.UP).normalized(),Vector3.UP)
+	noli.cast_skill(3)
+	check(noli.destination == station,"Observant locks aimed generator")
+	noli.pivot.rotation.y = 0
+	await frames(86)
+	check(noli.position.distance_to(station.position)>5,"No teleport before 1.45 seconds")
+	await frames(2)
+	check(noli.position.distance_to(station.position)<2 and victim.reveal_left>4.9,"Observant teleports and reveals survivors")
+	check(noli.aimed_station(noli.position.direction_to(station.position)) != station,"Skip nearby generator")
+	var next = server.objectives.machines[1]
+	noli.pivot.rotation.y = Vector3.FORWARD.signed_angle_to((next.position-noli.position).slide(Vector3.UP).normalized(),Vector3.UP)
+	noli.timers[3] = 0
+	noli.cast_skill(3)
+	check(noli.destination == next,"Second generator selected")
+	noli.condition.stun(.2)
+	await frames(90)
+	check(noli.destination == null and noli.position.distance_to(station.position)<2,"Stun cancels teleport")
+	noli.timers[3] = 0
+	noli.cast_skill(3)
+	await frames(88)
+	check(noli.position.distance_to(next.position)<2,"Teleport between generators")
 	var model = noli.avatar
 	model.animate(0,1.)
 	model.pose_attack(1.)
