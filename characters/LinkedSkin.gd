@@ -96,16 +96,21 @@ func make_chains():
 render_mode blend_mix, unshaded, depth_draw_never;
 void fragment() {
 	vec2 p = UV - vec2(0.5);
-	float pulse = 0.9 + 0.1*sin(6.0*TIME);
+	float pulse = 0.96 + 0.04*sin(6.0*TIME);
+	p.y -= 0.46*p.x;
 	float halo = exp(-32.0*dot(p,p));
-	float streak = exp(-4.0*abs(p.x)-92.0*abs(p.y+0.12*p.x));
-	ALBEDO = vec3(1.0,0.009,0.002) + vec3(0.5,0.15,0.04)*streak*halo;
-	ALPHA = clamp(pulse*(1.45*halo + 0.75*streak),0.0,1.0);
+	float flame = sin(90.0*p.y+TIME*5.0) * sin(p.x*44.0-TIME*7.0);
+	float tail = max(-p.x, 0.0);
+	float dist = abs(p.y + flame*(0.012+0.08*tail)) + 0.23*tail + 0.86*max(p.x,0.0);
+	float core = 1.0-smoothstep(0.047,0.072,dist+tail*0.26);
+	float streak = exp(-5.0*abs(p.x)-105.0*abs(p.y));
+	ALBEDO = vec3(1.0,0.012,0.0) + vec3(0.0,0.95,0.09)*core*pulse;
+	ALPHA = clamp(0.85*halo + 1.25*(1.0-smoothstep(0.078,0.12,dist)) + 0.5*streak,0.0,1.0);
 }"""
 	quad.material = glow
 	flare.name = "EyeFlare"
 	flare.mesh = quad
-	flare.position = Vector3(-.123,1.49,.296)
+	flare.position = Vector3(-.065,1.499,.268)
 	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flare)
 	# Stretch a round tube into a rounded rectangle, preserving its thickness.

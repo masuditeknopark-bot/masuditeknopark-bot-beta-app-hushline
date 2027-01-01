@@ -96,8 +96,43 @@ func _process(delta):
 
 # Share the seamless smoke texture and billboard mesh across Hacklord instances.
 static var mist: MultiMesh
+static var blade_mist: MultiMesh
+
+func shade_armor():
+	for part in find_children("*", "MeshInstance3D", true, false):
+		var base := part.mesh.surface_get_material(0) as StandardMaterial3D
+		if not base or base.albedo_color.a == 0.0: continue
+		var key: String = part.name.get_slice("_", 0)
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://characters/HacklordArmor.gdshader")
+		mat.set_shader_parameter("fabric", base.albedo_texture)
+		mat.set_shader_parameter("tint", base.albedo_color)
+		match key:
+			"Handle1":
+				mat.set_shader_parameter("hair", 1.0)
+			"Meshpart8", "Meshpart11":
+				# Measure from the cuff center along the unposed arm.
+				var up: Vector3 = part.transform.basis.transposed() * Vector3.UP
+				mat.set_shader_parameter("cuff", Vector4(up.x, up.y, up.z, -up.dot(part.get_aabb().get_center())))
+			"Meshpart1":
+				mat.set_shader_parameter("highlight", 1.3)
+			"Crown1":
+				mat.set_shader_parameter("crest", true)
+			"Meshessword031":
+				mat.set_shader_parameter("highlight", 0.24)
+			"Hacklord1x1x1x15":
+				mat.set_shader_parameter("mask", true)
+			"Belt1", "Belt2", "Belt3", "Meshpart5", "Meshpart4", "Meshpart2":
+				mat.set_shader_parameter("tint", Color.BLACK)
+		if key in ["Coffin1", "Rpants1", "Lpants1", "Meshpart6", "Meshpart9", "Meshpart8", "Meshpart11"]:
+			var outline := ShaderMaterial.new()
+			outline.shader = preload("res://characters/HacklordOutline.gdshader")
+			outline.set_shader_parameter("center", part.get_aabb().get_center())
+			mat.next_pass = outline
+		part.material_override = mat
 
 func make_chains():
+	shade_armor()
 	super.make_chains()
 	if not mist:
 		var noise := FastNoiseLite.new()
@@ -126,6 +161,20 @@ func make_chains():
 			var pos := Vector3(radius*sin(angle),.26+fmod(i*.371,1.23),.27*cos(angle)-.23)
 			mist.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
 			mist.set_instance_custom_data(i,Color(fmod(i*.618,1.0),fmod(i*.413,1.0),float(spark),1))
+		# The blade extends from the grip along this axis in the imported sword mesh.
+		blade_mist = MultiMesh.new()
+		blade_mist.transform_format = MultiMesh.TRANSFORM_3D
+		blade_mist.use_custom_data = true
+		blade_mist.mesh = quad
+		blade_mist.instance_count = 28
+		for i in blade_mist.instance_count:
+			var pos := Vector3(-.421,-.572,.704) * (.25 + 1.36 * fmod(i*.618, 1.0))
+			blade_mist.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
+			blade_mist.set_instance_custom_data(i, Color(fmod(i*.381,1.0), fmod(i*.423,1.0), 2.0, 1))
+	var trail := MultiMeshInstance3D.new()
+	trail.multimesh = blade_mist
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sword_grips[0].add_child(trail)
 	var aura := MultiMeshInstance3D.new()
 	aura.multimesh = mist
 	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
