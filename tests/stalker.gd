@@ -7,6 +7,12 @@ func run():
 	server.local_peer = 0
 	root.add_child(server)
 	var s = server.fighters[1]
+	check(s.meshes.size()==11 and s.avatar.neck_pivot.get_child_count()==1,"GLB body and head without backdrop")
+	s.avatar.animate(7.84,.2)
+	check(s.avatar.elbows[0].rotation.x < -.1 and maxf(s.avatar.knees[0].rotation.x,s.avatar.knees[1].rotation.x)>0,"Running bends elbows and knees")
+	var arm: float = s.avatar.limbs[1].rotation.x
+	s.avatar.pose_attack(.375)
+	check(s.avatar.limbs[1].rotation.x < arm-1,"Slash swings the imported arm")
 	var guide := preload("res://UI/AbilityGuide.gd").new()
 	root.add_child(guide)
 	for lang in 3:
