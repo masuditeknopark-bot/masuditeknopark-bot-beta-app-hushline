@@ -1,7 +1,7 @@
 extends Node3D
 
 const Visuals := preload("res://scripts/EffectVisuals.gd")
-const House := preload("res://maps/GlassHouse.gd")
+const House := preload("res://maps/NewGlassHouses.gd")
 var profile: Resource
 var heading: Vector3
 var hacklord := false

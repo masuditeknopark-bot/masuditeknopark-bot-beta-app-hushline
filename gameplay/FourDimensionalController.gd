@@ -123,7 +123,7 @@ func perform_skill(slot: int, forward: Vector3) -> bool:
 
 func cast_tether(forward: Vector3):
 	var start := global_position
-	var end := start+forward*preload("res://maps/GlassHouse.gd").SIZE.length()
+	var end := start+forward*preload("res://maps/NewGlassHouses.gd").SIZE.length()
 	var best := INF
 	var victim
 	for target in get_tree().get_nodes_in_group("survivor_target"):

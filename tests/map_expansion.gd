@@ -1,6 +1,6 @@
 extends "res://tests/killer.gd"
 
-const House := preload("res://maps/GlassHouse.gd")
+const House := preload("res://maps/NewGlassHouses.gd")
 const Starts := preload("res://maps/TeamSpawns.gd")
 
 func run():

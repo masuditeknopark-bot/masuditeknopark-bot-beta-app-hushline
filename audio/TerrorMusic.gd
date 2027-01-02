@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 const PHASE_1_RADIUS := 59.1
 const CHASE_RADIUS := 16.0
 
-const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "whimsical":"whimsical", "p4rtypwny":"p4rtypwny", "1x1x1x1":"1x1x1x1", "Hacklord":"hacklord", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower", "Noli":"noli"}
+const KILLER_TRACKS := {"c00lkidd":"c00lkidd", "whimsical":"whimsical", "p4rtypwny":"p4rtypwny", "1x1x1x1":"1x1x1x1", "Hacklord":"hacklord", "Azure":"azure", "Rochas313":"rochas", "Flower":"flower", "Noli":"noli", "The Stalker":"RAVAGE_Chase"}
 const LMS_TRACKS := {"Caretaker":"lms_caretaker", "Noob":"lms_noob", "Soldier":"lms_soldier"}
 var current_track := ""
 var chase_left := 0.0
@@ -11,6 +11,8 @@ static func killer_name(killer) -> String:
 	if is_instance_valid(killer) and killer.get("disguised") == true:
 		return ""
 	if not is_instance_valid(killer):
+		return ""
+	if killer.profile.resource_name == "The Stalker" and killer.get("cloak") != null and killer.cloak > 0.0:
 		return ""
 	if killer.profile.resource_name == "1x1x1x1" and is_instance_valid(killer.get("avatar")) and killer.avatar.get_meta("hacklord", false):
 		return "Hacklord"
@@ -78,10 +80,11 @@ func update_music(distance: float, chase: bool, delta: float, killer: String = "
 	var normalized := distance / scale
 	volume_db = 0.0
 	if prefix.is_empty() or normalized >= PHASE_1_RADIUS:
+		chase_left = 0.0
 		set_track("")
 		return
-	if killer == "Flower":
-		set_track("res://audio/flower.mp3" if normalized <= CHASE_RADIUS or chase_left > 0 else "")
+	if killer in ["Flower","The Stalker"]:
+		set_track("res://audio/"+prefix+".mp3" if normalized <= CHASE_RADIUS or chase_left > 0 else "")
 		return
 	var layer := "phase1"
 	if normalized <= CHASE_RADIUS or chase_left > 0:

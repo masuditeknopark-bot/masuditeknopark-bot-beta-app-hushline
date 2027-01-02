@@ -1,6 +1,6 @@
 extends "res://tests/phase1.gd"
 
-const GlassHouse := preload("res://maps/GlassHouse.gd")
+const GlassHouse := preload("res://maps/NewGlassHouses.gd")
 const Routes := preload("res://maps/ArenaRoutes.gd")
 const Roster := preload("res://characters/Roster.gd")
 const Bot := preload("res://gameplay/TrainingSurvivor.gd")

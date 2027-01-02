@@ -13,6 +13,21 @@ func run():
 	var arm: float = s.avatar.limbs[1].rotation.x
 	s.avatar.pose_attack(.375)
 	check(s.avatar.limbs[1].rotation.x < arm-1,"Slash swings the imported arm")
+	var music := preload("res://audio/TerrorMusic.gd").new()
+	root.add_child(music)
+	var track := "res://audio/RAVAGE_Chase.mp3"
+	check(load(track).get_length()>0,"RAVAGE audio imported")
+	s.cloak = 0
+	music.update_music(18,false,.016,music.killer_name(s))
+	check(music.current_track=="","Stalker has no proximity phases")
+	music.update_music(6,true,.016,music.killer_name(s))
+	check(music.current_track==track,"Visible Stalker plays RAVAGE")
+	s.cloak = .85
+	music.update_music(6,true,.016,music.killer_name(s))
+	check(music.current_track=="" and music.chase_left==0,"Stealth cuts chase immediately")
+	music.update_music(6,false,.016,music.killer_name(s),"Noob")
+	check(music.current_track=="res://audio/lms_noob.mp3","Stealth preserves LMS")
+	music.free()
 	var guide := preload("res://UI/AbilityGuide.gd").new()
 	root.add_child(guide)
 	for lang in 3:

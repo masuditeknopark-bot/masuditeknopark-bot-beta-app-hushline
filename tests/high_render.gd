@@ -26,6 +26,6 @@ func run():
 	root.add_child(arena)
 	await process_frame
 	assert(arena.get_child(0).mesh.get_surface_count()==33)
-	assert(arena.get_child(1).get_child(0).shape is ConcavePolygonShape3D)
+	assert(arena.find_children("*","CollisionShape3D",true,false).any(func(c): return c.shape is ConcavePolygonShape3D))
 	print("PASS High Render, manual overrides, Potato and New Glass Houses")
 	quit()

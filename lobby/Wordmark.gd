@@ -1,7 +1,7 @@
 extends Control
 
 var loading := false
-var map_title := "GLASS HOUSE"
+var map_title := "NEW GLASS HOUSES"
 const INK := Color("f6ebe3")
 const BLOOD := Color("ff475c")
 

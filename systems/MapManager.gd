@@ -14,7 +14,7 @@ var routes: RefCounted
 var prepared_map: Node3D
 var arena_index := 0
 var local_skin := 0
-const GlassHouse := preload("res://maps/GlassHouse.gd")
+const GlassHouse := preload("res://maps/NewGlassHouses.gd")
 const DefaultController := preload("res://gameplay/PlayerController.gd")
 const TrainingSurvivor := preload("res://gameplay/TrainingSurvivor.gd")
 const ArenaRoutes := preload("res://maps/ArenaRoutes.gd")

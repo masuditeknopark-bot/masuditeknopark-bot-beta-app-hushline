@@ -8,7 +8,7 @@ func _init():
 	killers = lane(side)
 	survivors = lane(-side)
 
-# Shared lanes clear of obstacles on both Glass House layouts.
+# Shared lanes clear of obstacles in New Glass Houses.
 static func lane(side: int) -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	var outer := [-56,-44,-36,-28,-20,-12,0,16] if side < 0 else [-44,-36,-28,-20,-12,0,8,16]
