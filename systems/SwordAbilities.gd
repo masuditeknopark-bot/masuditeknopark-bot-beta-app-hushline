@@ -1,4 +1,5 @@
 extends "res://systems/AbilitySystem.gd"
+const Courier := preload("res://gameplay/Courier.gd")
 
 const Combat := preload("res://systems/CombatSystem.gd")
 const Effects := preload("res://scripts/SurvivorEffects.gd")
@@ -29,6 +30,7 @@ func step(actor, delta: float):
 	var hits := Combat.line_targets(actor,origin,actor.global_position+stab_direction*.15,.35,"killer_target")
 	if not hits.is_empty():
 		var killer = hits[0]
+		if killer is Courier: killer.health.damage(20)
 		if killer.condition.stun(float(data_for(actor).get_meta("stab_stun"))+stab_bonus):
 			killer.condition.slow_after_stun(data_for(actor).get_meta("stab_slow"),.1)
 		stab_distance_left = 0.0
@@ -57,6 +59,7 @@ func perform(actor, slot: int, forward: Vector3):
 			stab_bonus = bonus
 		1:
 			var killer = Combat.melee_target(actor,forward,data.get_meta("melee_range"),"killer_target")
+			if killer is Courier: killer.health.damage(20)
 			if killer and killer.condition.stun(float(data.get_meta("behead_stun"))+bonus):
 				killer.condition.blind(data.get_meta("behead_blind"))
 		2:
@@ -80,6 +83,7 @@ func shot(actor, forward: Vector3, bonus: float):
 		var distance := origin.distance_to(end)
 		var tiers: PackedFloat32Array = data_for(actor).get_meta("shot_stun")
 		var tier := 0 if distance <= 5.0 else (1 if distance <= 10.0 else 2)
+		if target is Courier: target.health.damage(20)
 		target.condition.stun(tiers[tier]+bonus)
 	var start := origin + Vector3.UP*.85
 	end += Vector3.UP*.85

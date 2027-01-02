@@ -20,6 +20,11 @@ static func build(effect: StringName) -> Node3D:
 		return azure
 	var model := Pieces.new()
 	match effect:
+		&"corrupt", &"corrupt_fire":
+			var lit := effect == &"corrupt_fire"
+			model.block(Vector3.ZERO,Vector3(.58,.32,.32),"ff7900" if lit else "96142a",false,true)
+			for side in [-1,1]:
+				model.block(Vector3(side*.16,.18,0),Vector3(.13,.08,.13),"fff892" if lit else "ff5362",false,true)
 		&"wave":
 			for i in range(-3,4):
 				var x: float = i*.48

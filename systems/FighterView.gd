@@ -66,8 +66,29 @@ static func show_local(actor, stats):
 
 # Compatibility rendering ignores GeometryInstance3D.transparency. Change
 # the actor's own materials once per transition, retaining the shared colors.
-static func ghost(meshes: Array[Node], enabled: bool):
+static func ghost(meshes: Array[Node], enabled: bool, noob := false):
 	for mesh in meshes:
+		if noob and mesh.mesh:
+			if enabled and not mesh.has_meta("ghost_restore"):
+				var originals := []
+				for i in mesh.mesh.get_surface_count():
+					originals.append(mesh.get_surface_override_material(i))
+					var source := mesh.get_active_material(i) as BaseMaterial3D
+					if not source: continue
+					var faded := source.duplicate() as BaseMaterial3D
+					faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+					faded.albedo_color.a *= .15
+					mesh.set_surface_override_material(i,faded)
+				mesh.set_meta("ghost_restore",[mesh.material_override,mesh.cast_shadow,originals])
+				mesh.material_override = null
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif not enabled and mesh.has_meta("ghost_restore"):
+				var saved: Array = mesh.get_meta("ghost_restore")
+				mesh.material_override = saved[0]
+				mesh.cast_shadow = saved[1]
+				for i in saved[2].size(): mesh.set_surface_override_material(i,saved[2][i])
+				mesh.remove_meta("ghost_restore")
+			continue
 		var mat := mesh.material_override as StandardMaterial3D
 		if mat:
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS if enabled else BaseMaterial3D.TRANSPARENCY_DISABLED

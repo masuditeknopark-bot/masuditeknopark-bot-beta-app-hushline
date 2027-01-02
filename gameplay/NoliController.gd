@@ -4,6 +4,7 @@ const Station := preload("res://gameplay/GeneratorStation.gd")
 const RUSH_DAMAGE := 30
 const Nova := preload("res://gameplay/Nova.gd")
 const MIN_TELEPORT_DISTANCE := 5.0
+var redirect_left := 0.0
 var stations: Array[Station] = []
 var destination: Station
 var markers: Array[Label3D] = []
@@ -83,9 +84,11 @@ func resolve_motion(direction: Vector3, speed: float, delta: float) -> Vector3:
 		var limit := deg_to_rad(150.0 if dash_left > 6.5 else 85.0) * delta
 		dash_heading = dash_heading.rotated(Vector3.UP,clampf(turn,-limit,limit)).normalized()
 	var motion := super.resolve_motion(direction,speed,delta)
-	if dash_moved:
-		# Pass through fighters during move_and_slide, keeping world collisions.
-		set_collision_mask_value(2,false)
+	if dash_moved and redirect_left > 0:
+		redirect_left = maxf(0,redirect_left-delta)
+		dash_heading = Vector3.FORWARD.rotated(Vector3.UP,pivot.rotation.y)
+		dash_moved = false
+		return Vector3.ZERO
 	return motion
 
 func damage_dash_contacts(start: Vector3):
@@ -102,7 +105,9 @@ func damage_dash_contacts(start: Vector3):
 		target.health.damage(RUSH_DAMAGE * (3 if slam else 1),true)
 		if slam:
 			dash_left = 0
-			break
+		else:
+			redirect_left = .32
+		break
 
 func perform_skill(slot: int, forward: Vector3) -> bool:
 	if slot < 2:
@@ -137,10 +142,10 @@ var release_pose := 0
 
 func _physics_process(delta):
 	var previous := casting
-	var original_mask := collision_mask
 	super._physics_process(delta)
-	collision_mask = original_mask
-	if dash_left <= .00001: dash_victims.clear()
+	if dash_left <= .00001:
+		redirect_left = 0
+		dash_victims.clear()
 	if casting != 3: destination = null
 	update_markers()
 	if condition.is_stunned():

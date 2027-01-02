@@ -93,6 +93,25 @@ func _physics_process(delta: float):
 	if skills_enabled and actor.profile.resource_name == "Noli" and not visible_target and actor.timers[3] <= 0:
 		actor.controls.killer_requests.append(3)
 		return
+	if skills_enabled and actor.has_method("order_delivery"):
+		if actor.recast_left > 0:
+			if visible_target: actor.controls.killer_requests.append(2)
+		elif visible_target and distance <= 1.85 and actor.timers[0] <= 0:
+			actor.controls.killer_requests.append(0)
+		elif visible_target and distance >= 5 and distance <= 12 and actor.timers[5] <= 0:
+			actor.controls.killer_requests.append(5)
+		elif target_valid and distance < 25 and actor.timers[1] <= 0:
+			actor.pivot.rotation.y = atan2(start.x-target.global_position.x,start.z-target.global_position.z)
+			actor.controls.killer_requests.append(1)
+		elif visible_target and distance > 3 and actor.timers[2] <= 0:
+			actor.controls.killer_requests.append(2)
+		elif target_valid and distance > 4 and actor.timers[3] <= 0:
+			actor.controls.killer_requests.append(3)
+		return
+	if skills_enabled and actor.has_method("stalker_bot"):
+		var choice: int = actor.stalker_bot(distance,visible_target)
+		if choice >= 0: actor.controls.killer_requests.append(choice)
+		return
 	if skills_enabled and actor.has_method("flower_bot"):
 		var pick: int = actor.flower_bot(distance)
 		if pick>=0:

@@ -41,7 +41,7 @@ static func melee(actor: CharacterBody3D, facing: Vector3, reach: float, damage:
 		closest.health.damage(damage)
 
 # Compare the swept weapon segment to the actual vertical capsule, including crouch height.
-static func line_targets(source: Node3D, start: Vector3, end: Vector3, radius: float, team := "survivor_target") -> Array[Node3D]:
+static func line_targets(source: Node3D, start: Vector3, end: Vector3, radius: float, team := "survivor_target", through_walls := false) -> Array[Node3D]:
 	var hits: Array[Node3D] = []
 	var attack_start := start+Vector3.UP*.85
 	var attack_end := end+Vector3.UP*.85
@@ -59,7 +59,7 @@ static func line_targets(source: Node3D, start: Vector3, end: Vector3, radius: f
 		var nearest := Geometry3D.get_closest_points_between_segments(attack_start,attack_end,center-axis,center+axis+Vector3.UP*.0001)
 		if nearest[0].distance_to(nearest[1]) > radius+body.radius:
 			continue
-		if clear_ray(source.get_world_3d(),attack_start,nearest[1]):
+		if through_walls or clear_ray(source.get_world_3d(),attack_start,nearest[1]):
 			hits.append(target)
 	hits.sort_custom(func(a: Node3D, b: Node3D):
 		return start.distance_squared_to(a.global_position) < start.distance_squared_to(b.global_position))

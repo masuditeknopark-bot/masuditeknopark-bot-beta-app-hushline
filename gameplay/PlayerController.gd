@@ -114,13 +114,13 @@ func _physics_process(delta):
 			return
 		if not stunned:
 			for slot in requests.size():
-				if requests[slot] and not skills_disabled:
+				if requests[slot] and not skills_disabled and condition.helpless_left <= 0:
 					ability.request(self,slot)
 		if local_input:
 			View.survivor_cooldowns(controls,ability.cooldowns())
 		if translucent != condition.is_invisible():
 			translucent = condition.is_invisible()
-			View.ghost(meshes,translucent)
+			View.ghost(meshes,translucent,profile.resource_name == "Noob" and avatar.get("default_skin") == true)
 	if juggernaut:
 		step_punch(delta,stunned)
 	if ability and ability.get("spirit")!=null:

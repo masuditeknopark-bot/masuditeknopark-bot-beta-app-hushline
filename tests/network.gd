@@ -135,9 +135,9 @@ func host_case():
 	survivor.position = Vector3(0,0,9.4)
 	await create_timer(.14).timeout
 	publish("dash_ready")
-	if not await until(func(): return survivor.health.current==65 and survivor.health.burn_amount==3,"server validates remote c00lkidd dash for 35 damage and burn III"):
+	if not await until(func(): return survivor.health.current==68 and survivor.health.burn_amount==2,"server validates remote c00lkidd dash for 32 damage and burn I"):
 		return
-	if not await until(func(): return seen("dash_seen"),"guest receives authoritative Overdrive cooldown"):
+	if not await until(func(): return seen("dash_seen"),"guest receives authoritative Override cooldown"):
 		return
 	survivor.position = Vector3(0,0,12)
 	killer.position = Vector3(0,0,10)
@@ -237,10 +237,10 @@ func guest_case():
 	net.panel.ready_button.pressed.emit()
 	if not await until(func(): return is_instance_valid(net.stage) and seen("dash_ready"),"guest enters rematch as killer"):
 		return
-	check(net.stage.killer_peer==own_id and net.stage.hud.killer_labels[1]=="OVERDRIVE","remote killer receives c00lkidd controls")
+	check(net.stage.killer_peer==own_id and net.stage.hud.killer_labels[1]=="CORRUPT NATURE","remote killer receives c00lkidd controls")
 	net.stage.pivot.rotation.y = 0
-	net.stage.hud.killer_requests.append(1)
-	if not await until(func(): return net.stage.hud.killer_cd[1]>=14,"remote cast returns server-authoritative cooldown"):
+	net.stage.hud.killer_requests.append(2)
+	if not await until(func(): return net.stage.hud.killer_cd[2]>=19,"remote cast returns server-authoritative cooldown"):
 		return
 	publish("dash_seen")
 	if not await until(func(): return "STUN" in net.stage.stats.condition_label.text,"remote HUD receives Soldier stun"):

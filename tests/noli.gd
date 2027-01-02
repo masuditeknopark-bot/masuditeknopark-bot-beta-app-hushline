@@ -36,13 +36,20 @@ func run():
 	check(is_equal_approx(noli.velocity.length(),noli.profile.get_meta("run")*2.0),"Rush uses double sprint speed")
 	await frames(17)
 	check(victim.health.current == 220 and noli.dash_left > 0,"One hit during continuous contact")
-	await frames(10)
+	var stopped: Vector3 = noli.position
+	await frames(7)
+	check(stopped.z > victim.position.z and absf(noli.position.z-stopped.z)<.01,"Rush stops before survivor")
+	noli.pivot.rotation.y = PI/2
+	other.position = stopped + Vector3.LEFT*3
+	await frames(16)
 	check(other.health.current == other_hp-30 and noli.dash_left > 0,"Rush chains to another survivor")
 	check(noli.collision_mask == mask,"Restore fighter collision mask")
+	noli.pivot.rotation.y = 0
 	victim.position = noli.position + Vector3.FORWARD*2
-	await frames(5)
+	await frames(23)
 	check(victim.health.current == 130 and noli.dash_left == 0,"A-B-A deals triple damage on return and ends Rush")
-	other.position = Vector3(52,.05,4)
+	other.position = Vector3(45,.05,4)
+	noli.position = Vector3(57,.05,12)
 	victim.position = noli.position + Vector3.FORWARD*2
 	noli.perform_skill(1,Vector3.FORWARD)
 	await frames(5)

@@ -66,7 +66,7 @@ func apply_pose(pose: Array, tick: int):
 			piece.material_overlay = outline if highlighted else null
 	if translucent != pose[8]:
 		translucent = pose[8]
-		View.ghost(meshes,translucent)
+		View.ghost(meshes,translucent,profile.resource_name == "Noob" and skin_index == 0)
 
 # Called immediately before camera follow in NetworkMatch._process.
 func advance(delta: float):

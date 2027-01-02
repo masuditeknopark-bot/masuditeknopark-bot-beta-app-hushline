@@ -1,5 +1,11 @@
 extends "res://characters/Traveler.gd"
 
+var default_skin := true
+
+func apply_skin(index: int):
+	default_skin = index == 0
+	super.apply_skin(index)
+
 const MODEL := preload("res://assets/milestone_4_noob.glb")
 const Rig := preload("res://characters/MilestoneModel.gd")
 
